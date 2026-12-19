@@ -1,0 +1,617 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
+import { test } from 'node:test';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { assembleHtml, defaults } from '../build.mjs';
+import { prepareAtlas, validateExport } from '../data.mjs';
+import { AtlasCamera, interpolateOrbit, orbitPose, overviewPose } from '../src/camera.js';
+import { placeLabelEligible, placeLabels, walkingLabelVisible } from '../src/labels.js';
+import { createNavigation, createSightlines, forwardClearance, insidePolygon, WALK_EYE_HEIGHT } from '../src/navigation.js';
+import { featured, route, searchPlaces } from '../src/places.js';
+import { splitExport } from '../src/model-groups.js';
+import { makeRayProbe } from './rays.mjs';
+import { getMapBounds, layoutMapPins, nearestMapPin } from '../src/map.js';
+
+const read = (path) => readFile(new URL(path,import.meta.url),'utf8');
+const [packed, report, plan] = await Promise.all([
+  readFile(defaults.scene),readFile(defaults.report,'utf8'),read('../../src/plan.py'),
+]);
+const scene = validateExport(JSON.parse(gunzipSync(packed)));
+const reportData = JSON.parse(report);
+const atlas = prepareAtlas(scene,reportData,plan,{});
+const nav = createNavigation(atlas);
+
+test('所有点位都有校内标签和安全步行起点，检索覆盖别名及类别', () => {
+  const ids = new Set(atlas.places.map(({id}) => id));
+  assert.ok(ids.size>=25);
+  assert.equal(ids.size,atlas.places.length);
+  for (const id of [...featured,...route]) assert.ok(ids.has(id),id);
+  for (const {name,anchor,start,description} of atlas.places) {
+    assert.ok(description.length>15,name);
+    assert.ok(insidePolygon(...anchor.slice(0,2),atlas.boundary),name);
+    assert.equal(nav.surfaceAt(start.x,start.y),start.z,name);
+  }
+  assert.ok(searchPlaces(atlas.places,'钟楼').some(({id}) => id==='south-lib'));
+  assert.ok(searchPlaces(atlas.places,'ＢＸ').some(({id}) => id==='boxue'));
+  for(const [name,expected] of [['民大路广场','shiliuzi'],['石榴籽广场','shiliuzi'],['博知堂','auditorium'],
+      ['北区学术报告厅','auditorium'],['金杏大道','ginkgo'],['银杏大道','silver'],['春晖广场','chunhui']]) {
+    assert.equal(searchPlaces(atlas.places,name)[0]?.id,expected,name);
+  }
+  assert.ok(searchPlaces(atlas.places,'教学与文化').every(({category}) => category==='study'));
+  assert.equal(searchPlaces(atlas.places,'四食堂 篮球场').length,0);
+});
+
+test('宿舍按报告中的楼栋编号归入生活与服务，楼号别名精确匹配', () => {
+  const groups = atlas.places.filter(({dormNumbers}) => dormNumbers);
+  const recorded = new Set(reportData.components.flatMap(({kind,name}) =>
+    kind==='dorm' ? (name.match(/^(\d+(?:、\d+)*)栋/)?.[1].split('、').map(Number) ?? []) : []));
+  const indexed = groups.flatMap(({dormNumbers}) => dormNumbers);
+  assert.deepEqual(new Set(indexed),recorded);
+  assert.equal(indexed.length,recorded.size,'侧楼、连廊和重复楼体只索引一次');
+  const idsFor = (query) => searchPlaces(atlas.places,query).map(({id}) => id);
+  for (const group of groups) {
+    assert.equal(group.category,'life');
+    assert.equal(placeLabelEligible(group,false,false),false);
+    assert.equal(placeLabelEligible(group,false,true),false);
+    assert.equal(placeLabelEligible(group,true,false),true);
+    for (const n of group.dormNumbers) {
+      for (const query of [`${n}栋`,`${String(n).padStart(2,'0')}幢`,`${n}号公寓`]) {
+        assert.deepEqual(idsFor(query),[group.id],query);
+      }
+    }
+  }
+  assert.deepEqual(idsFor('南区宿舍０１栋'),['dorm-1-3']);
+  assert.deepEqual(idsFor('第 ０１ 号学生公寓'),['dorm-1-3']);
+  assert.deepEqual(idsFor('01号楼'),['dorm-1-3']);
+  assert.deepEqual(idsFor('10-12栋'),['dorm-10-12']);
+  assert.deepEqual(idsFor('11栋'),['dorm-10-12']);
+  assert.deepEqual(idsFor('21栋'),['dorm-19-21']);
+  assert.deepEqual(idsFor('13、14栋'),['dorm-13-14']);
+  assert.deepEqual(idsFor('敬文园北楼'),['dorm-30']);
+  assert.deepEqual(idsFor('珠峰苑 1幢'),['dorm-1-3']);
+  assert.deepEqual(idsFor('北区 1栋'),[]);
+  assert.deepEqual(idsFor('敬文园南楼'),[]);
+  assert.deepEqual(idsFor('31栋'),[]);
+});
+
+test('长步移动不会穿越建筑或越过主校界，南门东车道保留开口', () => {
+  assert.equal(nav.surfaceAt(605,-182),null);
+  assert.equal(nav.surfaceAt(622.62,-53.5),null);
+  assert.equal(nav.surfaceAt(605,-62),null);
+  assert.equal(nav.surfaceAt(605,-102),null);
+  assert.equal(nav.surfaceAt(580,-160),null);
+  assert.equal(nav.surfaceAt(630,-160),null);
+  assert.equal(nav.surfaceAt(491,173),null);
+  assert.equal(nav.surfaceAt(560,169),null);
+  assert.ok(nav.surfaceAt(576,179)!==null, '报告厅椭圆外沿保留步行空间');
+  assert.equal(nav.surfaceAt(599,122),null);
+  assert.ok(nav.surfaceAt(487,122)!==null);
+  const gate = atlas.places.find(({id})=>id==='gate').start;
+  assert.equal(gate.x,610.5);
+  const afterGate = nav.advance(gate,0,93);
+  assert.equal(afterGate.x,gate.x);
+  assert.ok(afterGate.y>-108.1);
+  const hit = nav.advance({x:450,y:-31,z:nav.surfaceAt(450,-31)},0,62);
+  assert.ok(hit.y < -23);
+  assert.ok(nav.advance(gate,0,-70).y>-208);
+});
+
+function centerOfSection(triangles, axis, at) {
+  const values = [];
+  for (const tri of triangles) {
+    for (let i=0; i<9; i+=3) {
+      const j = (i+3)%9;
+      const t = (at-tri[i+axis])/(tri[j+axis]-tri[i+axis]);
+      if (t>=0 && t<=1) {
+        values.push(tri[i+1-axis]+(tri[j+1-axis]-tri[i+1-axis])*t);
+      }
+    }
+  }
+  assert.ok(values.length>=2);
+  return (Math.min(...values)+Math.max(...values))/2;
+}
+
+test('沿场景自身的桥面剖面走过三座栈桥和坡道，湖面不能通行', () => {
+  assert.equal(atlas.riverCrossings.length,3);
+  assert.equal(nav.surfaceAt(346,-24),null);
+  const center = {x:331,y:-46,z:nav.surfaceAt(331,-46)};
+  assert.ok(center.z>.99);
+  const offSide = nav.advance(center,0.8,28);
+  assert.ok(offSide.y<-20 || nav.surfaceAt(offSide.x,offSide.y)!==null);
+  for (const {name,surface} of atlas.riverCrossings) {
+    const axis = name.includes('东') ? 0 : 1;
+    const isNegative = name.includes('南');
+    const limit = surface.flatMap((tri) => [tri[axis],tri[axis+3],tri[axis+6]]);
+    const start = isNegative?Math.max(...limit)-1.2:Math.min(...limit)+1.2;
+    const end = isNegative?Math.min(...limit)+.55:Math.max(...limit)-.55;
+    const path = [];
+    for (let i=0;i<=96;i++) {
+      const a = start+(end-start)*i/96, b = centerOfSection(surface,axis,a);
+      path.push(axis===0 ? [a,b] : [b,a]);
+    }
+    const terrain = path.map(([x,y]) => nav.surfaceAt(x,y));
+    assert.ok(terrain.every((z)=>z!==null),`${name} 的坡道形成连续走面`);
+    assert.ok(terrain[0]>.85 && terrain.at(-1)<.32,name);
+    let foot = center;
+    for (const [x,y] of path) {
+      foot = nav.advance(foot,x-foot.x,y-foot.y);
+      assert.ok(Math.hypot(foot.x-x,foot.y-y)<.12,`${name} ${x},${y}`);
+    }
+  }
+});
+
+test('新版园林水面在导出高度，两座桥的完整折线和坡道连续可走', {
+  skip: !atlas.gardenCrossings.length,
+}, async () => {
+  assert.deepEqual(atlas.waters.map(({height})=>height),[.11,-.52,-.30,-.30]);
+  assert.ok(atlas.waters.every(({retained,center,height})=>!retained && center[2]===height));
+  assert.equal(atlas.banks.length,3);
+  assert.equal(atlas.gardenCrossings.length,2);
+  assert.ok(atlas.gardenPaths.length>30);
+  for (const [x,y] of [[471,257],[809,-168],[735,-188]]) {
+    assert.ok(atlas.waters.some(({edge})=>insidePolygon(x,y,edge)));
+    assert.equal(nav.groundAt(x,y),null);
+    assert.equal(nav.surfaceAt(x,y),null);
+  }
+  const sloped = nav.surfaceAt(461,209);
+  assert.ok(sloped<-.1 && sloped>-.50,'潭岸跟随模型下凹');
+  assert.equal(nav.surfaceAt(802,-157),null,'桥侧保留栏杆净距');
+  assert.equal(nav.surfaceAt(458.82,250.25),null,'桥亭西侧木凳');
+  assert.equal(nav.surfaceAt(460.1,251.47),null,'桥亭北侧木凳');
+  assert.ok(Math.abs(nav.surfaceAt(460.1,250.2)-.33)<.01);
+  const sources = await read('../../src/gardens.py');
+  const sets = ['POND_BRIDGE','EAST_BRIDGE'];
+  const {campus} = splitExport(scene.meshes,atlas.waters);
+  assert.ok(atlas.waters.every(({mesh})=>campus.every(({name})=>name!==mesh)));
+  const ray = makeRayProbe(scene.meshes.filter(({name})=>/映月潭.*折桥桥面|南门东侧.*小桥桥面/.test(name)));
+  for (const key of sets) {
+    const defs = sources.split(key+' = (')[1].split('\n)')[0];
+    const controls = [...defs.matchAll(/\(([^()]+)\)/g)]
+      .map(([,point])=>point.replaceAll('PATH_Z','0.055').split(',').map(Number));
+    const [x,y,z] = controls[0];
+    let p = {x,y,z};
+    for (const [i,a] of controls.slice(0,-1).entries()) {
+      const b = controls[i+1];
+      const length = Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const samples = Math.ceil(length/.22);
+      for (let j=0;j<=samples;j++) {
+        const t = j/samples;
+        const [xx,yy,zz] = a.map((v,k)=>v+(b[k]-v)*t);
+        // Stay just inside the mesh end caps for the ray test. Walk the exact endpoints below.
+        const inset = Math.max(.012/length,Math.min(1-.012/length,t));
+        const [rx,ry,rz] = a.map((v,k)=>v+(b[k]-v)*inset);
+        const hit = ray(new Vector3(rx,ry,rz+.12),new Vector3(rx,ry,rz-.18));
+        assert.ok(hit && Math.abs(hit.point.z-rz)<.009,`${key} ${rx},${ry} 网格高度`);
+        assert.ok(Math.abs(nav.surfaceAt(xx,yy)-zz)<.02,`${key} ${xx},${yy} 行走高度`);
+        p = nav.advance(p,xx-p.x,yy-p.y);
+        assert.ok(Math.hypot(p.x-xx,p.y-yy)<.015,`${key} ${xx},${yy} 连续行走`);
+      }
+    }
+  }
+});
+
+test('北区两座食堂可上台阶并抵达檐下，方柱、墙与楼内保留边界',()=>{
+  for(const name of ['五食堂','六食堂']){
+    const {center:[x,y],angle:a,depth} = atlas.features.find(place=>place.name===name);
+    const c=Math.cos(a),s=Math.sin(a), six=name==='六食堂';
+    const at=(u,fromFront)=>[x+u*c-(fromFront-depth/2)*s,y+u*s+(fromFront-depth/2)*c];
+    const [x0,y0]=at(0,-2.2);
+    const end=nav.advance({x:x0,y:y0,z:nav.surfaceAt(x0,y0)},-s*8,c*8);
+    assert.ok(nav.surfaceAt(...at(0,.86))!==null,name);
+    assert.ok(Math.abs(end.z-(six?.405:.275))<.01,name);
+    assert.equal(nav.surfaceAt(...at(six?6.8973:2.6375,.68)),null,name);
+    assert.equal(nav.surfaceAt(...at(0,4)),null,name);
+    if(!six) {
+      const [wx,wy]=at(-22,2);
+      const along=nav.advance({x:wx,y:wy,z:nav.surfaceAt(wx,wy)},c*44,s*44);
+      assert.ok(Math.hypot(along.x-wx,along.y-wy)>43.98);
+    }
+  }
+});
+
+test('六组球场按导出命名，入口可过、围网与球网不穿越', {
+  skip: !atlas.courts.length,
+}, () => {
+  assert.deepEqual(atlas.courts.map(({cells})=>cells.length),[6,5,10,2,6,4]);
+  for (const court of atlas.courts) {
+    const place = atlas.places.find(({name})=>name===court.name);
+    assert.ok(place,court.name);
+    const [x,y] = court.start;
+    const [left,,,back] = court.bounds;
+    const start = {x,y,z:nav.surfaceAt(x,y)};
+    assert.notEqual(start.z,null);
+    if(court.outline) {
+      assert.ok(nav.advance(start,0,8).y>270);
+      for (const [gx,gy,dx,dy] of [[45,266.4,0,1],[82,285.1,-1,0],[82,322,-1,0],[57,322,1,0],[-4.5,285.1,1,0]]) {
+        const x=gx-1.2*dx, y=gy-1.2*dy;
+        const through=nav.advance({x,y,z:nav.surfaceAt(x,y)},dx*2.4,dy*2.4);
+        assert.ok(Math.hypot(through.x-x,through.y-y)>2.39,`gate ${gx},${gy}`);
+      }
+      assert.equal(nav.surfaceAt(8,266.4),null);
+      for (const [l,f,r,b] of court.cells) {
+        assert.equal(nav.surfaceAt((l+r)/2,(f+b)/2-16.56),null);
+        assert.ok(Math.abs(nav.surfaceAt((l+r)/2,(f+b)/2)-.085)<.002);
+      }
+      continue;
+    }
+    assert.ok(nav.advance(start,0,-4).y<back);
+    assert.equal(nav.surfaceAt(left+2,back),null);
+    if (court.name.includes('网球场')) {
+      const [l,f,r,b] = court.cells[0];
+      assert.equal(nav.surfaceAt((l+r)/2,(f+b)/2),null);
+    }
+  }
+  assert.equal(searchPlaces(atlas.places,'风雨球场南侧')[0].id,'tennis-north');
+  assert.equal(searchPlaces(atlas.places,'风雨球场')[0].id,'covered');
+});
+
+test('风雨球场沿中线从缓坡进入场内，柱脚和篮球架均挡路',()=>{
+  const t=1-Math.PI/2, c=Math.cos(t),s=Math.sin(t);
+  const at=(u,v)=>[70.5+c*u-s*v,459+s*u+c*v];
+  for (const q of [[-5.2,-19.25],[10.4,15.22],[-23.1,2.3]]) assert.equal(nav.surfaceAt(...at(...q)),null);
+  const [x,y]=at(0,-26),entry={x,y,z:nav.surfaceAt(x,y)};
+  const top=nav.advance(entry,-s*26,c*26);
+  assert.ok(Math.hypot(top.x-70.5,top.y-459)<.02);
+  assert.ok(Math.abs(top.z-.32)<.01);
+  assert.ok(nav.surfaceAt(...at(0,-22))>.1);
+  assert.equal(nav.blocksSight([x,y,2],[70.5,459,4]),false);
+  assert.equal(nav.blocksSight([x,y,2],[70.5,459,23]),true);
+});
+
+test('校外估景保留渲染分组，排除校内地图和碰撞；兼容无远景的数据', () => {
+  const {campus,city} = splitExport(scene.meshes,atlas.waters);
+  assert.ok(campus.length>500);
+  assert.ok(city.every(({name})=>name.startsWith('远景')));
+  assert.ok(campus.every(({name})=>!name.startsWith('远景') && name!==atlas.waters[0].mesh));
+  const noCity = {...scene,meshes:scene.meshes.filter(({name})=>!name.startsWith('远景'))};
+  const older = prepareAtlas(noCity,JSON.parse(report),plan,{});
+  assert.deepEqual(older.boundary,atlas.boundary);
+  assert.deepEqual(older.solids,atlas.solids);
+  assert.deepEqual(older.trees,atlas.trees);
+  assert.deepEqual(older.places,atlas.places);
+});
+
+test('标签限制数量并避让工具，飞行插值走最短转角，首屏能看到主要景点与地平线', () => {
+  const ui = [{x:31,y:18,w:132,h:38}];
+  const items = Array.from({length:20},(_,i)=>({x:30+19*i,y:70+i*6,w:72,h:31}));
+  const placements = placeLabels(items,ui,500,280,9);
+  assert.ok(placements.length>3 && placements.length<=9);
+  const boxes = placements.map(({box})=>box);
+  for (const [i,a] of boxes.entries()) {
+    for (const b of [...ui,...boxes.slice(i+1)]) {
+      assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);
+    }
+  }
+  const pivot = new Vector3();
+  const a = orbitPose(pivot,new Vector3(1,-10,9),48);
+  const b = orbitPose(new Vector3(22,18,0),new Vector3(21,7,12),53);
+  const mid = interpolateOrbit(a,b,.5);
+  assert.ok(Math.abs(mid.yaw-Math.PI)<.1);
+  assert.ok(interpolateOrbit(a,b,1).target.distanceTo(b.target)<.00001);
+  for (const aspect of [16/9,4/3,9/19]) {
+    const {target,yaw,pitch,distance,fov} = overviewPose(aspect);
+    assert.ok(pitch<fov*Math.PI/360,'首屏视野包含水平线');
+    const view = new PerspectiveCamera(fov,aspect,1,19000);
+    view.up.set(0,0,1);
+    view.position.copy(target).addScaledVector(
+      new Vector3(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)),distance);
+    view.lookAt(target);
+    view.updateMatrixWorld();
+    for (const id of ['gate','lake','south-lib','north-track']) {
+      const {anchor} = atlas.places.find((place)=>place.id===id);
+      const point = new Vector3(...anchor).project(view);
+      assert.ok(Math.abs(point.x)<1 && Math.abs(point.y)<1 && Math.abs(point.z)<1,`${aspect} ${id}`);
+    }
+  }
+});
+
+test('北馆南移后保留正门视角，画面中心与门廊大部分面积避开树木', () => {
+  const probe = makeRayProbe(scene.meshes.filter(({name})=>!name.startsWith('远景')));
+  const north = atlas.places.find(({id})=>id==='north-lib');
+  assert.ok(north.start.y>=64 && north.start.y<=68);
+  const eye = new Vector3(north.start.x,north.start.y,north.start.z+WALK_EYE_HEIGHT);
+  const {yaw,pitch} = north.walkingView;
+  assert.ok(Math.abs(yaw+Math.PI/2)<.22);
+  const aim = new Vector3(Math.sin(yaw),Math.cos(yaw),Math.tan(pitch)).normalize();
+  const entrance = probe(eye,eye.clone().addScaledVector(aim,52));
+  assert.ok(entrance?.name.includes('北馆东门'),entrance?.name);
+  assert.ok(entrance.point.distanceTo(eye)>=26 && entrance.point.distanceTo(eye)<38);
+  const samplePortal = (firstY,columns,heights) => Array.from({length:columns},(_,i)=>
+    heights.map((z) => probe(eye,new Vector3(564.47,firstY+i,z))?.name)).flat();
+  const center = samplePortal(62,5,[1.7,2.55,3.4,4.25]);
+  assert.ok(center.filter((name)=>name?.includes('北馆东门')).length>=16);
+  assert.ok(center.every((name)=>!name?.startsWith('苗圃')));
+  const entirePortal = samplePortal(46.6,23,[1.6,2.3,3,3.7,4.4,5.1]);
+  const treeHits = entirePortal.filter((name)=>name?.startsWith('苗圃'));
+  assert.ok(treeHits.length/entirePortal.length<.19, `${treeHits.length} 条门廊视线被树遮挡`);
+});
+
+test('两辆车挡住横穿且南门直线路线开放', () => {
+  const gate = atlas.places.find(({id})=>id==='gate');
+  assert.ok(Math.abs(gate.walkingView.yaw)<.015);
+  const cars = makeRayProbe(scene.meshes.filter(({name})=>name.startsWith('小汽车')));
+  assert.equal(cars(new Vector3(gate.start.x,-201,.9),new Vector3(gate.start.x,-108,.9)),null);
+  for (const [x,y,side] of [[613.2,-159,1],[596.7,-133,-1]]) {
+    assert.equal(nav.surfaceAt(x,y),null,`${x} ${y} 停放车辆阻挡行走`);
+    const z = nav.surfaceAt(610.5,y);
+    assert.notEqual(z,null);
+    const moved = nav.advance({x:610.5,y,z},side*17,0);
+    assert.ok((x-moved.x)*side>.8,`${x} ${y} 横向靠近时在车身外停下`);
+  }
+});
+
+test('金杏大道转入平视向西的步行机位，中央通行且横竖屏均看得到两列银杏', () => {
+  const [place] = searchPlaces(atlas.places,'金杏大道');
+  assert.equal(place.id,'ginkgo');
+  assert.match(place.description,/腾飞广场南侧/);
+  const silver=searchPlaces(atlas.places,'银杏大道')[0];
+  assert.ok(silver.eyeLevel && silver.start.y>0 && place.start.y<-110);
+  assert.equal(searchPlaces(atlas.places,'银杏道')[0].id,'ginkgo');
+  assert.ok(!route.includes(place.id));
+  const driver = Object.assign(Object.create(AtlasCamera.prototype),{
+    aspect:16/9, views:new Map(), home:true, mode:'orbit', motion:{},
+    foot:new PerspectiveCamera(62,16/9,.12,18500), air:new PerspectiveCamera(46,16/9,.28,18500),
+    controls:{enabled:true,target:new Vector3(),update() {}},
+    keys:new Set(['KeyW']), taps:new Set(['KeyD']), invalidate() {},
+  });
+  driver.foot.up.set(0,0,1);
+  driver.focus(place);
+  assert.equal(driver.mode,'walk');
+  assert.equal(driver.walkId,'ginkgo');
+  assert.equal(driver.motion,null);
+  assert.equal(driver.keys.size+driver.taps.size,0);
+  assert.deepEqual(driver.position,place.start);
+  assert.equal(placeLabelEligible(place,true,true),false);
+  assert.equal(placeLabelEligible(place,true,false),true);
+  assert.equal(driver.controls.enabled,false);
+  const eye = driver.foot.position;
+  const direction = driver.foot.getWorldDirection(new Vector3());
+  assert.ok(direction.distanceTo(new Vector3(-1,0,0))<.005);
+  assert.equal(eye.z-place.start.z,WALK_EYE_HEIGHT);
+  assert.ok(Math.abs(eye.y+117)<.05 && eye.x>=605 && eye.x<=615);
+  const foot = nav.advance(place.start,405-place.start.x,0);
+  assert.ok(Math.abs(foot.x-405)<.02 && foot.y===place.start.y);
+  const probe = makeRayProbe(scene.meshes.filter(({name})=>!name.startsWith('远景')));
+  assert.equal(probe(eye,eye.clone().addScaledVector(direction,eye.x-402)),null);
+
+  const trees = new Map(scene.meshes.filter(({name})=>name.startsWith('苗圃_ginkgo'))
+    .flatMap(({t})=>t)
+    .filter(([x,y])=>x>410 && x<585 && Math.abs(y+117)<13)
+    .map((transform)=>[transform.slice(0,2).join(','),transform]));
+  for (const [width,height] of [[1280,720],[375,812],[812,375]]) {
+    driver.resize(width,height);
+    driver.foot.updateMatrixWorld();
+    const counts = [0,0];
+    for (const [x,y,z,,,,sz] of trees.values()) {
+      const target = new Vector3(x,y,z+sz*.55);
+      const projected = target.clone().project(driver.foot);
+      if (Math.abs(projected.x)>.92 || Math.abs(projected.y)>.92) continue;
+      const hit = probe(eye,target);
+      if (hit?.name.startsWith('苗圃_ginkgo') && Math.abs(hit.point.x-x)<8) counts[Number(y>eye.y)]++;
+    }
+    assert.ok(counts.every((count)=>count>=5), `${width}×${height} 两列可见银杏 ${counts}`);
+  }
+  driver.leaveWalk();
+  assert.equal(driver.mode,'orbit');
+  assert.equal(driver.controls.enabled,true);
+  assert.deepEqual(driver.controls.target.toArray().slice(0,2),place.anchor.slice(0,2));
+});
+
+test('所有地点的步行起步方向有脚下净空与近景视锥净空', () => {
+  const probe = makeRayProbe(scene.meshes.filter(({name})=>!name.startsWith('远景')));
+  for (const place of atlas.places) {
+    const {start,walkingView:{yaw,pitch}} = place;
+    const eye = new Vector3(start.x,start.y,start.z+WALK_EYE_HEIGHT);
+    assert.ok(forwardClearance(nav,start,yaw)>=5.75,`${place.name} 正前方步行`);
+    for (const [turn,tilt,range] of [[0,0,6],[-.29,0,2.5],[.29,0,2.5],[0,.19,2.5],[0,-.19,2.5]]) {
+      const direction = new Vector3(Math.sin(yaw+turn),Math.cos(yaw+turn),Math.tan(pitch+tilt)).normalize();
+      const hit = probe(eye,eye.clone().addScaledVector(direction,range));
+      assert.equal(hit,null,`${place.name} 初始画面遇到 ${hit?.name}`);
+    }
+  }
+});
+
+test('步行标签针对视线检测建筑遮挡，保留坐落在自身楼体的标签', () => {
+  const eye = [0,0,WALK_EYE_HEIGHT];
+  const target = {anchor:[20,0,4],match:'图书馆北馆'};
+  const own = [19,0,8,8,0,0,13,'图书馆北馆 · 东门'];
+  const lower = [8,0,1,4,0,0,2.49,'前方楼'];
+  assert.equal(walkingLabelVisible(createSightlines([own]),eye,target),true);
+  const withLower = createSightlines([own,lower]);
+  assert.equal(withLower(eye,target.anchor,target.match),false);
+  assert.equal(walkingLabelVisible(withLower,eye,target),false,'墙挡住标记下边缘即隐藏');
+  const side = createSightlines([[10,.29,1,.17,0,0,5,'墙边'],own]);
+  assert.equal(side(eye,target.anchor,target.match),false);
+  assert.equal(walkingLabelVisible(side,eye,target),false,'建筑包围盒挡住锚点侧缘即隐藏');
+  const tall = createSightlines([[8,0,3,8,.65,0,11,'旋转教学楼'],own]);
+  assert.equal(walkingLabelVisible(tall,eye,target),false);
+  assert.equal(walkingLabelVisible(tall,[0,0,14],{...target,anchor:[20,0,15]}),true);
+  const outdoorNorth = atlas.places.find(({id})=>id==='north-lib');
+  assert.ok(atlas.occluders.some((box)=>box[7]===outdoorNorth.match));
+});
+
+test('桌面和横竖屏地图点位不重叠，宿舍精选标注保留全部检索与键盘访问', () => {
+  const bounds = getMapBounds(atlas.boundary);
+  const ratio = bounds.w/bounds.h;
+  const dorms = new Set(atlas.places.filter(({dormNumbers})=>dormNumbers).map(({id})=>id));
+  for (const [vw,vh] of [[390,844],[375,812],[812,375],[1280,720]]) {
+    const compact = vw<=570;
+    const stageW = compact ? vw-16 : Math.min(1120,vw-48)*.7;
+    const stageH = compact ? vh*.77*1.12/2.12 : vh*(vh<=490 ? .70 : .64);
+    const width = Math.min(stageW,stageH*ratio);
+    const height = width/ratio;
+    const pinSize = compact ? 20 : 26;
+    const top = 17;
+    const reserved = [{x:width-100,y:height-17,w:100,h:17}];
+    const settings = {width,height,pinSize,top,reserved,selected:'wuyun'};
+    const pins = layoutMapPins(atlas.places,bounds,settings);
+    assert.ok(pins.length>=(width<470?17:36));
+    assert.ok(pins.some(({id})=>id==='wuyun'));
+    assert.ok(pins.some(({id})=>id==='north-lib'));
+    assert.ok(pins.some(({id})=>id==='ginkgo'));
+    const visibleDorms = pins.filter(({id})=>dorms.has(id));
+    assert.ok(visibleDorms.length>=1 && visibleDorms.length<=(width<470 ? 2 : 4));
+    for (const [i,{box}] of pins.entries()) {
+      assert.ok(box.x>=0 && box.y>=top && box.x+box.w<=width && box.y+box.h<=height);
+      for (const other of [...pins.slice(i+1).map((pin)=>pin.box),...reserved]) {
+        assert.ok(box.x+box.w<=other.x || other.x+other.w<=box.x ||
+          box.y+box.h<=other.y || other.y+other.h<=box.y);
+      }
+    }
+    const results = searchPlaces(atlas.places,'阶梯教室');
+    assert.deepEqual(results.map(({id})=>id),['zhiyuan','huizhi']);
+    assert.match(results[0].description,/进入阶梯教室.*示意/);
+    const found = layoutMapPins(results,bounds,{...settings,query:true,selected:'zhiyuan'});
+    assert.deepEqual(found.map(({id})=>id),['zhiyuan','huizhi']);
+    assert.equal(nearestMapPin(found,'zhiyuan','ArrowDown'),'huizhi');
+    assert.equal(nearestMapPin(found,'huizhi','ArrowUp'),'zhiyuan');
+    const residence = searchPlaces(atlas.places,'第０７号公寓');
+    const fromSearch = layoutMapPins(residence,bounds,{...settings,query:true});
+    assert.deepEqual(fromSearch.map(({id})=>id),['dorm-7-9']);
+    assert.ok(!pins.some(({id})=>id==='dorm-7-9'));
+    const selected = layoutMapPins(atlas.places,bounds,{...settings,selected:'dorm-7-9'});
+    assert.equal(selected[0].id,'dorm-7-9');
+  }
+});
+
+test('更新后的民大路 y=122 主轴和南北支路实际通行，现有取景机位与相关飞行轨迹有净空', () => {
+  const {campus} = splitExport(scene.meshes,atlas.waters);
+  const probe = makeRayProbe(campus);
+  const x0 = 100, x1 = 561, y = 122;
+  const start = {x:x0,y,z:nav.surfaceAt(x0,y)};
+  const exit = nav.advance(start,x1-x0,0);
+  assert.ok(Math.abs(exit.x-x1)<.02);
+  const crossStart = {x:499,y:102,z:nav.surfaceAt(499,102)};
+  assert.ok(Math.abs(nav.advance(crossStart,0,42).y-144)<.02);
+  const cuts=[x0,511.76,514.96,519.04,522.24,x1];
+  const rise=x=>.375*Math.min(1,Math.max(0,(5.24-Math.abs(x-517))/3.2));
+  for (const z of [.27,.68,1.73]) {
+    for(const [i,x] of cuts.entries())if(i) {
+      const prev=cuts[i-1];
+      assert.equal(probe(new Vector3(prev,y,z+rise(prev)),new Vector3(x,y,z+rise(x))),null,`y=122 x=${x} z=${z}`);
+    }
+  }
+  for (const x of [100,144,280,499,511.75,512.28,513.36,514.87,517,519.14,520.63,522.28,550,561]) {
+    const hit = probe(new Vector3(x,y,.204+rise(x)),new Vector3(x,y,-.25));
+    assert.ok(Math.abs(nav.surfaceAt(x,y)-.052-rise(x))<.007,`石榴籽广场纵坡 x=${x}`);
+    assert.ok(hit && Math.abs(nav.surfaceAt(x,y)-hit.point.z)<.011,`民大路地面 x=${x}`);
+  }
+
+  function check(name,p,target) {
+    const direction = target.clone().sub(p).normalize();
+    assert.equal(probe(p,p.clone().addScaledVector(direction,1.1)),null,name+' 前向净空');
+    for (const offset of [[0,0,2],[0,0,-2]]) {
+      assert.equal(probe(p,p.clone().add(new Vector3(...offset))),null,name+' 竖向净空');
+    }
+  }
+  function eye({yaw,pitch,distance,target}) {
+    const unit = new Vector3(Math.sin(yaw)*Math.cos(pitch),Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch));
+    return target.clone().addScaledVector(unit,distance);
+  }
+  for (const view of scene.views) check(view.name,new Vector3(...view.eye),new Vector3(...view.target));
+  const driver = {aspect:16/9,views:new Map(scene.views.map((view)=>[view.name,view]))};
+  const poses = new Map();
+  for (const place of atlas.places) {
+    const pose = AtlasCamera.prototype.placePose.call(driver,place);
+    check(place.name,eye(pose),pose.target);
+    poses.set(place.id,pose);
+  }
+  for (const related of ['gate','south-lib','zhiyuan','pond']) {
+    for (let i=0;i<=16;i++) {
+      const pose = interpolateOrbit(poses.get(related),poses.get('minda'),i/16);
+      check(related+'—民大路',eye(pose),pose.target);
+    }
+  }
+});
+
+test('可配路径产出可离线载入的单文件，坏输入保留已有文件', async (t) => {
+  const directoryPath = await mkdtemp(fileURLToPath(new URL('../../work/atlas/test-',import.meta.url)));
+  t.after(() => rm(directoryPath,{recursive:true,force:true}));
+  const temp = join(directoryPath,'离线测试.html');
+  const broken = join(directoryPath,'broken.gz');
+  await writeFile(broken,'not gzip','utf8');
+  const result = await assembleHtml({output:temp});
+  const html = await readFile(result.output,'utf8');
+  assert.equal(Buffer.byteLength(html),result.bytes);
+  assert.match(html,/connect-src 'none'/);
+  assert.match(html,/\.\/campus\.mp4/);
+  assert.doesNotMatch(html,/<(?:script|link|img|video)\b[^>]*(?:src|href)\s*=\s*["']/i);
+  assert.doesNotMatch(html,/<!-- (?:INLINE_[A-Z]+|SCENE_DATA|ATLAS_DATA) -->/);
+  const embedded = html.match(/id="scene-data"[^>]*>([^<]+)<\/script>/)[1];
+  const fingerprint = createHash('sha256').update(Buffer.from(embedded,'base64')).digest('hex');
+  assert.equal(fingerprint,result.digest.scene);
+  const metadata = JSON.parse(html.match(/id="atlas-data"[^>]*>([^<]+)<\/script>/)[1]);
+  assert.equal(metadata.places.length,result.places);
+  assert.equal(metadata.digest.report,createHash('sha256').update(report).digest('hex'));
+  await assert.rejects(assembleHtml({scene:broken,output:result.output}));
+  assert.equal(await readFile(result.output,'utf8'),html);
+  const directory = await readdir(directoryPath);
+  assert.ok(!directory.some((name)=>name.startsWith('.atlas-')));
+});
+
+test('南北区可沿三组看台的阶梯登顶，前排座椅和球门阻止穿越',()=>{
+  for (const [name,u,front,back,top,chair] of [
+    ['南区田径场',14.46,-48.6,-62.65,5.34,4],
+    ['南区田径场',22.95,53.19,62.48,2.58,12],
+    ['北区田径场',36.09,50.3,61.81,3.38,48],
+  ]) {
+    const {center:[x,y],angle}=atlas.features.find(f=>f.name===name);
+    const c=Math.cos(angle), s=Math.sin(angle);
+    const at=(a,b)=>[x+a*c-b*s,y+a*s+b*c];
+    const [ax,ay]=at(u,front);
+    const p={x:ax,y:ay,z:nav.surfaceAt(ax,ay)};
+    const d=back-front, q=nav.advance(p,-s*d,c*d);
+    assert.ok(Math.abs(q.z-top)<.015,`${name} ${u}→${back}, z=${q.z}`);
+    assert.ok(Math.hypot(q.x-p.x,q.y-p.y)>Math.abs(d)-.03);
+    const ret=nav.advance(q,s*d,-c*d);
+    assert.ok(Math.hypot(ret.x-p.x,ret.y-p.y)<.02);
+    assert.equal(nav.surfaceAt(...at(chair,Math.sign(back)*57.9)),null,name);
+    assert.equal(nav.surfaceAt(...at(-53.6,0)),null,name);
+  }
+});
+
+
+test('沿路看民大的 18 个镜头均能抵达地图上的步行点', async () => {
+  const {walk}=JSON.parse(await read('../../work/film/route.json'));
+  const places=new Map(atlas.places.map(p=>[p.id,p]));
+  assert.equal(new Set(walk.shots.map(s=>s[1])).size,18);
+  for (const [t,key] of walk.shots) {
+    assert.ok(places.has(key),key);
+    const {start,anchor}=places.get(key);
+    assert.equal(nav.surfaceAt(start.x,start.y),start.z,key);
+    const [x,y]=walk.path[t*walk.hz];
+    // The north-library orbit pivot is in the middle of the building. Its
+    // east entrance is a better point of comparison from the approach.
+    const distances=[Math.hypot(x-anchor[0],y-anchor[1]),Math.hypot(x-start.x,y-start.y)];
+    assert.ok(Math.min(...distances)<140,key);
+  }
+});
+
+
+test('南门车道和金杏大道的两处人行横道方向垂直、条纹互不压叠',()=>{
+  const mesh=scene.meshes.find(m=>m.name.endsWith('· 斑马线'));
+  const bytes=Buffer.from(mesh.p,'base64');
+  const coords=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
+  const stripes=new Map();
+  for(let i=0;i<coords.length;i+=9){
+    if(![2,5,8].every(j=>Math.abs(coords[i+j]-.084)<.001))continue;
+    const xs=[coords[i],coords[i+3],coords[i+6]],ys=[coords[i+1],coords[i+4],coords[i+7]];
+    const box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+    if(box[0]>590 && box[2]<620 && box[1]>-140 && box[3]<-111)
+      stripes.set(box.join(','),box);
+  }
+  const lines=[...stripes.values()];
+  const acrossEntry=lines.filter(([x0,y0,x1,y1])=>y1<-123 && x1-x0<.5 && y1-y0>3);
+  const acrossAvenue=lines.filter(([x0,y0,x1,y1])=>y0>-122 && x1-x0>3 && y1-y0<.5);
+  assert.equal(acrossEntry.length,25);
+  assert.equal(acrossAvenue.length,9);
+  assert.equal(lines.length,34);
+  for(const [i,a] of lines.entries())for(const b of lines.slice(i+1))
+    assert.ok(Math.max(a[0]-b[2],b[0]-a[2],a[1]-b[3],b[1]-a[3])>.25);
+  const lamps=scene.meshes.find(m=>m.name==='金杏大道 · 三枝庭灯').t;
+  assert.equal(lamps.filter(([x,y])=>Math.abs(x-605)<20 && Math.abs(y+117)>4.8).length,4);
+});

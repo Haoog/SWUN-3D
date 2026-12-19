@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>漫游民大 · 西南民族大学航空港校区</title>
+  <style><!-- INLINE_STYLE --></style>
+</head>
+<body>
+  <main id="atlas" data-mode="orbit" data-light="day" data-context="outdoor">
+    <canvas id="scene" tabindex="0" aria-label="航空港校区三维场景" aria-describedby="controls-hint"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div id="world-labels" class="world-labels" aria-label="场景地标"></div>
+
+    <header class="masthead">
+      <div class="identity">
+        <span class="identity-mark" data-icon="campus" aria-hidden="true"></span>
+        <div><h1>漫游民大</h1><p>西南民族大学 · 航空港校区</p></div>
+      </div>
+      <div class="primary" aria-label="漫游工具">
+        <div class="glass segmented" role="group" aria-label="漫游模式">
+          <button type="button" data-action="orbit" data-icon="orbit" aria-pressed="true">俯瞰</button>
+          <button type="button" data-action="walk" data-icon="walk" aria-pressed="false">步行</button>
+        </div>
+        <div class="glass toolstrip" role="group" aria-label="视图工具">
+          <button class="icon" type="button" data-action="map" data-icon="map" title="校园地图（M）" aria-label="校园地图" aria-haspopup="dialog"></button>
+          <button class="icon" type="button" data-action="lighting" data-icon="sun" title="四季与光照" aria-label="四季与光照" aria-expanded="false" aria-controls="lighting"></button>
+          <button class="icon" type="button" data-action="labels" data-icon="tag" title="地标标注（L）" aria-label="地标标注" aria-pressed="true"></button>
+          <button class="icon desktop-tool" type="button" data-action="shot" data-icon="camera" title="截图（S）" aria-label="截图"></button>
+          <button class="icon desktop-tool" type="button" data-action="full" data-icon="full" title="全屏（F）" aria-label="全屏" aria-pressed="false"></button>
+          <button class="icon" type="button" data-action="more" data-icon="more" title="更多工具" aria-label="更多工具" aria-expanded="false" aria-controls="more"></button>
+        </div>
+        <!-- MOVIES -->
+        <button class="glass film-button" type="button" data-action="film" data-icon="play" title="播放校园电影" aria-label="播放校园电影" aria-haspopup="dialog"><span>校园电影</span></button>
+        <!-- END_MOVIES -->
+      </div>
+    </header>
+
+    <section id="lighting" class="popover glass" aria-label="选择季节和光照" hidden>
+      <div class="sky-options" role="group" aria-label="时分与天气">
+      <button type="button" data-lighting="day" data-icon="sun" aria-pressed="true">白天</button>
+      <button type="button" data-lighting="dusk" data-icon="dusk" aria-pressed="false">黄昏</button>
+      <button type="button" data-lighting="night" data-icon="moon" aria-pressed="false">夜色</button>
+      <button type="button" data-lighting="rain" data-icon="rain" aria-pressed="false">阴雨</button>
+      </div>
+      <div class="season-options" role="group" aria-label="校园四季">
+        <button type="button" data-season="spring" aria-pressed="false">春花</button>
+        <button type="button" data-season="summer" aria-pressed="true">夏荫</button>
+        <button type="button" data-season="autumn" aria-pressed="false">金秋</button>
+        <button type="button" data-season="winter" aria-pressed="false">初雪</button>
+      </div>
+    </section>
+    <section id="more" class="popover glass" aria-label="更多工具" hidden>
+      <button type="button" data-action="tour" data-icon="tour" aria-pressed="false">自动巡游</button>
+      <button class="mobile-tool" type="button" data-action="shot" data-icon="camera">截图</button>
+      <button class="mobile-tool" type="button" data-action="full" data-icon="full" aria-pressed="false">全屏</button>
+      <button type="button" data-action="animate" data-icon="wind" aria-pressed="true">场景动态</button>
+      <button type="button" data-action="clear" data-icon="clear" title="隐藏界面（H）">隐藏界面</button>
+      <button type="button" data-action="top" data-icon="orbit">正上方</button>
+      <button type="button" data-action="city" data-icon="buildings" aria-pressed="true" hidden>校外远景</button>
+      <button type="button" data-action="help" data-icon="info" aria-haspopup="dialog">操作与资料</button>
+    </section>
+
+    <button id="restore" class="glass icon" type="button" data-action="clear" data-icon="expand" title="显示界面（H）" aria-label="显示界面" hidden></button>
+    <div class="navigation glass" role="group" aria-label="缩放与复位">
+      <button class="icon zoom" type="button" data-action="in" data-icon="plus" title="放大（+）" aria-label="放大"></button>
+      <button class="icon zoom" type="button" data-action="out" data-icon="minus" title="缩小（−）" aria-label="缩小"></button>
+      <button class="icon reset" type="button" data-action="reset" data-icon="reset" title="回到总览（0）" aria-label="回到总览"></button>
+    </div>
+
+    <section class="sightline" aria-labelledby="place-name">
+      <div class="place-nav">
+        <span class="place-category" id="place-category"><b></b><span>地标与景观</span></span>
+        <div class="place-steps glass" role="group" aria-label="切换地点">
+          <button class="icon" type="button" data-action="prev" data-icon="left" title="上一地点（[）" aria-label="上一地点"></button>
+          <button class="icon" type="button" data-action="next" data-icon="right" title="下一地点（]）" aria-label="下一地点"></button>
+        </div>
+      </div>
+      <h2 id="place-name">南大门</h2>
+      <p id="place-description" class="place-description">穿过南门，沿校园主轴向腾飞广场出发。</p>
+      <div class="place-actions">
+        <button class="glass place-action" type="button" data-action="walk-here" data-icon="walk">到这里步行</button>
+        <button class="glass place-action tour-action" type="button" data-action="tour" data-icon="tour" aria-pressed="false">自动巡游</button>
+        <button class="glass place-action room-entry" type="button" data-action="room-enter" data-icon="door" hidden></button>
+        <button class="place-about" type="button" data-action="place" data-icon="info" aria-label="当前地点介绍" title="当前地点介绍" aria-haspopup="dialog"></button>
+      </div>
+    </section>
+
+    <button id="mini-map" class="glass mini-map" type="button" data-action="map" aria-label="展开校园地图" aria-haspopup="dialog">
+      <span id="mini-plan" class="mini-plan" aria-hidden="true"></span>
+      <span class="map-caption">校园地图 <span data-icon="expand" aria-hidden="true"></span></span>
+    </button>
+
+    <div id="room-ui" class="room-ui" hidden>
+      <header class="room-top">
+        <div class="room-title">
+          <p id="room-building"></p>
+          <h2 id="room-name"></h2>
+        </div>
+        <div class="room-tools">
+          <div class="glass room-utilities" aria-label="室内工具">
+            <button class="icon" type="button" data-action="room-reset" data-icon="reset" aria-label="回到室内入口（0）" title="回到室内入口（0）"></button>
+            <button class="icon" type="button" data-action="shot" data-icon="camera" aria-label="保存室内截图" title="保存室内截图"></button>
+          </div>
+          <button class="room-return" type="button" data-action="room-exit" data-icon="exit">返回校园</button>
+        </div>
+      </header>
+      <div id="room-loading" class="glass room-loading" role="status" hidden>正在打开室内场景…</div>
+      <div class="room-guide">
+        <span class="room-note">室内为示意</span>
+        <p id="room-intro"></p>
+        <span id="room-keys" class="room-keys">WASD 移动 · 拖动转头 · Esc 返回校园</span>
+      </div>
+      <aside class="glass room-location" aria-label="室内平面与朝向">
+        <div id="room-map"></div>
+        <span>室内平面</span>
+      </aside>
+    </div>
+
+    <div id="walk-pad" class="walk-pad" role="group" aria-label="按住移动">
+      <div class="pad-row"><button class="glass icon" type="button" data-move="KeyW" data-icon="up" aria-label="前进"></button></div>
+      <div class="pad-row">
+        <button class="glass icon" type="button" data-move="KeyA" data-icon="left" aria-label="向左平移"></button>
+        <button class="glass icon" type="button" data-move="KeyS" data-icon="down" aria-label="后退"></button>
+        <button class="glass icon" type="button" data-move="KeyD" data-icon="right" aria-label="向右平移"></button>
+      </div>
+    </div>
+
+    <div class="footerline">
+      <span id="controls-hint">拖动旋转 <i></i> 滚轮缩放</span>
+      <button type="button" data-action="help" aria-haspopup="dialog">参考建模 · 位置与形貌为近似</button>
+    </div>
+    <div id="tour-progress" class="glass tour-progress" hidden><span id="tour-step"></span><button class="icon" type="button" data-action="tour" data-icon="pause" aria-label="暂停巡游"></button></div>
+    <div id="notice" class="glass notice" role="status" hidden></div>
+    <div id="announcement" class="sr-only" aria-live="polite"></div>
+
+    <section id="loading" class="loader" aria-live="polite">
+      <span data-icon="campus" aria-hidden="true"></span>
+      <p>正在展开校园</p>
+      <div class="load-track" aria-hidden="true"></div>
+    </section>
+    <noscript><p class="fallback">请启用 JavaScript 后，重新打开漫游民大。</p></noscript>
+
+    <dialog id="map-dialog" class="map-dialog" aria-labelledby="map-title">
+      <div class="dialog-head">
+        <div><h2 id="map-title">校园地图</h2><p>西南民族大学 · 航空港校区</p></div>
+        <button class="icon" type="button" data-close data-icon="close" aria-label="关闭校园地图"></button>
+      </div>
+      <div class="map-body">
+        <div class="map-stage">
+          <div id="large-plan" class="large-plan"></div>
+          <p class="map-source">模型坐标 · 图上方向为北区方向</p>
+        </div>
+        <div class="map-index">
+          <label class="search-input"><span data-icon="search" aria-hidden="true"></span><input id="search" type="search" autocomplete="off" placeholder="搜索地点，如梦云湖" aria-label="搜索地点"></label>
+          <div id="index-list" class="index-list"></div>
+          <div id="search-status" class="sr-only" aria-live="polite"></div>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- MOVIES -->
+    <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-title">
+      <div class="dialog-head">
+        <div class="film-name"><h2 id="film-title">循光归来</h2><p>西南民族大学 · 航空港校区</p></div>
+        <div class="film-versions" role="group" aria-label="选择影片版本" hidden>
+          <button type="button" data-cut="wide" aria-pressed="true" aria-label="横屏版 3 分钟">横屏 <span>03:00</span></button>
+          <button type="button" data-cut="portrait" aria-pressed="false" aria-label="竖屏版 90 秒">竖屏 <span>01:30</span></button>
+          <button type="button" data-cut="walk" aria-pressed="false" aria-label="近景版 沿路看民大 90 秒">近景 <span>01:30</span></button>
+        </div>
+        <button type="button" class="film-cc" aria-pressed="false" title="地标字幕" aria-label="地标字幕" hidden>字幕</button>
+        <button class="icon" type="button" data-close data-icon="close" aria-label="退出电影"></button>
+      </div>
+      <video id="film" controls playsinline preload="none" aria-label="校园电影"></video>
+      <div id="film-guide" class="film-guide" hidden>
+        <div role="group" class="film-steps" aria-label="影片章节">
+          <button type="button" class="icon film-prev" data-icon="left" title="上一章" aria-label="上一章"></button>
+          <label class="film-pick">
+            <select aria-label="选择影片章节"></select>
+            <span data-icon="down" aria-hidden="true"></span>
+          </label>
+          <button type="button" class="icon film-next" data-icon="right" title="下一章" aria-label="下一章"></button>
+        </div>
+        <div class="film-location">
+          <div class="film-chart" aria-label="当前镜头位置" role="img"></div>
+          <button type="button" class="glass place-action film-arrival"></button>
+        </div>
+      </div>
+      <p id="film-error" class="film-error" role="status" hidden>当前版本无法播放。请将 <code>campus.mp4</code> 与网页放在同一文件夹，或切换影片版本。</p>
+    </dialog>
+    <!-- END_MOVIES -->
+
+    <dialog id="place-dialog" class="text-dialog" aria-labelledby="detail-title">
+      <div class="dialog-head">
+        <div><h2 id="detail-title"></h2><p id="detail-category"></p></div>
+        <button class="icon" type="button" data-close data-icon="close" aria-label="关闭地点介绍"></button>
+      </div>
+      <p id="detail-description"></p>
+      <div class="detail-actions">
+        <button class="glass place-action" type="button" data-action="walk-here" data-icon="walk">到这里步行</button>
+        <button class="glass place-action room-entry" type="button" data-action="room-enter" data-icon="door" hidden></button>
+        <button class="glass place-action" id="north-library-link" type="button" data-action="north-library" data-icon="right" hidden>前往图书馆北馆</button>
+      </div>
+      <p id="room-unavailable" hidden>此室内场景未随网页打包。</p>
+    </dialog>
+
+    <dialog id="help-dialog" class="text-dialog" aria-labelledby="help-title">
+      <div class="dialog-head">
+        <div><h2 id="help-title">操作与资料</h2><p>漫游民大</p></div>
+        <button class="icon" type="button" data-close data-icon="close" aria-label="关闭操作说明"></button>
+      </div>
+      <dl>
+        <dt>俯瞰</dt><dd>拖动旋转，右键拖动或双指移动，滚轮或双指捏合缩放。用方向键微调视角，也可以按 <kbd>+</kbd> <kbd>−</kbd> 缩放。</dd>
+        <dt>步行</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 移动，按住 <kbd>Shift</kbd> 加速。拖动或用方向键转头，触屏可按住方向键移动。</dd>
+        <dt>其他</dt><dd><kbd>M</kbd> 地图，<kbd>L</kbd> 标注，<kbd>F</kbd> 全屏，<kbd>H</kbd> 隐藏或显示界面，<kbd>0</kbd> 总览。俯瞰时按 <kbd>S</kbd> 截图，<kbd>[</kbd> <kbd>]</kbd> 切换地点。</dd>
+        <dt>四季</dt><dd>点右上角的太阳，切换时分与季节。阴雨时可见湿润的路面，冬季则会飘雪。<!-- MOVIES -->片中的四季是艺术演绎。<!-- END_MOVIES --></dd>
+        <!-- MOVIES -->
+        <dt>电影</dt><dd>《循光归来》有横屏和竖屏两条航线。点「近景」看《沿路看民大》的 18 个镜头。点「字幕」显示地标名，点「前往」就能到片中地点漫游。</dd>
+        <!-- END_MOVIES -->
+        <dt>校园数据</dt><dd>依据项目平面、校园公开地图与公开影像复原。校界参考 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap 贡献者</a>（ODbL）。地图展示模型内的相对位置，楼高、立面、外部背景和部分点位为估计，不作校内导航或测绘使用。</dd>
+      </dl>
+    </dialog>
+  </main>
+  <script id="atlas-data" type="application/json"><!-- ATLAS_DATA --></script>
+  <script id="scene-data" type="application/octet-stream"><!-- SCENE_DATA --></script>
+  <!-- ROOM_DATA -->
+  <script type="text/plain" id="license-notices"><!-- LICENSE_NOTICES --></script>
+  <script><!-- INLINE_SCRIPT --></script>
+</body>
+</html>

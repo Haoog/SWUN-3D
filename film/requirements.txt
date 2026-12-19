@@ -1,0 +1,7 @@
+av==18.1.1
+fonttools==4.69.1
+imageio-ffmpeg==0.8.2
+numpy==2.4.6
+scipy==1.17.1
+shapely==2.2.0
+soundfile==0.14.0

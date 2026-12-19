@@ -1,0 +1,47 @@
+# 漫游民大
+
+西南民族大学航空港校区的交互式三维校园。可以从南门沿着金杏大道步行，也可以从高空看南北校区、绕梦云湖一周、走进图书馆北馆和智远楼的室内示意场景。地图收录了 62 处地点和建筑组团，支持切换四季、昼夜和天气。
+
+## 直接体验
+
+下载 [site/index.html](site/index.html) 到本地，在支持 WebGL 2 的现代浏览器里打开。GitHub 文件页显示的是项目文件，下载时请选择 **Download raw file**。网页内嵌交互所需的模型、地图和脚本，可离线使用。公开版本不包含电影。
+
+- **俯瞰**　拖动旋转，滚轮缩放，手机双指缩放。按 `0` 回到总览。
+- **步行**　在地图选择地点，点「到这里步行」。按 `WASD` 移动，拖动转头，手机使用方向板。
+- **探索**　按 `M` 搜索地点，按 `L` 切换标注，按 `H` 收起界面。在「四季与光照」中试试金秋黄昏和冬夜。
+- **降低设备负担**　在「更多工具」中暂停场景动态，俯瞰时可以关闭校外远景。
+
+## 本地构建
+
+从仓库根目录运行以下命令。构建已在 Node.js 26 上验证，网页所需的十份数据文件在 `work/` 中。修改网页时无需安装 Blender 或重新渲染影片。
+
+```sh
+npm --prefix atlas ci
+npm --prefix viewer ci
+npm --prefix atlas test
+npm --prefix viewer test
+node atlas/build.mjs --no-movies --output site/index.html
+node atlas/preview.mjs site/index.html
+```
+
+最后一行启动[本机预览](http://127.0.0.1:47431/)，按 Control+C 停止。静态站点只需提供 `site/` 内的文件。浏览器在访问者设备上实时绘制三维场景。若使用缓存，更新页面后应同步更新缓存。
+
+## 项目结构
+
+| 目录 | 内容 |
+| --- | --- |
+| [site](site/) | 可直接打开的单文件网页 |
+| [atlas](atlas/README.md) | Three.js 交互场景、地图、浏览器构建与测试 |
+| [src](src/) | Blender 参数化校园建筑、道路、植物与室内建模 |
+| [viewer](viewer/README.md) | 场景解析和早期查看器 |
+| [film](film/README.md) | 相机轨迹、Metal 渲染、场景导出和影片制作工具 |
+| [score](score/README.md) | 配乐、采样清单和混音脚本 |
+| [work](work/) | 预先导出的场景、灯光、天空、室内与动态数据 |
+
+视频、音轨、Blender 工程、工具链和中间渲染分段均留在本地。普通网页构建不会启动影片渲染。若重建整个校园，先备份手工修改，完整制作流程会改写导出数据。
+
+## 资料与精度
+
+本项目为独立创作，依据公开影像和地图近似建模。建筑尺度、部分背立面、植被、室内、宿舍分组和校外环境含创作推断。地图仅服务于模型内漫游。详见[制作参考与素材来源](REFERENCES.md)。
+
+校界参考 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)（ODbL）。网页内含 Three.js 及构建工具的许可文本。

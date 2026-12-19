@@ -1,0 +1,117 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { gunzipSync } from 'node:zlib';
+import { build, transform } from 'esbuild';
+import { prepareAtlas, validateExport } from './data.mjs';
+import { prepareRooms } from './room-data.mjs';
+
+const root = dirname(fileURLToPath(import.meta.url));
+export const defaults = {
+  scene: resolve(root, '../work/scene.gz'),
+  report: resolve(root, '../work/report.json'),
+  output: resolve(root, '../work/atlas/index.html'),
+  rooms: resolve(root, '../work/rooms'),
+};
+
+const escapeScript = (value) => value.replace(/<\/script/gi, '<\\/script');
+
+export async function assembleHtml(options = {}) {
+  const { scene, report, output, rooms, movies = true } = { ...defaults, ...options };
+  const [sceneBytes, reportBytes, plan, indoor] = await Promise.all([
+    readFile(scene), readFile(report), readFile(resolve(root, '../src/plan.py'), 'utf8'), prepareRooms(rooms),
+  ]);
+  const sceneData = validateExport(JSON.parse(gunzipSync(sceneBytes).toString('utf8')));
+  const atlasData = prepareAtlas(sceneData, JSON.parse(reportBytes.toString('utf8')), plan, {
+    scene: createHash('sha256').update(sceneBytes).digest('hex'),
+    report: createHash('sha256').update(reportBytes).digest('hex'),
+    rooms: indoor.digest,
+  });
+  const lamps = await readFile(resolve(dirname(scene),'film/practicals.json'),'utf8')
+    .then(JSON.parse).catch((e) => {
+      if(e.code!=='ENOENT') throw e;
+      return {points:[],rails:[]};
+    });
+  const flight = !movies ? null : await readFile(resolve(dirname(scene),'film/route.json'),'utf8')
+    .then(JSON.parse).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
+  const life=await readFile(resolve(dirname(scene),'life/life.json'),'utf8')
+    .then(JSON.parse).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
+  const traffic=await readFile(resolve(dirname(scene),'traffic-web/traffic.json'),'utf8')
+    .then(JSON.parse).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
+  const dome=await readFile(resolve(dirname(scene),'atlas/sky.jpg'))
+    .then(b=>b.toString('base64')).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
+  const [template, style, threeLicense, esbuildLicense, bundle] = await Promise.all([
+    readFile(resolve(root, 'index.html'), 'utf8'),
+    readFile(resolve(root, 'style.css'), 'utf8').then((data) => transform(data, { loader:'css', minify:true })),
+    readFile(resolve(root, 'node_modules/three/LICENSE'), 'utf8'),
+    readFile(resolve(root, 'node_modules/esbuild/LICENSE.md'), 'utf8'),
+    build({
+      absWorkingDir: root,
+      plugins: [{
+        name:'atlas-locked-three',
+        setup(bundle) {
+          bundle.onResolve({filter:/^three(?:\/|$)/},(request) => {
+            if (request.pluginData?.lockedThree) return;
+            return bundle.resolve(request.path,{
+              resolveDir:root, kind:request.kind, pluginData:{lockedThree:true},
+            });
+          });
+        },
+      }],
+      entryPoints: ['src/main.js'],
+      define: { __ATLAS_MOVIES__: String(movies) },
+      bundle: true,
+      format: 'iife',
+      platform: 'browser',
+      target: 'es2022',
+      minify: true,
+      legalComments: 'eof',
+      write: false,
+    }),
+  ]);
+  const slots = {
+    INLINE_STYLE: style.code,
+    SCENE_DATA: sceneBytes.toString('base64'),
+    ATLAS_DATA: escapeScript(JSON.stringify({ ...atlasData, lamps, flight, life, traffic, dome, rooms: indoor.records })),
+    ROOM_DATA: indoor.slots,
+    LICENSE_NOTICES: escapeScript(`Three.js\n\n${threeLicense.trim()}\n\nBuild tool: esbuild\n\n${esbuildLicense.trim()}`),
+    INLINE_SCRIPT: escapeScript(bundle.outputFiles[0].text),
+  };
+  const html = template
+    .replace(/<!-- MOVIES -->([\s\S]*?)<!-- END_MOVIES -->/g, movies ? '$1' : '')
+    .replace(/<!-- ([A-Z_]+) -->/g, (slot, key) => slots[key] ?? slot);
+  const destination = resolve(output);
+  await mkdir(dirname(destination), { recursive:true });
+  const temporary = resolve(dirname(destination), `.atlas-${randomUUID()}.tmp`);
+  try {
+    await writeFile(temporary, html, 'utf8');
+    await rename(temporary, destination);
+  } finally {
+    await rm(temporary, {force:true});
+  }
+  return { output: destination, bytes: Buffer.byteLength(html), places: atlasData.places.length,
+    rooms: indoor.records.length, notices: indoor.notices, digest: atlasData.digest };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const { values } = parseArgs({ options: {
+      'no-movies':{type:'boolean'},
+      output:{type:'string',short:'o'}, scene:{type:'string'}, report:{type:'string'}, rooms:{type:'string'}, help:{type:'boolean',short:'h'},
+    } });
+    if (values.help) {
+      console.log('node atlas/build.mjs [--no-movies] [--output 路径] [--scene work/scene.gz] [--report work/report.json] [--rooms work/rooms]');
+    } else {
+      const result = await assembleHtml({ ...values, movies: !values['no-movies'] });
+      console.log(`已生成 ${result.output}（${(result.bytes/1048576).toFixed(2)} MiB，${result.places} 处地点，${result.rooms} 处室内）`);
+      console.log(`场景 ${result.digest.scene.slice(0,12)}  平面数据 ${result.digest.report.slice(0,12)}`);
+      if (result.digest.rooms) console.log(`室内元数据 ${result.digest.rooms.slice(0,12)}`);
+      result.notices.forEach((notice) => console.warn(notice));
+    }
+  } catch (error) {
+    console.error(`未能生成漫游网页。 ${error.message}`);
+    process.exitCode = 1;
+  }
+}
