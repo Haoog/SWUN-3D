@@ -5,13 +5,15 @@ import { gunzipSync } from 'node:zlib';
 import { test } from 'node:test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera, Ray, Vector3 } from 'three';
 import { assembleHtml, defaults } from '../build.mjs';
 import { prepareAtlas, validateExport } from '../data.mjs';
-import { AtlasCamera, interpolateOrbit, orbitPose, overviewPose } from '../src/camera.js';
-import { placeLabelEligible, placeLabels, walkingLabelVisible } from '../src/labels.js';
+import { AtlasCamera, interpolateOrbit, observationPose, orbitPose, overviewPose,
+  REAL_OBSERVATION_EYE_HEIGHT, REAL_OBSERVATION_MAX_DISTANCE, REAL_OBSERVATION_MIN_DISTANCE } from '../src/camera.js';
+import { buildingIndex } from '../src/picking.js';
+import { labelLimit, placeLabelEligible, placeLabels, walkingLabelVisible } from '../src/labels.js';
 import { createNavigation, createSightlines, forwardClearance, insidePolygon, WALK_EYE_HEIGHT } from '../src/navigation.js';
-import { featured, route, searchPlaces } from '../src/places.js';
+import { featured, legacyDormIds, route, searchPlaces } from '../src/places.js';
 import { splitExport } from '../src/model-groups.js';
 import { makeRayProbe } from './rays.mjs';
 import { getMapBounds, layoutMapPins, nearestMapPin } from '../src/map.js';
@@ -37,12 +39,53 @@ test('所有点位都有校内标签和安全步行起点，检索覆盖别名�
   }
   assert.ok(searchPlaces(atlas.places,'钟楼').some(({id}) => id==='south-lib'));
   assert.ok(searchPlaces(atlas.places,'ＢＸ').some(({id}) => id==='boxue'));
-  for(const [name,expected] of [['民大路广场','shiliuzi'],['石榴籽广场','shiliuzi'],['博知堂','auditorium'],
-      ['北区学术报告厅','auditorium'],['金杏大道','ginkgo'],['银杏大道','silver'],['春晖广场','chunhui']]) {
+  for(const [name,expected] of [['善学堂','zhiyuan'],['民大路广场','shiliuzi'],['石榴籽广场','shiliuzi'],['博知堂','auditorium'],
+      ['北区学术报告厅','auditorium'],['金杏大道','ginkgo'],['智远楼南侧步行道','silver'],['春晖广场','chunhui']]) {
     assert.equal(searchPlaces(atlas.places,name)[0]?.id,expected,name);
   }
+  assert.match(atlas.places.find(({id})=>id==='ginkgo').description,/二、三食堂位于道路南侧/);
+  assert.match(atlas.places.find(({id})=>id==='zhiyuan').description,/善学堂位于一层临湖侧/);
+  assert.match(atlas.places.find(({id})=>id==='south-lib').description,/蕴华堂/);
+  assert.equal(searchPlaces(atlas.places,'银杏大道')[0]?.id,'silver','保留旧路径检索兼容');
+  assert.equal(searchPlaces(atlas.places,'智远楼')[0]?.id,'zhiyuan','精确楼名优先于相邻步行道');
+  assert.equal(searchPlaces(atlas.places,'南门')[0]?.id,'gate','精确别名优先于名称前缀');
+  assert.equal(searchPlaces(atlas.places,'图书馆-南馆')[0]?.id,'south-lib','常见连接符可分词检索');
   assert.ok(searchPlaces(atlas.places,'教学与文化').every(({category}) => category==='study'));
   assert.equal(searchPlaces(atlas.places,'四食堂 篮球场').length,0);
+});
+
+test('校内独立楼名可检索，屋面命中对应地点，未核实住宅不入索引', () => {
+  const {pick,parts}=buildingIndex(atlas);
+  for (const [name,id] of [['建筑学院','architecture'],['后勤管理处','logistics']]) {
+    const [place]=searchPlaces(atlas.places,name);
+    assert.equal(place.id,id);
+    assert.deepEqual(place.anchor.slice(0,2),atlas.features.find(f=>f.name===name).center);
+    const [x,y]=place.anchor;
+    assert.equal(pick(new Ray(new Vector3(x,y,100),new Vector3(0,0,-1))),id);
+  }
+  for (const feature of atlas.features) {
+    if (feature.kind==='field' || feature.name.startsWith('北侧住宅')) continue;
+    assert.ok([...parts.values()].some(rows=>rows.some(b=>b[7]===feature.name)),feature.name);
+  }
+  assert.equal(searchPlaces(atlas.places,'北侧住宅').length,0);
+});
+
+test('旋转楼体按射线最近交点选择，遮挡物不可穿透，架空层可穿过', () => {
+  const places=[{id:'main',match:'甲楼'},{id:'wing',match:'甲楼 · 东翼'},
+    {id:'annex',featureNames:['甲楼 · 东翼 · 附楼']}];
+  const rows=[[0,16,8,4,0,0,15,'甲楼'],[0,9,10,2,Math.PI/2,3,10,'甲楼 · 东翼 · 北段'],
+    [0,2,2,2,0,5,8,'甲楼 · 东翼 · 附楼'],[0,0,2,1,0,6,7,'无地点的前景']];
+  const ray=(x,z)=>new Ray(new Vector3(x,-5,z),new Vector3(0,1,0));
+  for (const occluders of [rows,rows.slice().reverse()]) {
+    const {pick}=buildingIndex({places,occluders});
+    assert.equal(pick(ray(0,6.5)),undefined);
+    assert.equal(pick(ray(0,5.5)),'annex');
+    assert.equal(pick(ray(0,4)),'wing');
+    assert.equal(pick(ray(0,2)),'main');
+    assert.equal(pick(ray(2,4)),'main');
+    assert.equal(pick(ray(2,4),10),undefined);
+    assert.equal(pick(ray(0,16)),undefined);
+  }
 });
 
 test('宿舍按报告中的楼栋编号归入生活与服务，楼号别名精确匹配', () => {
@@ -64,18 +107,56 @@ test('宿舍按报告中的楼栋编号归入生活与服务，楼号别名精�
       }
     }
   }
-  assert.deepEqual(idsFor('南区宿舍０１栋'),['dorm-1-3']);
-  assert.deepEqual(idsFor('第 ０１ 号学生公寓'),['dorm-1-3']);
-  assert.deepEqual(idsFor('01号楼'),['dorm-1-3']);
-  assert.deepEqual(idsFor('10-12栋'),['dorm-10-12']);
-  assert.deepEqual(idsFor('11栋'),['dorm-10-12']);
-  assert.deepEqual(idsFor('21栋'),['dorm-19-21']);
+  assert.deepEqual(idsFor('南区宿舍０１栋'),['dorm-1']);
+  assert.deepEqual(idsFor('第 ０１ 号学生公寓'),['dorm-1']);
+  assert.deepEqual(idsFor('01号楼'),['dorm-1']);
+  assert.deepEqual(idsFor('10-12栋'),['dorm-10','dorm-11','dorm-12']);
+  assert.deepEqual(idsFor('11栋'),['dorm-11']);
+  assert.deepEqual(idsFor('21栋'),['dorm-21']);
   assert.deepEqual(idsFor('13、14栋'),['dorm-13-14']);
   assert.deepEqual(idsFor('敬文园北楼'),['dorm-30']);
-  assert.deepEqual(idsFor('珠峰苑 1幢'),['dorm-1-3']);
+  assert.deepEqual(idsFor('珠峰苑 1幢'),['dorm-1']);
   assert.deepEqual(idsFor('北区 1栋'),[]);
-  assert.deepEqual(idsFor('敬文园南楼'),[]);
+  assert.deepEqual(idsFor('敬文园南楼'),['dorm-jingwen-south-a','dorm-jingwen-south-b']);
+  assert.deepEqual(idsFor('敬文园南楼Ｂ'),['dorm-jingwen-south-b']);
+  assert.deepEqual(idsFor('０１、０３栋'),['dorm-1','dorm-3']);
+  assert.deepEqual(idsFor('１０栋、１１栋'),['dorm-10','dorm-11']);
+  assert.deepEqual(idsFor('１０栋至１２栋'),['dorm-10','dorm-11','dorm-12']);
+  assert.deepEqual(idsFor('南区学生宿舍０７'),['dorm-7']);
+  assert.deepEqual(idsFor('七栋'),['dorm-7']);
+  assert.deepEqual(idsFor('伊景苑 北楼'),['dorm-11']);
+  assert.deepEqual(idsFor('１３栋、１４栋'),['dorm-13-14']);
+  assert.deepEqual(idsFor('１'),['dorm-1']);
+  assert.deepEqual(idsFor('珠峰苑 2栋'),[]);
+  assert.deepEqual(idsFor('北区十七栋'),['dorm-17']);
   assert.deepEqual(idsFor('31栋'),[]);
+});
+
+test('宿舍楼体逐一归属，标记落在屋顶，步行面向同一楼体', () => {
+  const dorms = atlas.places.filter(place=>place.dormNumbers);
+  assert.equal(dorms.length,31);
+  assert.equal(new Set(dorms.map(p=>p.name)).size,dorms.length);
+  for (const f of atlas.features.filter(f=>f.kind==='dorm')) {
+    assert.equal(dorms.filter(p=>p.featureNames.includes(f.name)).length,1,f.name);
+  }
+  for (const p of dorms) {
+    const {name,match,anchor:[x,y,z],start,walkingView:{yaw}} = p;
+    const roof = reportData.components.find(c=>c.name===match);
+    assert.deepEqual([x,y],roof.center,name);
+    assert.ok(z>roof.floors*3.15 && z<roof.floors*3.15+3,name);
+    assert.ok(Math.abs(yaw-Math.atan2(x-start.x,y-start.y))<.01,name);
+    assert.ok(walkingLabelVisible(nav.blocksSight,[start.x,start.y,start.z+WALK_EYE_HEIGHT],p),name);
+    assert.ok(placeLabelEligible(p,false,false,110));
+    assert.ok(placeLabelEligible(p,false,true,60));
+    assert.equal(placeLabelEligible(p,false,false,300),false);
+    assert.equal(searchPlaces(atlas.places,name)[0]?.id,p.id,name);
+  }
+  for (const [old,id] of Object.entries(legacyDormIds)) {
+    assert.ok(!dorms.some(p=>p.id===old) && dorms.some(p=>p.id===id),old);
+  }
+  const candidates = dorms.slice(0,6).map((place,i)=>({place,x:80+160*i,y:140,w:112,h:30}));
+  assert.equal(placeLabels(candidates,[],1000,320,10).length,3);
+  assert.equal(placeLabels(candidates,[],600,320,10).length,2);
 });
 
 test('长步移动不会穿越建筑或越过主校界，南门东车道保留开口', () => {
@@ -309,6 +390,37 @@ test('标签限制数量并避让工具，飞行插值走最短转角，首屏�
   }
 });
 
+test('真实观察使用低位平视姿态，距离和离地高度有明确边界，切换后可复位', () => {
+  const places = ['gate','plaza','lake','zhiyuan','south-lib','north-lib','ginkgo']
+    .map((id) => atlas.places.find((place) => place.id===id));
+  for (const place of places) {
+    const pose = observationPose(place,16/9);
+    const direction = new Vector3(Math.sin(pose.yaw)*Math.cos(pose.pitch),
+      Math.cos(pose.yaw)*Math.cos(pose.pitch),Math.sin(pose.pitch));
+    const eye = pose.target.clone().addScaledVector(direction,pose.distance);
+    assert.ok(pose.distance>=REAL_OBSERVATION_MIN_DISTANCE-.001,place.id);
+    assert.ok(pose.distance<=REAL_OBSERVATION_MAX_DISTANCE+.001,place.id);
+    assert.ok(Math.abs(eye.z-place.start.z-REAL_OBSERVATION_EYE_HEIGHT)<.001,place.id);
+    assert.ok(pose.pitch>=0 && pose.pitch<.2,`${place.id} 低位平视`);
+  }
+  assert.equal(labelLimit('orbit',1280,900),6);
+  assert.equal(labelLimit('orbit',375,900),3);
+  assert.equal(labelLimit('walk',1280,240),6);
+
+  const driver = Object.assign(Object.create(AtlasCamera.prototype),{
+    aspect:16/9, mode:'orbit', room:null, home:true, observing:false, motion:null,
+    fly(pose) { this.lastPose=pose; },
+  });
+  driver.observe(places[0],false);
+  assert.equal(driver.observing,true);
+  assert.equal(driver.observationPlace,places[0]);
+  assert.ok(driver.lastPose.distance>=REAL_OBSERVATION_MIN_DISTANCE);
+  driver.resetObservation(false);
+  assert.equal(driver.observing,false);
+  assert.equal(driver.observationPlace,null);
+  assert.equal(driver.home,true);
+});
+
 test('北馆南移后保留正门视角，画面中心与门廊大部分面积避开树木', () => {
   const probe = makeRayProbe(scene.meshes.filter(({name})=>!name.startsWith('远景')));
   const north = atlas.places.find(({id})=>id==='north-lib');
@@ -347,14 +459,16 @@ test('两辆车挡住横穿且南门直线路线开放', () => {
 test('金杏大道转入平视向西的步行机位，中央通行且横竖屏均看得到两列银杏', () => {
   const [place] = searchPlaces(atlas.places,'金杏大道');
   assert.equal(place.id,'ginkgo');
-  assert.match(place.description,/腾飞广场南侧/);
+  assert.match(place.description,/道路南侧/);
   const silver=searchPlaces(atlas.places,'银杏大道')[0];
+  assert.equal(silver.name,'智远楼南侧步行道');
   assert.ok(silver.eyeLevel && silver.start.y>0 && place.start.y<-110);
   assert.equal(searchPlaces(atlas.places,'银杏道')[0].id,'ginkgo');
   assert.ok(!route.includes(place.id));
   const driver = Object.assign(Object.create(AtlasCamera.prototype),{
     aspect:16/9, views:new Map(), home:true, mode:'orbit', motion:{},
     foot:new PerspectiveCamera(62,16/9,.12,18500), air:new PerspectiveCamera(46,16/9,.28,18500),
+    drone:new PerspectiveCamera(60,16/9,.35,19000),
     controls:{enabled:true,target:new Vector3(),update() {}},
     keys:new Set(['KeyW']), taps:new Set(['KeyD']), invalidate() {},
   });
@@ -471,10 +585,16 @@ test('桌面和横竖屏地图点位不重叠，宿舍精选标注保留全部�
     assert.equal(nearestMapPin(found,'huizhi','ArrowUp'),'zhiyuan');
     const residence = searchPlaces(atlas.places,'第０７号公寓');
     const fromSearch = layoutMapPins(residence,bounds,{...settings,query:true});
-    assert.deepEqual(fromSearch.map(({id})=>id),['dorm-7-9']);
-    assert.ok(!pins.some(({id})=>id==='dorm-7-9'));
-    const selected = layoutMapPins(atlas.places,bounds,{...settings,selected:'dorm-7-9'});
-    assert.equal(selected[0].id,'dorm-7-9');
+    assert.deepEqual(fromSearch.map(({id})=>id),['dorm-7']);
+    assert.ok(!pins.some(({id})=>id==='dorm-7'));
+    const selected = layoutMapPins(atlas.places,bounds,{...settings,selected:'dorm-7'});
+    assert.equal(selected[0].id,'dorm-7');
+    const legacy = layoutMapPins(atlas.places,bounds,{...settings,selected:'dorm-1-3'});
+    assert.equal(legacy[0].id,legacyDormIds['dorm-1-3']);
+    const grouped = searchPlaces(atlas.places,'10-12栋');
+    const focused = layoutMapPins(grouped,bounds,{...settings,query:true,focused:'dorm-12'});
+    assert.equal(focused[0].id,'dorm-12');
+    assert.equal(focused[0].anchorX,(grouped[2].anchor[0]-bounds.x)/bounds.w*width);
   }
 });
 
@@ -579,7 +699,8 @@ test('沿路看民大的 18 个镜头均能抵达地图上的步行点', async (
   const {walk}=JSON.parse(await read('../../work/film/route.json'));
   const places=new Map(atlas.places.map(p=>[p.id,p]));
   assert.equal(new Set(walk.shots.map(s=>s[1])).size,18);
-  for (const [t,key] of walk.shots) {
+  for (const [t,shotId] of walk.shots) {
+    const key = legacyDormIds[shotId] ?? shotId;
     assert.ok(places.has(key),key);
     const {start,anchor}=places.get(key);
     assert.equal(nav.surfaceAt(start.x,start.y),start.z,key);

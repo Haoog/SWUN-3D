@@ -543,6 +543,15 @@ def _four(g, w, d, f, v):
     g.poly(outline, 0.41, top, BRICK_RETURN)
     g.group("舍区侧凹角")
     south = _Face(g, SOUTH, w, d)
+    # Close-range views of the fourth hall benefit from the same restrained
+    # brick-course treatment used on the other dining façades. Keep the joints
+    # between the existing doors so they never cover glazing or alter the wall.
+    door_width = min(4.40, w * 0.14)
+    door_u = (w * 0.05, w * 0.27)
+    for a, b in ((cut_x, door_u[0] - door_width / 2),
+                 (door_u[0] + door_width / 2, door_u[1] - door_width / 2),
+                 (door_u[1] + door_width / 2, half_w)):
+        _brick_joints(south, a, b, 0.41, top, 0.0, "#96564A")
     for u in (w * 0.05, w * 0.27):
         width = min(4.40, w * 0.14)
         _glazing(south, u - width / 2, u + width / 2,

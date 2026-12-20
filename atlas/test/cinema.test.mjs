@@ -8,13 +8,23 @@ import { filmPosition, formatTime, stops, shortStops, hours, worldTime, sourceTi
 import { rangeOf } from '../preview.mjs';
 import { classify, createAtmosphere, bakeLight, seasons, shadeCampus } from '../src/atmosphere.js';
 import { branches, leafMask } from '../src/branches.js';
-import { lightProfiles, reflectionClock } from '../src/render.js';
+import { isolateReflectionCamera, lightProfiles, reflectionClock } from '../src/render.js';
 import { landmarks } from '../src/places.js';
 
 const read=(name)=>readFile(new URL('../../work/'+name,import.meta.url));
 const flight=await read('film/route.json').then(JSON.parse);
 const lamps=await read('film/practicals.json').then(JSON.parse);
 const model=JSON.parse(gunzipSync(await read('scene.gz')));
+
+test('倒影摄像机排除行人与车辆动态层',()=>{
+  const camera=new PerspectiveCamera();
+  camera.layers.enable(27);
+  camera.layers.enable(28);
+  isolateReflectionCamera(camera);
+  assert.equal(camera.layers.mask & (1<<27),0);
+  assert.equal(camera.layers.mask & (1<<28),0);
+  assert.ok(camera.layers.mask & 1);
+});
 
 test('九段航线与网页跳转共用时基，首尾相同，跨章定位不偏移',()=>{
   assert.equal(flight.duration,180);

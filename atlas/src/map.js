@@ -1,4 +1,4 @@
-import { categories, featured, searchPlaces } from './places.js';
+import { categories, featured, legacyDormIds, searchPlaces } from './places.js';
 import { icon } from './icons.js';
 
 const points = (coordinates) => coordinates.map(([x,y]) => `${x},${-y}`).join(' ');
@@ -100,7 +100,7 @@ function mapArt(atlas, bounds, detailed) {
 }
 
 const mapPriority = new Set(featured);
-const overviewDorms = ['dorm-1-3','dorm-22-25','dorm-10-12','dorm-30'];
+const overviewDorms = ['dorm-1','dorm-22','dorm-11','dorm-30'];
 const clamp = (value,lo,hi) => Math.min(hi,Math.max(lo,value));
 
 function separated(a,b,padding) {
@@ -121,6 +121,7 @@ export function layoutMapPins(places,bounds,{
   if (right<left || lower<upper) return [];
   const offsetLimit = query ? 45 : narrow ? 25 : 38;
   const dormPins = overviewDorms.slice(0,narrow ? 2 : overviewDorms.length);
+  selected = legacyDormIds[selected] ?? selected;
   const geometries = places.flatMap((place,i) => {
     const priority = place.id===focused ? 400 : place.id===selected ? 300
       : mapPriority.has(place.id) ? 200 : dormPins.includes(place.id) ? 100 : 0;
@@ -174,7 +175,7 @@ export function nearestMapPin(layout,id,key) {
   return answer;
 }
 
-export function createMaps(atlas, onSelect) {
+export function createMaps(atlas, onSelect, getEvidence = () => ({label:'模型近似', tone:'approximate'})) {
   const compact = document.querySelector('#mini-plan');
   const large = document.querySelector('#large-plan');
   const index = document.querySelector('#index-list');
@@ -240,7 +241,7 @@ export function createMaps(atlas, onSelect) {
     const sample = pins.values().next().value;
     const computed = sample ? getComputedStyle(sample) : null;
     const pinSize = Math.max(parseFloat(computed?.width)||0,parseFloat(computed?.height)||0,20);
-    const focused = ids.get(document.activeElement);
+    const focused = ids.get(document.activeElement) ?? document.activeElement?.dataset?.mapPlace;
     const top = Math.max(0,stage.top-rect.top,(head?.bottom ?? rect.top)-rect.top);
     const bottom = Math.min(height,stage.bottom-rect.top);
     layout = layoutMapPins(matches,bounds,{
@@ -286,9 +287,13 @@ export function createMaps(atlas, onSelect) {
     scheduleLayout();
     index.replaceChildren();
     listButtons = new Map();
-    for (const [key,group] of Object.entries(categories)) {
-      const places = matches.filter(({category}) => category===key);
-      if (!places.length) continue;
+    const grouped = Object.entries(categories).map(([key,group]) => ({
+      key, group, places: matches.filter(({category}) => category===key),
+    })).filter(({places}) => places.length);
+    if (search.value.trim()) {
+      grouped.sort((a,b) => matches.indexOf(a.places[0])-matches.indexOf(b.places[0]));
+    }
+    for (const {key,group,places} of grouped) {
       const section = document.createElement('section');
       section.className = 'index-group';
       const title = document.createElement('h3');
@@ -297,9 +302,19 @@ export function createMaps(atlas, onSelect) {
       for (const place of places) {
         const button = document.createElement('button');
         button.type = 'button';
+        button.dataset.mapPlace = place.id;
         button.style.setProperty('--mark',group.color);
         button.innerHTML = icon(place.icon ?? group.icon);
+        button.setAttribute('aria-label',place.name);
         button.append(document.createTextNode(place.name));
+        const evidence = getEvidence(place) ?? {label:'模型近似', tone:'approximate'};
+        const badge = document.createElement('small');
+        badge.className = 'index-evidence';
+        badge.id = `map-evidence-${place.id}`;
+        badge.dataset.tone = evidence.tone ?? 'approximate';
+        badge.textContent = evidence.label ?? '模型近似';
+        button.setAttribute('aria-describedby',badge.id);
+        button.append(badge);
         button.setAttribute('aria-pressed',String(place.id === active));
         button.addEventListener('click',() => onSelect(place.id));
         listButtons.set(place.id,button);
@@ -317,6 +332,8 @@ export function createMaps(atlas, onSelect) {
   }
 
   search.addEventListener('input', renderIndex);
+  index.addEventListener('focusin',scheduleLayout);
+  index.addEventListener('focusout',scheduleLayout);
   search.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') listButtons.values().next().value?.click();
     if (event.key === 'ArrowDown') {
@@ -327,6 +344,7 @@ export function createMaps(atlas, onSelect) {
   renderIndex();
 
   function select(id) {
+    id = legacyDormIds[id] ?? id;
     for (const collection of [pins,listButtons]) {
       collection.get(active)?.setAttribute('aria-pressed','false');
       collection.get(id)?.setAttribute('aria-pressed','true');

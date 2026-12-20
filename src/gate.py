@@ -358,6 +358,17 @@ def _forecourt_marker(g):
     g.box((x, y - .213, 1.52), (2.77, .038, 1.37), GOLD_DARK)
     g.box((x, y - .225, 1.52), (2.69, .038, 1.29), IVORY)
 
+    # The same oblique view shows a narrow stone return around the light panel.
+    # Keep the four pieces inside the existing 3.52 x 1.15 m marker footprint
+    # and on its front face so the refinement adds depth without changing any
+    # vehicle or pedestrian clearance.
+    g.group("石牌面板 · 石材收口与凹缝")
+    frame_y = y - .252
+    for z in (.84, 2.20):
+        g.box((x, frame_y, z), (2.86, .032, .055), GRANITE)
+    for xx in (x - 1.40, x + 1.40):
+        g.box((xx, frame_y, 1.52), (.055, .032, 1.31), GRANITE)
+
 
 def build(g):
     """Build in the existing Campus.core south-gate slot."""

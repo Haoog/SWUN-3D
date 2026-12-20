@@ -23,6 +23,7 @@
         <div class="glass segmented" role="group" aria-label="漫游模式">
           <button type="button" data-action="orbit" data-icon="orbit" aria-pressed="true">俯瞰</button>
           <button type="button" data-action="walk" data-icon="walk" aria-pressed="false">步行</button>
+          <button type="button" data-action="fly" data-icon="fly" aria-pressed="false" title="自由飞行（G）">飞行</button>
         </div>
         <div class="glass toolstrip" role="group" aria-label="视图工具">
           <button class="icon" type="button" data-action="map" data-icon="map" title="校园地图（M）" aria-label="校园地图" aria-haspopup="dialog"></button>
@@ -54,6 +55,7 @@
     </section>
     <section id="more" class="popover glass" aria-label="更多工具" hidden>
       <button type="button" data-action="tour" data-icon="tour" aria-pressed="false">自动巡游</button>
+      <button type="button" data-action="observation" data-icon="eye" aria-pressed="false">真实观察</button>
       <button class="mobile-tool" type="button" data-action="shot" data-icon="camera">截图</button>
       <button class="mobile-tool" type="button" data-action="full" data-icon="full" aria-pressed="false">全屏</button>
       <button type="button" data-action="animate" data-icon="wind" aria-pressed="true">场景动态</button>
@@ -64,7 +66,14 @@
     </section>
 
     <button id="restore" class="glass icon" type="button" data-action="clear" data-icon="expand" title="显示界面（H）" aria-label="显示界面" hidden></button>
+    <section id="observation-ui" class="glass observation-ui" aria-label="真实观察控制" hidden>
+      <span class="observation-title"><span data-icon="eye" aria-hidden="true"></span>真实观察</span>
+      <button class="icon" type="button" data-action="map" data-icon="map" title="校园地图（M）" aria-label="校园地图" aria-haspopup="dialog"></button>
+      <button class="icon" type="button" data-action="observation-reset" data-icon="reset" title="重新观察当前地点" aria-label="重新观察当前地点"></button>
+      <button class="observation-exit" type="button" data-action="observation" aria-pressed="true">退出</button>
+    </section>
     <div class="navigation glass" role="group" aria-label="缩放与复位">
+      <span id="altitude" aria-label="飞行高度"></span>
       <button class="icon zoom" type="button" data-action="in" data-icon="plus" title="放大（+）" aria-label="放大"></button>
       <button class="icon zoom" type="button" data-action="out" data-icon="minus" title="缩小（−）" aria-label="缩小"></button>
       <button class="icon reset" type="button" data-action="reset" data-icon="reset" title="回到总览（0）" aria-label="回到总览"></button>
@@ -78,6 +87,7 @@
           <button class="icon" type="button" data-action="next" data-icon="right" title="下一地点（]）" aria-label="下一地点"></button>
         </div>
       </div>
+      <p id="place-evidence" class="evidence-pill" aria-live="polite"></p>
       <h2 id="place-name">南大门</h2>
       <p id="place-description" class="place-description">穿过南门，沿校园主轴向腾飞广场出发。</p>
       <div class="place-actions">
@@ -120,6 +130,11 @@
     </div>
 
     <div id="walk-pad" class="walk-pad" role="group" aria-label="按住移动">
+      <div class="pad-row flight-keys">
+        <button class="glass" type="button" data-move="KeyQ" aria-label="下降">降</button>
+        <button class="glass" type="button" data-move="ShiftLeft" aria-label="加速">快</button>
+        <button class="glass" type="button" data-move="KeyE" aria-label="上升">升</button>
+      </div>
       <div class="pad-row"><button class="glass icon" type="button" data-move="KeyW" data-icon="up" aria-label="前进"></button></div>
       <div class="pad-row">
         <button class="glass icon" type="button" data-move="KeyA" data-icon="left" aria-label="向左平移"></button>
@@ -132,7 +147,23 @@
       <span id="controls-hint">拖动旋转 <i></i> 滚轮缩放</span>
       <button type="button" data-action="help" aria-haspopup="dialog">参考建模 · 位置与形貌为近似</button>
     </div>
-    <div id="tour-progress" class="glass tour-progress" hidden><span id="tour-step"></span><button class="icon" type="button" data-action="tour" data-icon="pause" aria-label="暂停巡游"></button></div>
+    <section id="tour-progress" class="glass tour-progress" aria-label="主题巡游" hidden>
+      <div class="themes" role="group" aria-label="选择巡游主题">
+        <button type="button" data-theme="campus">校园全景</button>
+        <button type="button" data-theme="life">生活</button>
+        <button type="button" data-theme="study">教学</button>
+      </div>
+      <p id="tour-caption" class="tour-caption">按地点说明浏览，外观细节为模型近似</p>
+      <div class="tour-playback">
+        <button class="icon" type="button" data-action="tour-prev" data-icon="left" aria-label="上一站"></button>
+        <button class="icon" type="button" data-action="tour" data-icon="pause" aria-label="暂停巡游"></button>
+        <button class="icon" type="button" data-action="tour-next" data-icon="right" aria-label="下一站"></button>
+        <span id="tour-step"></span>
+        <button type="button" data-action="speed" title="切换巡游速度" aria-label="切换巡游速度">1×</button>
+        <button class="icon" type="button" data-action="tour-end" data-icon="close" aria-label="结束巡游"></button>
+      </div>
+      <progress id="tour-meter" max="1" value="0" aria-label="巡游进度"></progress>
+    </section>
     <div id="notice" class="glass notice" role="status" hidden></div>
     <div id="announcement" class="sr-only" aria-live="polite"></div>
 
@@ -151,12 +182,13 @@
       <div class="map-body">
         <div class="map-stage">
           <div id="large-plan" class="large-plan"></div>
-          <p class="map-source">模型坐标 · 图上方向为北区方向</p>
+          <p class="map-source">模型坐标 · 名称经公开资料校准至 2026-12，形貌为模型近似</p>
         </div>
         <div class="map-index">
+          <p class="map-note">按名称查找地点。已确认的校方名称会标注资料来源，未核实的外观细节按模型近似。</p>
           <label class="search-input"><span data-icon="search" aria-hidden="true"></span><input id="search" type="search" autocomplete="off" placeholder="搜索地点，如梦云湖" aria-label="搜索地点"></label>
           <div id="index-list" class="index-list"></div>
-          <div id="search-status" class="sr-only" aria-live="polite"></div>
+          <div id="search-status" class="map-result-count" aria-live="polite"></div>
         </div>
       </div>
     </dialog>
@@ -197,6 +229,7 @@
         <div><h2 id="detail-title"></h2><p id="detail-category"></p></div>
         <button class="icon" type="button" data-close data-icon="close" aria-label="关闭地点介绍"></button>
       </div>
+      <p id="detail-evidence" class="detail-evidence"></p>
       <p id="detail-description"></p>
       <div class="detail-actions">
         <button class="glass place-action" type="button" data-action="walk-here" data-icon="walk">到这里步行</button>
@@ -213,7 +246,10 @@
       </div>
       <dl>
         <dt>俯瞰</dt><dd>拖动旋转，右键拖动或双指移动，滚轮或双指捏合缩放。用方向键微调视角，也可以按 <kbd>+</kbd> <kbd>−</kbd> 缩放。</dd>
+        <dt>真实观察</dt><dd>从当前地点的低位视角观察建筑与环境。标签和地点说明会暂时收起，使用右上角按钮返回总览或重新观察当前地点。</dd>
         <dt>步行</dt><dd><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 移动，按住 <kbd>Shift</kbd> 加速。拖动或用方向键转头，触屏可按住方向键移动。</dd>
+        <dt>飞行</dt><dd>按 G 起飞，WASD 平移，Q 下降、E 上升，Shift 加速。拖动转向，飞行高度 45–360 米，范围限于校界内。触屏可按住方向键和升降键。</dd>
+        <dt>巡游</dt><dd>按 T 开始、暂停或继续。选择校园全景、生活或教学，用左右按钮换站，点倍速切换速度。按 Esc 或拖动视角退出。</dd>
         <dt>其他</dt><dd><kbd>M</kbd> 地图，<kbd>L</kbd> 标注，<kbd>F</kbd> 全屏，<kbd>H</kbd> 隐藏或显示界面，<kbd>0</kbd> 总览。俯瞰时按 <kbd>S</kbd> 截图，<kbd>[</kbd> <kbd>]</kbd> 切换地点。</dd>
         <dt>四季</dt><dd>点右上角的太阳，切换时分与季节。阴雨时可见湿润的路面，冬季则会飘雪。<!-- MOVIES -->片中的四季是艺术演绎。<!-- END_MOVIES --></dd>
         <!-- MOVIES -->
@@ -224,6 +260,7 @@
     </dialog>
   </main>
   <script id="atlas-data" type="application/json"><!-- ATLAS_DATA --></script>
+  <!-- ATLAS_DETAILS -->
   <script id="scene-data" type="application/octet-stream"><!-- SCENE_DATA --></script>
   <!-- ROOM_DATA -->
   <script type="text/plain" id="license-notices"><!-- LICENSE_NOTICES --></script>

@@ -13,9 +13,13 @@ const offsets = [[0,-1],[-.55,-1],[.55,-1],[0,-2],[-.92,-2],[.92,-2],
 
 export function placeLabels(sorted, reserved, width, height, limit) {
   const results = [];
+  const dorms = [];
   for (const entry of sorted) {
     if (results.length >= limit) break;
     const {x,y,w,h} = entry;
+    const dorm = entry.place?.dormNumbers;
+    if (dorm && (dorms.length >= (width<650 ? 2 : 3) ||
+        dorms.some(other=>Math.hypot(other.x-x,other.y-y)<64))) continue;
     if (results.some(({box}) => overlaps(box,{x:x-5,y:y-5,w:10,h:10}))) continue;
     for (const [dx,dy] of offsets) {
       const box = {
@@ -28,6 +32,7 @@ export function placeLabels(sorted, reserved, width, height, limit) {
       const obscuresAnchor = results.some(({x:ox,y:oy}) => overlaps(box,{x:ox-6,y:oy-6,w:12,h:12}));
       if (obscuresAnchor) continue;
       results.push({...entry,box});
+      if (dorm) dorms.push(entry);
       break;
     }
   }
@@ -45,8 +50,16 @@ export function walkingLabelVisible(blocksSight,eye,{anchor,match}) {
     && !blocksSight(eye,[x-dy*margin,y+dx*margin,z],match);
 }
 
-export function placeLabelEligible(place,active,walking) {
-  return (!place.dormNumbers || active) && !(place.eyeLevel && active && walking);
+export function placeLabelEligible(place,active,walking,range=Infinity) {
+  if (active) return !(place.eyeLevel && walking);
+  return !place.dormNumbers || range <= (walking ? 85 : 180);
+}
+
+export function labelLimit(mode,width,distance) {
+  const narrow = width<650;
+  if (mode==='walk') return narrow ? 4 : 6;
+  if (distance>530) return narrow ? 3 : 6;
+  return narrow ? 4 : 8;
 }
 
 export function createLabels(container, places, onSelect) {
@@ -58,6 +71,7 @@ export function createLabels(container, places, onSelect) {
   const coarse = matchMedia('(pointer: coarse)');
   let reserved = [];
   let enabled = true;
+  let observation = false;
   const marks = places.map((place) => {
     const group = categories[place.category];
     const mark = document.createElement('div');
@@ -83,10 +97,19 @@ export function createLabels(container, places, onSelect) {
   function setEnabled(next) {
     enabled = next;
     container.hidden = !enabled;
+    if (!enabled) marks.forEach(({mark}) => { mark.hidden = true; });
+  }
+
+  function setObservation(next) {
+    observation = next;
+    if (observation) marks.forEach(({mark}) => { mark.hidden = true; });
   }
 
   function draw(camera,selected,mode,width,height,distance) {
-    if (!enabled) return;
+    if (!enabled || observation) {
+      marks.forEach(({mark}) => { mark.hidden = true; });
+      return;
+    }
     const narrow = width<650;
     const walking = mode==='walk';
     const overview = !walking && distance>530;
@@ -97,9 +120,9 @@ export function createLabels(container, places, onSelect) {
     for (const item of marks) {
       const {place,button} = item;
       const active = selected===place.id;
-      if (!placeLabelEligible(place,active,walking)) continue;
       world.fromArray(place.anchor);
       const range = world.distanceTo(camera.position);
+      if (!placeLabelEligible(place,active,walking,range)) continue;
       if (!active && (walking && range>170 || overview && !major.has(place.id))) continue;
       if (walking && range<6) continue;
       project.copy(world).project(camera);
@@ -110,14 +133,17 @@ export function createLabels(container, places, onSelect) {
       const w = 38 + Array.from(place.name).length * 13;
       const h = coarse.matches ? 36 : 31;
       button.setAttribute('aria-pressed',String(active));
-      candidates.push({...item,x,y,w,h,rank:(active?4000:0)+(major.has(place.id)?800:0)-range/6});
+      candidates.push({...item,x,y,w,h,
+        far:!active && range>(walking?90:420),
+        rank:(active?4000:0)+(major.has(place.id)?800:0)-range/6});
     }
     candidates.sort((a,b) => b.rank-a.rank);
-    const placed = placeLabels(candidates,reserved,width,height,walking ? (narrow?4:6) : (narrow?5:10));
+    const placed = placeLabels(candidates,reserved,width,height,labelLimit(mode,width,distance));
     const visible = new Set(placed.map(({mark}) => mark));
     marks.forEach(({mark}) => { if (!visible.has(mark)) mark.hidden = true; });
-    for (const {mark, button, stem, box, x, y, rank} of placed) {
+    for (const {mark, button, stem, box, x, y, rank, far} of placed) {
       mark.hidden = false;
+      mark.classList.toggle('world-marker-far', Boolean(far));
       mark.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
       mark.style.zIndex = String(Math.max(1,Math.min(250,Math.round(rank))));
       button.style.left = `${box.x-x}px`;
@@ -129,5 +155,5 @@ export function createLabels(container, places, onSelect) {
     }
   }
 
-  return { draw, measure, setEnabled };
+  return { draw, measure, setEnabled, setObservation };
 }

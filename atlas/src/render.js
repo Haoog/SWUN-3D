@@ -1,7 +1,7 @@
 import {
-  ACESFilmicToneMapping, BackSide, Color, DirectionalLight, Fog, Group, HemisphereLight,
-  Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, Scene, ShaderMaterial, Shape, ShapeGeometry,
-  SphereGeometry, SRGBColorSpace, Texture, RepeatWrapping, UniformsLib, UniformsUtils, Vector3, WebGLRenderer,
+  ACESFilmicToneMapping, BackSide, Color, DirectionalLight, DoubleSide, Fog, Group, HemisphereLight,
+  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, Scene, ShaderMaterial, Shape, ShapeGeometry,
+  SphereGeometry, SRGBColorSpace, Texture, RepeatWrapping, UniformsLib, UniformsUtils, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { createModel } from '../../viewer/src/model.js';
@@ -10,26 +10,27 @@ import { createTraffic } from './traffic.js';
 import { growTips } from './branches.js';
 import { classify, createAtmosphere, shadeCampus } from './atmosphere.js';
 import { splitExport } from './model-groups.js';
+import { createRealismDetails } from './realism-details.js';
 
 export const lightProfiles = {
   day: {
     zenith:'#649bc5', horizon:'#e0ebec', cloud:'#fff5e6', skyShadow:'#a9c6dc', sunColor:'#fff2d7',
-    heading:[-.51,-.69,.76], fog:'#ccdedf', ground:'#8d9c74', light:2.45, ambient:1.53, shadow:.77,
-    water:'#567C37', exposure:1.17, lowSky:'#b7cccb', cloudPower:.73, stars:0,
+    heading:[-.51,-.69,.76], fog:'#ccdedf', ground:'#8d9c74', light:2.45, ambient:1.30, shadow:.77,
+    water:'#4d8175', exposure:1.17, lowSky:'#b7cccb', cloudPower:.73, stars:0,
   },
   rain: {
     zenith:'#758994', horizon:'#bbc5cc', cloud:'#e0dfd5', skyShadow:'#818e9d', sunColor:'#d7e5ef',
-    heading:[.38,-.79,.81], fog:'#b7c6ce', ground:'#728075', light:1.35, ambient:1.9, shadow:.30,
-    water:'#405e61', exposure:1.15, lowSky:'#a3b7bd', cloudPower:1.2, stars:0,
+    heading:[.38,-.79,.81], fog:'#b7c6ce', ground:'#728075', light:1.35, ambient:1.65, shadow:.30,
+    water:'#3a6268', exposure:1.15, lowSky:'#a3b7bd', cloudPower:1.2, stars:0,
   },
   dusk: {
     zenith:'#5d78a5', horizon:'#f7c9ad', cloud:'#febd96', skyShadow:'#a299bd', sunColor:'#ffbd80',
-    heading:[-.86,.25,.39], fog:'#d4bad0', ground:'#83778a', light:2.55, ambient:1.22, shadow:.81,
+    heading:[-.86,.25,.39], fog:'#d4bad0', ground:'#83778a', light:2.55, ambient:1.08, shadow:.81,
     water:'#38566c', exposure:1.14, lowSky:'#c4a4ae', cloudPower:.75, stars:.10,
   },
   night: {
     zenith:'#101a38', horizon:'#506680', cloud:'#667391', skyShadow:'#233352', sunColor:'#aac8ff',
-    heading:[.65,-.31,.69], fog:'#4d637d', ground:'#4b4c61', light:1.22, ambient:.96, shadow:.65,
+    heading:[.65,-.31,.69], fog:'#4d637d', ground:'#4b4c61', light:1.22, ambient:.78, shadow:.65,
     water:'#203d55', exposure:.9, lowSky:'#3a4e63', cloudPower:.43, stars:.83,
   },
 };
@@ -154,6 +155,7 @@ const waterShader = {
     color:{value:new Color('#34746b')}, tDiffuse:{value:null}, textureMatrix:{value:new Matrix4()},
     skyTint:{value:new Color('#bacbd3')}, sunTint:{value:new Color('#fff5e1')},
     lightDirection:{value:new Vector3(-.51,-.69,.76).normalize()},
+    waterCenter:{value:new Vector2()}, waterExtent:{value:new Vector2(1,1)},
     seconds:{value:0}, mirrored:{value:0},
   },
   vertexShader:`
@@ -170,6 +172,7 @@ const waterShader = {
     }`,
   fragmentShader:`
     uniform vec3 color,skyTint,sunTint,lightDirection;
+    uniform vec2 waterCenter,waterExtent;
     uniform sampler2D tDiffuse;
     uniform float seconds,mirrored;
     varying vec4 mirrorCoord;
@@ -178,28 +181,38 @@ const waterShader = {
     void main() {
       vec2 p=waterWorld.xy;
       vec3 view=normalize(cameraPosition-waterWorld);
+      vec2 waterUv=(p-waterCenter)/max(waterExtent,vec2(1.));
+      float edge=length(waterUv);
+      float shallow=smoothstep(.67,.95,edge);
+      float shore=smoothstep(.84,1.0,edge);
+      float shoreNoise=.55+.45*sin(dot(p,vec2(.28,1.12))*1.7+sin(dot(p,vec2(.11,-.19))));
       float t=seconds;
       float a=dot(p,vec2(.194,.34))+t*.83;
       float b=dot(p,vec2(.524,-.263))-t*.64;
       float c=dot(p,vec2(-1.17,1.29))+t*1.11;
-      vec2 slope=vec2(sin(a)*.048+cos(b)*.023, cos(a)*.041+sin(c)*.018);
+      float micro=sin(dot(p,vec2(3.7,2.1))+t*1.6)*.0045
+        +cos(dot(p,vec2(-2.4,4.1))-t*1.15)*.0035;
+      vec2 slope=vec2(sin(a)*.048+cos(b)*.023+micro, cos(a)*.041+sin(c)*.018-micro);
       vec3 n=normalize(vec3(slope,1.0));
       vec3 bounce=reflect(-view,n);
       float fresnel=pow(1.0-max(.0,dot(n,view)),2.45);
       vec3 reflected=skyTint*(.68+.23*max(0.0,bounce.z));
       if (mirrored>.5) {
-        vec2 ripple=clamp(mirrorCoord.xy/max(.001,mirrorCoord.w)+slope*(.053+.047*fresnel),.001,.999);
+        vec2 ripple=clamp(mirrorCoord.xy/max(.001,mirrorCoord.w)+slope*(.033+.027*fresnel),.001,.999);
         vec3 sampled=texture2D(tDiffuse,ripple).rgb;
-        reflected=mix(reflected,sampled,.92);
+        reflected=mix(reflected,sampled,.78);
       }
       float lobe=max(.0,dot(bounce,lightDirection));
-      vec3 glint=sunTint*(pow(lobe,120.0)*.47+pow(lobe,33.0)*.052);
+      vec3 glint=sunTint*(pow(lobe,120.0)*.34+pow(lobe,33.0)*.038);
       float bands=sin(dot(p,vec2(.26,1.1))+sin(b)*.92+t*.86)*.016;
-      float variation=.5+.23*sin(.16*p.x+.07*p.y)+.27*cos(.13*p.y-.046*p.x);
+      float variation=.5+.23*sin(.16*p.x+.07*p.y)+.27*cos(.13*p.y-.046*p.x)
+        +.035*sin(dot(p,vec2(1.7,-2.3))+t*.42);
       vec3 bottom=color*(.65+.24*variation+bands);
       float pond=step(157.,p.y);
       bottom*=mix(vec3(1.),vec3(.602,.502,.336),pond);
+      bottom*=1.-shallow*(.028+.034*shoreNoise);
       vec3 waterColor=mix(bottom,reflected*vec3(.76,.91,.85),.092+.74*fresnel+.042*pond)+glint;
+      waterColor=mix(waterColor,waterColor*vec3(.86,.93,.88),shore*(.075+.065*shoreNoise));
       gl_FragColor=vec4(waterColor,1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -216,6 +229,43 @@ function outline(points,reverse=false) {
   return shape;
 }
 
+function shoreline(edge,center,scale=.965) {
+  const inner=edge.map(([x,y]) => [center[0]+(x-center[0])*scale,center[1]+(y-center[1])*scale]);
+  const shape=outline(edge);
+  shape.holes.push(outline(inner,true));
+  return shape;
+}
+
+function addCanteenFiveCrossings(scene) {
+  // Keep the crossings as a small overlay because the source road is already
+  // authored in the exported campus geometry. The raised marks remain visible
+  // above the road's material and do not affect navigation or collisions.
+  const marks=new Group();
+  marks.name='五食堂周边人行横道';
+  const crossings=[
+    {point:[380,333],dir:[-.66,.75]},
+    {point:[365,344],dir:[-.66,.75]},
+  ];
+  const width=6.5;
+  for (const {point,dir} of crossings) {
+    const normal=[-dir[1],dir[0]];
+    for (let i=-3;i<=3;i++) {
+      const along=i*.88, half=.18, span=width*.47;
+      const p=[point[0]+dir[0]*along,point[1]+dir[1]*along];
+      const corners=[
+        [p[0]+normal[0]*span+dir[0]*half,p[1]+normal[1]*span+dir[1]*half],
+        [p[0]-normal[0]*span+dir[0]*half,p[1]-normal[1]*span+dir[1]*half],
+        [p[0]-normal[0]*span-dir[0]*half,p[1]-normal[1]*span-dir[1]*half],
+        [p[0]+normal[0]*span-dir[0]*half,p[1]+normal[1]*span-dir[1]*half],
+      ];
+      const stripe=new Mesh(new ShapeGeometry(outline(corners)),new MeshBasicMaterial({color:'#d7d8d0'}));
+      stripe.position.z=.092;
+      marks.add(stripe);
+    }
+  }
+  scene.add(marks);
+}
+
 // A time-of-day or season change must refresh the lake in the same draw.
 // Throttle only camera motion when the next animated draw is guaranteed.
 export function reflectionClock(compact) {
@@ -230,12 +280,25 @@ export function reflectionClock(compact) {
   };
 }
 
+// The planar reflection camera is cloned from the main camera. Dynamic actors
+// are useful in the direct view, while their second draw in the water pass is
+// noisy and expensive. Keep both actor layers out of the mirrored scene.
+export function isolateReflectionCamera(camera) {
+  camera.layers.disable(27);
+  camera.layers.disable(28);
+  return camera;
+}
+
 function addWater(world, atlas, renderer, compact) {
   const canReflect = renderer.extensions.has('EXT_color_buffer_float');
-  return atlas.waters.map(({edge,height,retained,center,radius,name},i) => {
+  return atlas.waters.map(({edge,height,retained,center,radius,name,bounds},i) => {
     const geometry = new ShapeGeometry(outline(edge));
     const size = compact ? 384 : 652;
     const pond=name==='映月潭';
+    const [x0,y0,x1,y1]=bounds ?? [
+      Math.min(...edge.map(([x])=>x)),Math.min(...edge.map(([,y])=>y)),
+      Math.max(...edge.map(([x])=>x)),Math.max(...edge.map(([,y])=>y)),
+    ];
     let mesh;
     if ((!i || pond) && canReflect) {
       mesh = new Reflector(geometry,{textureWidth:size,textureHeight:size,multisample:0,clipBias:.0012,shader:waterShader});
@@ -250,6 +313,7 @@ function addWater(world, atlas, renderer, compact) {
         const view=camera.matrixWorld.elements.join(',')+'/'+camera.projectionMatrix.elements.join(',');
         if(!refresh(world.reflectionKey,view,performance.now(),world.animated))return;
         world.mirroring = true;
+        isolateReflectionCamera(this.getReflectionCamera(camera));
         try { reflect.call(this,renderer,scene,camera); }
         finally { world.mirroring = false; }
       };
@@ -258,9 +322,20 @@ function addWater(world, atlas, renderer, compact) {
       mesh = new Mesh(geometry,new ShaderMaterial({...waterShader,uniforms,fog:true}));
     }
     mesh.material.fog = true;
+    mesh.material.uniforms.waterCenter.value.set((x0+x1)*.5,(y0+y1)*.5);
+    mesh.material.uniforms.waterExtent.value.set(Math.max(1,(x1-x0)*.5),Math.max(1,(y1-y0)*.5));
     mesh.position.z = height+(retained ? .012 : 0);
     mesh.renderOrder = 3;
     world.scene.add(mesh);
+    if (name==='梦云湖' || name==='映月潭') {
+      const shore = new Mesh(new ShapeGeometry(shoreline(edge,[(x0+x1)*.5,(y0+y1)*.5])),new MeshBasicMaterial({
+        color:name==='梦云湖' ? '#526f64' : '#776b55', transparent:true, opacity:.14,
+        depthWrite:false, side:DoubleSide,
+      }));
+      shore.position.z = height+.018;
+      shore.renderOrder = 4;
+      world.scene.add(shore);
+    }
     return {mesh, center:new Vector3(...center), radius};
   });
 }
@@ -315,6 +390,8 @@ export function createRenderer(canvas, data, atlas) {
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   function configureShadow() {
+    // Three.js 0.187 removed PCFSoftShadowMap. Keep one supported shadow path
+    // across desktop and mobile rather than triggering a runtime fallback.
     renderer.shadowMap.type = PCFShadowMap;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.autoUpdate = false;
@@ -330,6 +407,14 @@ export function createRenderer(canvas, data, atlas) {
   const model=meshes=>shadeCampus(createModel({meshes,views:data.views},{classify}).group,atmosphere.uniforms);
   const campusModel=model(campus);
   scene.add(campusModel);
+  const realismDetails=createRealismDetails(scene,atlas);
+  realismDetails.traverse((object) => {
+    if (object.isInstancedMesh) {
+      object.computeBoundingSphere();
+      object.computeBoundingBox();
+    }
+  });
+  addCanteenFiveCrossings(scene);
   const leaves=growTips(scene,campusModel,atmosphere.uniforms,compact);
   data.meshes.length = 0;
   const cityLayer = new Group();
@@ -353,11 +438,11 @@ export function createRenderer(canvas, data, atlas) {
   const fill = new HemisphereLight();
   sun.castShadow = true;
   sun.shadow.camera.up.set(0,0,1);
-  const shadowSize = Math.min(renderer.capabilities.maxTextureSize,compact ? 2048 : 4096);
+  const shadowSize = Math.min(renderer.capabilities.maxTextureSize,compact ? 1536 : 4096);
   sun.shadow.mapSize.set(shadowSize,shadowSize);
   sun.shadow.bias = -.00011;
   sun.shadow.normalBias = .15;
-  sun.shadow.radius = 1.7;
+  sun.shadow.radius = compact ? .9 : 2.1;
   scene.add(sun,sun.target,fill);
   const world = {scene,light:'day',season:'summer',cityVisible:true};
   const waters = addWater(world,atlas,renderer,compact);
@@ -419,7 +504,10 @@ export function createRenderer(canvas, data, atlas) {
     const {camera,mode} = cameraDriver;
     const distance = cameraDriver.distance();
     camera.updateMatrixWorld();
-    refTarget.copy(mode==='walk' ? camera.position : cameraDriver.controls.target);
+    if (mode==='fly') {
+      camera.getWorldDirection(refTarget).multiplyScalar(distance).add(camera.position);
+      refTarget.z = 0;
+    } else refTarget.copy(mode==='walk' ? camera.position : cameraDriver.controls.target);
     if (fitShadow(sun,refTarget,distance)) renderer.shadowMap.needsUpdate = true;
     const visible = mode==='walk' || cityVisible;
     world.cityVisible = cityLayer.visible = visible;
@@ -427,9 +515,9 @@ export function createRenderer(canvas, data, atlas) {
     world.reflectionKey=[world.light,world.season,visible,mode,motionAllowed].join('/');
     if (hasCityGround && !visible && !surroundings.parent) scene.add(surroundings);
     if (hasCityGround && visible && surroundings.parent) surroundings.removeFromParent();
-    scene.fog.near = distance*.48 + (mode==='walk' ? 48 : 260);
+    scene.fog.near = distance*.44 + (mode==='walk' ? 38 : 235);
     const wet=world.light==='rain' || world.season==='winter';
-    scene.fog.far = distance*.72 + (mode==='walk' ? (wet?610:1480) : (wet?1660:2390));
+    scene.fog.far = distance*.70 + (mode==='walk' ? (wet?590:1420) : (wet?1600:2360));
     const seconds = motionAllowed ? (time-begin)*.001 : 0;
     skies.material.uniforms.clock.value = seconds;
     let nearestWater=null, closest=Infinity;

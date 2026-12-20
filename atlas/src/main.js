@@ -1,10 +1,12 @@
-import { loadScene } from '../../viewer/src/model.js';
+import { loadGzipJson, loadScene } from '../../viewer/src/model.js';
 import { AtlasCamera } from './camera.js';
+import { bindBuildingPicking } from './picking.js';
 import { mountIcons, icon } from './icons.js';
 import { createLabels } from './labels.js';
 import { createMaps } from './map.js';
 import { createNavigation } from './navigation.js';
-import { categories, route } from './places.js';
+import { categories, legacyDormIds } from './places.js';
+import { Tour } from './tour.js';
 import { createRenderer, lightProfiles } from './render.js';
 import { filmNavigation } from './film.js';
 import { seasons } from './atmosphere.js';
@@ -18,8 +20,27 @@ const canvas = $('#scene');
 const loading = $('#loading');
 const media = matchMedia('(prefers-reduced-motion: reduce)');
 const announcement = $('#announcement');
+const firstHintKey = 'swun-atlas-first-hint-seen';
 const blockInput = (el) => el instanceof HTMLElement &&
   Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
+
+const evidenceByPlace = {
+  gate: { label:'资料待补', note:'南门的名称、门楼构成与当前外观未在本次公开文本核查中确认。', tone:'pending',
+    description:'南门入口场景。沿校园主轴可前往腾飞广场，门楼细节按模型近似。' },
+  plaza: { label:'公开资料校准', note:'腾飞广场名称见校方校园相册，当前雕塑、旗台与铺装按模型近似。', tone:'verified-old',
+    description:'腾飞广场位于南门与图书馆南馆之间。名称已由校方公开页面校准，当前景观细节按模型近似。' },
+  ginkgo: { label:'公开资料校准', note:'金杏大道名称及二、三食堂位于其南侧已由校方页面确认。', tone:'verified',
+    description:'金杏大道连接南区生活带。道路名称及与二、三食堂的南北关系已确认，路面与植物按模型近似。' },
+  lake: { label:'公开资料校准', note:'梦云湖名称见校方校园相册，当前水岸、桥体与植被按模型近似。', tone:'verified-old',
+    description:'梦云湖是南北校区之间的景观节点。名称已由校方公开页面校准，当前湖岸与桥体按模型近似。' },
+  zhiyuan: { label:'名称与用途已确认', note:'智远楼为教学楼，善学堂位于一层临湖侧，当前立面细节按模型近似。', tone:'verified',
+    description:'智远楼位于梦云湖旁、南北校区之间。善学堂在一层临湖侧，室内空间为示意，外立面按模型近似。' },
+};
+
+const evidenceFor = (place) => evidenceByPlace[place.id] ?? {
+  label:'模型近似', note:'公开资料未覆盖当前外观细节，地点位置与形貌按项目模型表达。', tone:'approximate',
+  description:place.description,
+};
 
 function createApp(atlas) {
   const places = new Map(atlas.places.map((place) => [place.id,place]));
@@ -28,7 +49,7 @@ function createApp(atlas) {
   const map = createMaps(atlas,(id) => {
     $('#map-dialog').close();
     selectPlace(id);
-  });
+  }, evidenceFor);
   const navigation = createNavigation(atlas);
   const indoor = new Map((atlas.rooms ?? []).map((room) => [room.id,room]));
   const roomByPlace = new Map(Object.entries(roomEntries).map(([id,room]) => [room.placeId,{id,...room}]));
@@ -41,13 +62,15 @@ function createApp(atlas) {
   const filmDialog = __ATLAS_MOVIES__ && $('#film-dialog');
   const placeDialog = $('#place-dialog');
   let active = places.get('gate');
-  let world, camera, available = false;
+  let world, camera, picking, available = false;
   let width = 1, height = 1;
   let frame = 0, waterTimer = 0, noticeTimer = 0;
-  let tourTimer = 0, tourIndex = -1, toured = false;
+  let tour = null;
+  const progress = $('#tour-meter');
+  const altitude = $('#altitude');
   let popover = '';
   let labelsEnabled = true, cityEnabled = true, animated = !media.matches;
-  let currentLight = 'day', currentSeason = 'summer', immersive = false;
+  let currentLight = 'day', currentSeason = 'summer', immersive = false, observing = false;
   let roomRequest = null;
   const touchPointers = new Map();
   const touchTimers = new Map();
@@ -57,7 +80,15 @@ function createApp(atlas) {
     notice.textContent = message;
     notice.hidden = false;
     clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => { notice.hidden = true; },3000);
+    noticeTimer = setTimeout(() => { notice.hidden = true; },5000);
+  }
+
+  function showFirstHint() {
+    try {
+      if (localStorage.getItem(firstHintKey)) return;
+      localStorage.setItem(firstHintKey,'1');
+    } catch { /* Private or file-based pages can deny storage. */ }
+    writeNotice('拖动查看，点楼体看介绍；按 G 飞行，按 T 开始自动巡游，也可以打开校园地图。');
   }
 
   function press(action, active) {
@@ -68,12 +99,18 @@ function createApp(atlas) {
   function modeUI() {
     const mode = camera?.mode ?? 'orbit';
     root.dataset.mode = mode;
+    root.dataset.observation = String(observing);
+    $('#observation-ui').hidden = !observing;
     for(const button of root.querySelectorAll('[data-action="walk-here"]')) {
       button.innerHTML=mode==='walk'?icon('reset')+'回到起点':icon('walk')+'到这里步行';
     }
     press('orbit',mode==='orbit');
     press('walk',mode==='walk');
-    const hints = mode==='walk'
+    press('fly',mode==='fly');
+    press('observation',observing);
+    const hints = mode==='fly'
+      ? 'WASD 平移 <i></i> Q 降 E 升 <i></i> Shift 加速 <i></i> 拖动转向'
+      : mode==='walk'
       ? 'WASD 移动 <i></i> 拖动转头'
       : '拖动旋转 <i></i> 滚轮缩放';
     $('#controls-hint').innerHTML = hints;
@@ -82,11 +119,16 @@ function createApp(atlas) {
 
   function placeUI() {
     const group = categories[active.category];
+    const evidence = evidenceFor(active);
     const category = $('#place-category');
     category.lastElementChild.textContent = group.name;
     category.style.setProperty('--accent',group.color);
+    const evidenceEl = $('#place-evidence');
+    evidenceEl.textContent = evidence.label;
+    evidenceEl.dataset.tone = evidence.tone;
+    evidenceEl.title = evidence.note;
     $('#place-name').textContent = active.name;
-    $('#place-description').textContent = active.description;
+    $('#place-description').textContent = evidence.description;
     $('.sightline').dataset.placeId = active.id;
     placeDialog.dataset.placeId = active.id;
     map.select(active.id);
@@ -113,14 +155,20 @@ function createApp(atlas) {
   function draw(now) {
     frame = 0;
     if (!available || document.hidden) return;
-    const moving = !roomRequest && camera.update(now);
+    if (tour?.tick(now)) visitStop();
+    if (tour && !tour.paused) progress.value = tour.progress;
+    const moving = !roomRequest && camera.update(now,tour?.elapsed);
+    if (camera.mode==='fly') {
+      const height = Math.round(camera.drone.position.z)+' m';
+      if (altitude.textContent!==height) altitude.textContent = height;
+    }
     const motion = drawScene(now);
     if (camera.room) roomMap.point(...camera.mapPoint());
     else if (!roomRequest) {
       map.point(...camera.mapPoint());
       labels.draw(camera.camera,active.id,camera.mode,width,height,camera.distance());
     }
-    if (moving) invalidate();
+    if (tour ? !tour.paused : moving) invalidate();
     else if (motion && animated && !root.querySelector('dialog[open]')) {
       const idle=motion===2 ? (world.compact?48:33) : (world.compact?122:80);
       waterTimer = setTimeout(invalidate,Math.max(0,idle-(performance.now()-now)));
@@ -151,10 +199,14 @@ function createApp(atlas) {
     const next = places.get(id);
     if (!next) return;
     if (!automatic) stopTour();
+    cancelInput();
     active = next;
+    picking?.select(automatic || immersive ? undefined : id);
     placeUI();
-    if (camera?.mode==='walk' && !automatic) camera.enterWalk(active);
-    else camera?.focus(active);
+    if (observing) camera?.observe(active,!automatic || !tour?.paused);
+    else if (camera?.mode==='walk' && !automatic) camera.enterWalk(active);
+    else if (camera?.mode==='fly' && !automatic) camera.enterFlight(active);
+    else camera?.focus(active,!automatic || !tour?.paused);
     modeUI();
     announcement.textContent = `已选择${active.name}`;
     invalidate();
@@ -164,6 +216,7 @@ function createApp(atlas) {
     if (!camera) return;
     if (placeDialog.open) placeDialog.close();
     stopTour();
+    cancelInput();
     camera.enterWalk(active,restore);
     modeUI();
     announcement.textContent = `在${active.name}附近步行`;
@@ -252,12 +305,37 @@ function createApp(atlas) {
 
   function toggleImmersive() {
     immersive=!immersive;
+    picking?.select(immersive || tour ? undefined : active.id);
     root.classList.toggle('immersive',immersive);
     $('#restore').hidden=!immersive;
     if(popover)showPopover('');
     canvas.focus({preventScroll:true});
     labels.measure();
     invalidate();
+  }
+
+  function setObservation(next) {
+    if (!camera || roomRequest || camera.room || next===observing) return;
+    stopTour();
+    cancelInput();
+    if (popover) showPopover('');
+    observing=next;
+    if (observing) {
+      camera.observe(active,true);
+      labels.setObservation(true);
+      announcement.textContent=`真实观察${active.name}`;
+    } else {
+      labels.setObservation(false);
+      camera.resetObservation(true);
+      announcement.textContent='已退出真实观察，回到校园总览';
+    }
+    modeUI();
+    labels.measure();
+    invalidate();
+  }
+
+  function toggleObservation() {
+    setObservation(!observing);
   }
 
   function setLight(light) {
@@ -274,38 +352,60 @@ function createApp(atlas) {
     invalidate();
   }
 
-  function tourStep() {
-    if (!toured) return;
-    tourIndex = (tourIndex+1)%route.length;
-    selectPlace(route[tourIndex],true);
-    $('#tour-step').textContent = `${tourIndex+1} / ${route.length}　${active.name}`;
-    tourTimer = setTimeout(tourStep,5700);
+  function visitStop() {
+    selectPlace(tour.place,true);
+    $('#tour-step').textContent = `${tour.index+1} / ${tour.stops.length}`;
+    progress.value = tour.progress;
+    progress.setAttribute('aria-valuetext',active.name);
+    $('#tour-caption').textContent = `${active.name} · ${evidenceFor(active).label}`;
   }
 
-  function tourLabels(turning) {
-    press('tour',turning);
-    $('#tour-progress').hidden = !turning;
-    root.querySelectorAll('[data-action="tour"][aria-pressed]').forEach((button) => {
-      button.innerHTML = icon(turning?'pause':'tour')+(turning?'暂停巡游':'自动巡游');
-    });
+  function tourUI() {
+    const playing = tour && !tour.paused;
+    press('tour',Boolean(playing));
+    $('#tour-progress').hidden = !tour;
+    const text = !tour ? '自动巡游' : playing ? '暂停巡游' : '继续巡游';
+    const symbol = icon(!tour ? 'tour' : playing ? 'pause' : 'play');
+    for (const button of root.querySelectorAll('[data-action=tour]')) {
+      if (button.classList.contains('icon')) {
+        button.setAttribute('aria-label',text);
+        button.title = text;
+        button.innerHTML = symbol;
+      } else button.innerHTML = symbol+text;
+    }
+    if (tour) {
+      for (const button of root.querySelectorAll('[data-theme]'))
+        button.setAttribute('aria-pressed',String(button.dataset.theme===tour.theme));
+      $('[data-action=speed]').textContent = tour.speed+'×';
+    }
     labels.measure();
     invalidate();
   }
 
   function stopTour() {
-    if (!toured) return;
-    toured = false;
-    clearTimeout(tourTimer);
-    tourLabels(false);
+    if (!tour) return;
+    tour = null;
+    camera.motion = null;
+    tourUI();
   }
 
-  function startTour() {
-    if (!camera) return;
-    toured = true;
-    tourLabels(true);
-    const current = route.indexOf(active.id);
-    tourIndex = current>0 ? current-1 : -1;
-    tourStep();
+  function toggleTour() {
+    if (!available || roomRequest || camera.room) return;
+    if (tour) tour.pause(!tour.paused);
+    else {
+      tour = new Tour();
+      const current = tour.stops.indexOf(active.id);
+      if (current>0) tour.step(current);
+      visitStop();
+    }
+    tourUI();
+  }
+
+  function pauseTour() {
+    if (tour && !tour.paused) {
+      tour.pause(true);
+      tourUI();
+    }
   }
 
   function placePopover(id) {
@@ -332,6 +432,7 @@ function createApp(atlas) {
   }
 
   function cancelInput() {
+    picking?.cancel();
     camera?.clearKeys();
     for (const timer of touchTimers.values()) clearTimeout(timer);
     touchTimers.clear();
@@ -345,7 +446,7 @@ function createApp(atlas) {
   function showDialog(id) {
     const dialog = document.getElementById(id+'-dialog');
     if (dialog.open) return;
-    stopTour();
+    pauseTour();
     cancelInput();
     if (popover) showPopover('');
     dialog.showModal();
@@ -353,9 +454,12 @@ function createApp(atlas) {
       if (!matchMedia('(pointer: coarse)').matches) map.focus();
     }
     if (id==='place') {
+      const evidence = evidenceFor(active);
       $('#detail-title').textContent = active.name;
       $('#detail-category').textContent = categories[active.category].name;
-      $('#detail-description').textContent = active.description;
+      $('#detail-evidence').textContent = `${evidence.label} · ${evidence.note}`;
+      $('#detail-evidence').dataset.tone = evidence.tone;
+      $('#detail-description').textContent = evidence.description;
     }
     if (__ATLAS_MOVIES__ && id==='film') cinema.open();
   }
@@ -391,10 +495,27 @@ function createApp(atlas) {
 
   const actions = {
     orbit:() => {
-      if (camera?.mode==='walk') camera.leaveWalk();
+      if (observing) {
+        toggleObservation();
+        return;
+      }
+      stopTour();
+      cancelInput();
+      if (camera?.mode==='fly') camera.leaveFlight();
+      else if (camera?.mode==='walk') camera.leaveWalk();
+      modeUI();
+    },
+    fly:() => {
+      if (!camera || camera.mode==='fly' || camera.room || roomRequest) return;
+      if (observing) setObservation(false);
+      stopTour();
+      cancelInput();
+      camera.enterFlight();
+      announcement.textContent = '自由飞行，Q 下降，E 上升，拖动转向';
       modeUI();
     },
     walk:() => {
+      if (observing) setObservation(false);
       if (camera?.mode!=='walk') walkAt(true);
     },
     'walk-here':() => walkAt(false),
@@ -410,6 +531,14 @@ function createApp(atlas) {
       cancelInput();
       camera?.resetRoomCamera();
       announcement.textContent = '已回到室内入口';
+    },
+    observation:toggleObservation,
+    'observation-reset':() => {
+      if (!observing || !camera) return;
+      cancelInput();
+      camera.observe(active,true);
+      announcement.textContent=`已重新观察${active.name}`;
+      invalidate();
     },
     prev:() => selectPlace(ordered[(ordered.indexOf(active.id)-1+ordered.length)%ordered.length]),
     next:() => selectPlace(ordered[(ordered.indexOf(active.id)+1)%ordered.length]),
@@ -441,17 +570,32 @@ function createApp(atlas) {
       press('city',cityEnabled);
       invalidate();
     },
-    tour:() => toured ? stopTour() : startTour(),
+    tour:toggleTour,
+    'tour-end':stopTour,
+    'tour-prev':() => { if (tour) { tour.step(-1); visitStop(); } },
+    'tour-next':() => { if (tour) { tour.step(1); visitStop(); } },
+    speed:() => {
+      if (!tour) return;
+      tour.speed = tour.speed===2 ? .5 : tour.speed+.5;
+      tourUI();
+    },
     in:() => camera?.zoom(1.35),
     out:() => camera?.zoom(1/1.35),
     reset:() => {
+      if (observing) {
+        toggleObservation();
+        return;
+      }
       stopTour();
+      cancelInput();
       camera?.reset();
       modeUI();
       announcement.textContent = '已回到校园总览';
     },
     top:() => {
+      if (observing) setObservation(false);
       stopTour();
+      cancelInput();
       camera?.reset(true);
       modeUI();
       announcement.textContent = '已切换正上方视角';
@@ -478,6 +622,12 @@ function createApp(atlas) {
       setLight(light.dataset.lighting);
       return;
     }
+    const theme = event.target.closest('[data-theme]')?.dataset.theme;
+    if (theme && tour && theme!==tour.theme) {
+      tour.choose(theme);
+      visitStop();
+      tourUI();
+    }
     const action = button?.dataset.action;
     if (popover && action!==popover && action!=='lighting' && action!=='more' && !event.target.closest('.popover')) {
       showPopover('');
@@ -487,7 +637,7 @@ function createApp(atlas) {
   });
 
   const keyboard = {
-    KeyH:'clear', KeyM:'map', KeyL:'labels', KeyF:'full', Digit0:'reset', Numpad0:'reset',
+    KeyG:'fly', KeyT:'tour', KeyH:'clear', KeyM:'map', KeyL:'labels', KeyF:'full', Digit0:'reset', Numpad0:'reset',
     BracketLeft:'prev', BracketRight:'next', Equal:'in', NumpadAdd:'in',
     Minus:'out', NumpadSubtract:'out', KeyS:'shot',
   };
@@ -506,7 +656,13 @@ function createApp(atlas) {
     if (event.metaKey || event.ctrlKey || event.altKey || root.querySelector('dialog[open]') || blockInput(event.target)) return;
     const {code} = event;
     if (roomRequest) return;
+    if (tour && (code==='Escape' || (code==='Space' && !event.target.closest('button')))) {
+      event.preventDefault();
+      if (!event.repeat) code==='Escape' ? stopTour() : toggleTour();
+      return;
+    }
     if (camera?.key(code,true,false,event.repeat)) {
+      picking?.cancel();
       if (!code.startsWith('Shift')) event.preventDefault();
       return;
     }
@@ -531,7 +687,7 @@ function createApp(atlas) {
   window.addEventListener('blur',cancelInput);
   document.addEventListener('visibilitychange',() => {
     cancelInput();
-    if (document.hidden) stopTour();
+    if (document.hidden) pauseTour();
     else invalidate();
   });
   document.addEventListener('fullscreenchange',() => press('full',Boolean(document.fullscreenElement)));
@@ -576,13 +732,14 @@ function createApp(atlas) {
       if (x<left || x>right || y<top || y>bottom) dialog.close();
     });
   });
-  const cinema = __ATLAS_MOVIES__ && filmNavigation(atlas,places,({place,season,light})=>{
+  const filmPlace = id => Object.hasOwn(legacyDormIds,id) ? legacyDormIds[id] : id;
+  const cinema = __ATLAS_MOVIES__ && filmNavigation(atlas,{get:id=>places.get(filmPlace(id))},({place,season,light})=>{
     if(!available)return;
     if(immersive)toggleImmersive();
     setSeason(season);
     setLight(light);
-    if(camera.mode==='walk')camera.leaveWalk();
-    selectPlace(place);
+    actions.orbit();
+    selectPlace(filmPlace(place));
     canvas.focus({preventScroll:true});
   });
   press('animate',animated);
@@ -596,7 +753,12 @@ function createApp(atlas) {
   return {
     start(data) {
       world = createRenderer(canvas,data,atlas);
-      camera = new AtlasCamera(canvas,navigation,data.views,invalidate,stopTour,media);
+      camera = new AtlasCamera(canvas,navigation,data.views,invalidate,stopTour,media,atlas.boundary);
+      picking = bindBuildingPicking(canvas,atlas,world.scene,camera,{
+        enabled:()=>available && !roomRequest && !camera.room && !popover && !immersive && !touchPointers.size,
+        busy:()=>camera.motion || (tour && !tour.paused) || camera.keys.size || camera.taps.size,
+        select:selectPlace,invalidate,
+      });
       world.setSeason(currentSeason);
       world.setLight(currentLight);
       root.querySelector('[data-action="city"]').hidden = !world.hasCity;
@@ -619,6 +781,7 @@ function createApp(atlas) {
       // Render before uncovering the canvas so the first visible frame is the campus.
       draw(performance.now());
       loading.hidden = true;
+      showFirstHint();
     },
   };
 }
@@ -662,13 +825,23 @@ async function boot() {
     const element = $('#atlas-data');
     const atlas = JSON.parse(element.textContent);
     element.remove();
-    app = createApp(atlas);
     const source = $('#scene-data');
-    const [data,dome] = await Promise.all([loadScene(source.textContent.trim()),decodeSky(atlas.dome)]);
-    atlas.dome=dome;
+    const details = $('#atlas-details');
+    const pending = Promise.allSettled([
+      loadScene(source.textContent.trim()), decodeSky(atlas.dome),
+      details ? loadGzipJson(details.textContent.trim()) : null,
+    ]);
     source.remove();
+    details?.remove();
+    const [scene,sky,layers] = await pending;
+    if (layers.status === 'rejected') throw layers.reason;
+    Object.assign(atlas, layers.value);
+    atlas.dome = sky.value ?? null;
+    // Keep the map usable even when the scene itself failed to load.
+    app = createApp(atlas);
+    if (scene.status === 'rejected') throw scene.reason;
     await new Promise(requestAnimationFrame);
-    app.start(data);
+    app.start(scene.value);
   } catch (error) {
     console.error(error);
     const noWebGL = /WebGL|context/i.test(error.message);

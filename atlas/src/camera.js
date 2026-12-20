@@ -1,10 +1,15 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ROOM_EYE_HEIGHT } from './rooms.js';
-import { WALK_EYE_HEIGHT } from './navigation.js';
+import { WALK_EYE_HEIGHT, insidePolygon } from './navigation.js';
 
 const {clamp, lerp} = MathUtils;
 const visibilityByCamera = new WeakMap();
+
+export const REAL_OBSERVATION_EYE_HEIGHT = 3.2;
+export const REAL_OBSERVATION_MIN_DISTANCE = 32;
+export const REAL_OBSERVATION_MAX_DISTANCE = 180;
+const REAL_OBSERVATION_TARGET_HEIGHT = 2.15;
 
 export function walkingSightlines(camera) {
   return visibilityByCamera.get(camera);
@@ -12,6 +17,8 @@ export function walkingSightlines(camera) {
 const OVERVIEW_TARGET = new Vector3(344,171,12);
 const WALK_CODES = new Set(['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown']);
+const FLIGHT_CODES = new Set([...WALK_CODES,'KeyQ','KeyE']);
+const MIN_Z = 45, MAX_Z = 360;
 const viewNames = {
   gate:'南大门', lake:'梦云湖', zhiyuan:'智远楼', plaza:'腾飞广场',
   minda:'民大路广场', 'north-track':'北区运动场', 'south-track':'南区运动场', island:'湖心圆台',
@@ -67,8 +74,29 @@ export function overviewPose(aspect, top=false) {
     distance, fov:portrait ? 60 : (aspect < 1.22 ? 55 : 52)};
 }
 
+export function observationPose(place, aspect=1) {
+  const [x,y] = place.anchor;
+  const start = place.start ?? {x,y,z:0};
+  const ground = Number.isFinite(start.z) ? start.z : 0;
+  const toPlace = place.walkingView?.yaw ?? Math.atan2(x-start.x,y-start.y);
+  const target = new Vector3(x,y,ground+REAL_OBSERVATION_TARGET_HEIGHT);
+  const eyeZ = ground+REAL_OBSERVATION_EYE_HEIGHT;
+  const sourceDistance = Math.hypot(start.x-x,start.y-y);
+  const vertical = eyeZ-target.z;
+  const minimumHorizontal = Math.sqrt(Math.max(0,REAL_OBSERVATION_MIN_DISTANCE**2-vertical**2));
+  const maximumHorizontal = Math.sqrt(Math.max(0,REAL_OBSERVATION_MAX_DISTANCE**2-vertical**2));
+  const horizontal = clamp(sourceDistance || REAL_OBSERVATION_MIN_DISTANCE,
+    minimumHorizontal,maximumHorizontal);
+  const eye = target.clone().add(new Vector3(
+    Math.sin(toPlace+Math.PI)*horizontal,
+    Math.cos(toPlace+Math.PI)*horizontal,
+    vertical,
+  ));
+  return orbitPose(target,eye,aspect<.85 ? 53 : 49);
+}
+
 export class AtlasCamera {
-  constructor(canvas, navigation, views, invalidate, onInteract, reduced) {
+  constructor(canvas, navigation, views, invalidate, onInteract, reduced, boundary) {
     this.canvas = canvas;
     this.navigation = navigation;
     this.invalidate = invalidate;
@@ -78,6 +106,9 @@ export class AtlasCamera {
     this.views = new Map(views.map((view) => [view.name,view]));
     this.mode = 'orbit';
     this.air = new PerspectiveCamera(48,1,0.2,19000);
+    this.boundary = boundary;
+    this.drone = new PerspectiveCamera(60,1,.35,19000);
+    this.drone.up.set(0,0,1);
     this.foot = new PerspectiveCamera(65,1,0.12,18500);
     visibilityByCamera.set(this.foot,navigation.blocksSight);
     this.air.up.set(0,0,1);
@@ -107,17 +138,21 @@ export class AtlasCamera {
     this.bindPointer();
   }
 
-  get camera() { return this.mode === 'walk' ? this.foot : this.air; }
+  get camera() { return this.mode === 'fly' ? this.drone : this.mode === 'walk' ? this.foot : this.air; }
 
   resize(width,height) {
     this.aspect = width / height;
-    for (const camera of [this.air,this.foot]) {
+    for (const camera of [this.air,this.foot,this.drone]) {
       camera.aspect = this.aspect;
       camera.updateProjectionMatrix();
     }
     this.frameFoot();
     if (this.mode === 'orbit' && this.home) {
       const target = overviewPose(this.aspect,this.topView);
+      if (this.motion) this.motion.to = target;
+      else this.apply(target);
+    } else if (this.mode === 'orbit' && this.observing && this.observationPlace) {
+      const target = observationPose(this.observationPlace,this.aspect);
       if (this.motion) this.motion.to = target;
       else this.apply(target);
     }
@@ -127,19 +162,22 @@ export class AtlasCamera {
   bindPointer() {
     const canvas = this.canvas;
     canvas.addEventListener('pointerdown',(event) => {
-      if (this.mode !== 'walk' || this.drag || (event.pointerType==='mouse' && event.button!==0)) return;
+      if (this.mode === 'orbit' || this.drag || (event.pointerType==='mouse' && event.button!==0)) return;
       this.drag = { id:event.pointerId, x:event.clientX, y:event.clientY };
       canvas.setPointerCapture(event.pointerId);
       canvas.focus({ preventScroll:true });
       this.interact();
     });
     canvas.addEventListener('pointermove',(event) => {
-      if (this.drag?.id !== event.pointerId || this.mode !== 'walk') return;
+      if (this.drag?.id !== event.pointerId || this.mode === 'orbit') return;
       const dx = event.clientX-this.drag.x, dy = event.clientY-this.drag.y;
       this.drag.x = event.clientX; this.drag.y = event.clientY;
-      this.yaw -= dx*.0044;
-      this.pitch = clamp(this.pitch+dy*.0041,-1.23,1.23);
-      this.updateWalkPose();
+      if (this.mode==='fly') this.turnFlight(-dx*.0044,dy*.0041);
+      else {
+        this.yaw -= dx*.0044;
+        this.pitch = clamp(this.pitch+dy*.0041,-1.23,1.23);
+        this.updateWalkPose();
+      }
       this.invalidate();
     });
     for (const event of ['pointerup','pointercancel','lostpointercapture']) {
@@ -175,10 +213,12 @@ export class AtlasCamera {
   }
 
   key(code, pressed, touch=false, repeat=false) {
-    if (!WALK_CODES.has(code) || this.mode!=='walk') return false;
+    const codes = this.mode==='fly' ? FLIGHT_CODES : this.mode==='walk' ? WALK_CODES : null;
+    if (!codes?.has(code)) return false;
     const set = touch ? this.taps : this.keys;
     if (!pressed) set.delete(code);
     else if (!repeat) {
+      if (!this.keys.size && !this.taps.size) this.timing = 0;
       set.add(code);
       this.invalidate();
     }
@@ -220,6 +260,7 @@ export class AtlasCamera {
   }
 
   fly(to, animate=true) {
+    if (this.mode==='fly') this.leaveFlight();
     this.mode = 'orbit';
     this.controls.enabled = true;
     this.clearKeys();
@@ -235,9 +276,27 @@ export class AtlasCamera {
   }
 
   reset(top=false,animate=true) {
+    this.observing = false;
+    this.observationPlace = null;
     this.home = true;
     this.topView = top;
     this.fly(overviewPose(this.aspect,top),animate);
+  }
+
+  observe(place,animate=true) {
+    if (!place || this.room) return;
+    if (this.mode==='fly') this.leaveFlight();
+    else if (this.mode==='walk') this.leaveWalk();
+    this.observing = true;
+    this.observationPlace = place;
+    this.home = false;
+    this.fly(observationPose(place,this.aspect),animate);
+  }
+
+  resetObservation(animate=true) {
+    this.observing = false;
+    this.observationPlace = null;
+    this.reset(false,animate);
   }
 
   focus(place,animate=true) {
@@ -251,6 +310,59 @@ export class AtlasCamera {
     this.controls.enabled = true;
     this.clearKeys();
     this.invalidate();
+  }
+
+  enterFlight(place) {
+    if (this.room) return;
+    const eye = this.drone.position;
+    const target = this.controls.target;
+    const inside = p => insidePolygon(p.x,p.y,this.boundary);
+    if (place) {
+      const [x,y,z] = place.anchor;
+      // Approach perimeter landmarks from the campus side.
+      const offset = new Vector3(344-x,171-y,0).normalize().multiplyScalar(106);
+      eye.set(x,y,84).add(offset);
+      if (!inside(eye)) eye.set(x,y,84);
+      this.heading = Math.atan2(x-eye.x,y-eye.y);
+      this.tilt = -Math.atan2(eye.z-z*.45,Math.hypot(x-eye.x,y-eye.y));
+    } else if (this.mode==='walk') {
+      eye.set(this.position.x,this.position.y,MIN_Z);
+      this.heading = this.yaw;
+      this.tilt = -.48;
+    } else if (!this.home && inside(this.air.position)) {
+      eye.copy(this.air.position);
+      eye.z = clamp(eye.z,MIN_Z,MAX_Z);
+      this.heading = Math.atan2(target.x-eye.x,target.y-eye.y);
+      this.tilt = -Math.atan2(eye.z-target.z,Math.hypot(target.x-eye.x,target.y-eye.y));
+    } else if (!this.home && inside(target)) {
+      return this.enterFlight({anchor:target.toArray()});
+    } else {
+      eye.set(485,-151,225);
+      this.heading = -.38;
+      this.tilt = -.61;
+    }
+    this.clearKeys();
+    this.home = false;
+    this.motion = null;
+    this.mode = 'fly';
+    this.controls.enabled = false;
+    this.turnFlight(0,0);
+    this.invalidate();
+  }
+
+  turnFlight(yaw,pitch) {
+    this.heading += yaw;
+    this.tilt = clamp(this.tilt+pitch,-1.51,1.23);
+    this.drone.lookAt(direction(this.heading,this.tilt).add(this.drone.position));
+  }
+
+  leaveFlight() {
+    const eye = this.drone.position;
+    const pitch = clamp(-this.tilt,.18,1.5);
+    const distance = eye.z/Math.sin(pitch);
+    const target = direction(this.heading,-pitch).multiplyScalar(distance).add(eye);
+    this.apply(orbitPose(target,eye,this.drone.fov));
+    this.leaveWalk();
   }
 
   enterWalk(place, restore=false) {
@@ -351,11 +463,11 @@ export class AtlasCamera {
     return true;
   }
 
-  update(now) {
+  update(now,tourElapsed) {
     if (this.mode==='orbit') {
       if (this.motion) {
         const {from,to,start,duration} = this.motion;
-        const t = clamp((now-start)/duration,0,1);
+        const t = clamp((tourElapsed ?? now-start)/duration,0,1);
         this.apply(interpolateOrbit(from,to,t));
         if (t===1) this.motion = null;
         return t < 1;
@@ -372,6 +484,22 @@ export class AtlasCamera {
     const turn = held('ArrowRight')-held('ArrowLeft'), tilt = held('ArrowUp')-held('ArrowDown');
     const dt = this.timing ? Math.min(.061,(now-this.timing)/1000) : .015;
     this.timing = now;
+    if (this.mode==='fly') {
+      const z = held('KeyE')-held('KeyQ');
+      if (turn || tilt) this.turnFlight(turn*dt*1.36,tilt*dt*.90);
+      if (x || y || z) {
+        const p = this.drone.position;
+        const distance = dt*(held('ShiftLeft')||held('ShiftRight') ? 115 : 38)/Math.hypot(x,y,z);
+        const c = Math.cos(this.heading), s = Math.sin(this.heading);
+        const nx = p.x+(s*y+c*x)*distance, ny = p.y+(c*y-s*x)*distance;
+        // Slide along a boundary instead of trapping both horizontal axes.
+        if (insidePolygon(nx,ny,this.boundary)) p.set(nx,ny,p.z);
+        else if (insidePolygon(nx,p.y,this.boundary)) p.x = nx;
+        else if (insidePolygon(p.x,ny,this.boundary)) p.y = ny;
+        p.z = clamp(p.z+z*distance,MIN_Z,MAX_Z);
+      }
+      return Boolean(x||y||z||turn||tilt);
+    }
     if (turn || tilt) {
       this.yaw += turn*dt*1.36;
       this.pitch = clamp(this.pitch+tilt*dt*.90,-1.23,1.23);
@@ -392,12 +520,14 @@ export class AtlasCamera {
   }
 
   mapPoint() {
+    if (this.mode==='fly') return [this.drone.position.x,this.drone.position.y,this.heading];
     if (this.mode==='walk') return [this.position.x,this.position.y,this.yaw];
     const {x,y} = this.controls.target;
     return [x,y,Math.atan2(x-this.air.position.x,y-this.air.position.y)];
   }
 
   distance() {
+    if (this.mode==='fly') return this.drone.position.z/Math.max(.48,-Math.sin(this.tilt));
     return this.mode==='walk' ? 0 : this.air.position.distanceTo(this.controls.target);
   }
 }

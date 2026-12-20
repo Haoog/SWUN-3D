@@ -295,6 +295,12 @@ class Campus:
           ((605,-181.8),(605,-118),24,False),((100,136),(100,98),6,False),
           ((578,72),(578,100),7,False)]:
             self.road(a,b,w,w>=7,trees,1.9)
+        # Five Canteen's local lane is a real asphalt corridor in the public
+        # panorama. Keep it in the authored street network so its pavement,
+        # side strips and path data agree with the visual entrance approach.
+        self.street.group('北区五食堂周边车行道')
+        for a,b in [((393,310),(368,340)),((345,353),(395,326))]:
+            self.road(a,b,6.5,False,False,1.5)
         self.street.group('湖畔通道与步行小径')
         for a,b,w in [((331.1,13.8),(331.1,40),6),((326.2,-117),(326.2,-113.6),4),
                       ((395.5,-37.15),(403,-42),4),((403,-42),(537,-42),4),
@@ -308,7 +314,7 @@ class Campus:
             strip(self.street,a,b,w,.0301,'#DBCAB0',.07)
             self.paths.append((a,b,w))
         self.street.group('斑马线')
-        for x,y,w,a in [(605,-125,23,pi/2),(331,22,9.5,0),(403,-42,7.7,pi/2),(537,-42,7,pi/2),(605,-117,8,0),(244,-26,6,pi/2),(179,184,6,0),(245,184,6,0),(89,87,7,pi/2),(548,186,7,0),(673,-117,7,0)]:
+        for x,y,w,a in [(605,-125,23,pi/2),(331,22,9.5,0),(403,-42,7.7,pi/2),(537,-42,7,pi/2),(605,-117,8,0),(244,-26,6,pi/2),(179,184,6,0),(245,184,6,0),(89,87,7,pi/2),(548,186,7,0),(673,-117,7,0),(380,333,6.5,.58),(365,344,6.5,.58)]:
             for i in range(-int(w*.54),int(w*.54)+1):
                 self.street.box((x-i*sin(a)*.84,y+i*cos(a)*.84,.077),(3.6,.42,.014),'#F4F1E5',a)
         self.pads.group('跨区步行空间')
@@ -401,6 +407,12 @@ class Campus:
                 self.woods.insert(0,(x,y,r.uniform(7.3,10.7),'platanus' if x<420 else 'broad'))
         for x in (269,392,278,384,289,373):
             self.woods.insert(0,(x,34,6.7,'palm'))
+        # The five-canteen panorama shows an established canopy along the
+        # local lane. These four trees sit outside the authored road edges and
+        # keep the crossing open while restoring that street-scale enclosure.
+        for x,y,h in ((386,320,10.2),(351,329,10.6),(344,359,9.4),(400,298,9.0),
+                      (384,302,10.4),(402,312,9.8)):
+            self.woods.insert(0,(x,y,h,'broad'))
         for a,b in list(zip(BOUNDARY,BOUNDARY[1:]+BOUNDARY[:1])):
             dx=b[0]-a[0];dy=b[1]-a[1]
             ln=hypot(dx,dy)

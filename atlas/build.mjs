@@ -3,7 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { gunzipSync } from 'node:zlib';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { build, transform } from 'esbuild';
 import { prepareAtlas, validateExport } from './data.mjs';
 import { prepareRooms } from './room-data.mjs';
@@ -71,10 +71,24 @@ export async function assembleHtml(options = {}) {
       write: false,
     }),
   ]);
+  const metadata = { ...atlasData, lamps, flight, life, traffic, dome, rooms: indoor.records };
+  let details = '';
+  if (!movies) {
+    // Keep the public index readable without inflating geometry or simulation data.
+    const layers = {};
+    for (const key of ['walkSurfaces','riverCrossings','gardenCrossings','gardenPaths','banks',
+      'life','traffic','lamps','trees','paths','solids','occluders','features','waters']) {
+      layers[key] = metadata[key];
+      delete metadata[key];
+    }
+    const packed = gzipSync(JSON.stringify(layers), { level: 9 }).toString('base64');
+    details = `<script id="atlas-details" type="application/octet-stream">${packed}</script>`;
+  }
   const slots = {
     INLINE_STYLE: style.code,
     SCENE_DATA: sceneBytes.toString('base64'),
-    ATLAS_DATA: escapeScript(JSON.stringify({ ...atlasData, lamps, flight, life, traffic, dome, rooms: indoor.records })),
+    ATLAS_DATA: escapeScript(JSON.stringify(metadata)),
+    ATLAS_DETAILS: details,
     ROOM_DATA: indoor.slots,
     LICENSE_NOTICES: escapeScript(`Three.js\n\n${threeLicense.trim()}\n\nBuild tool: esbuild\n\n${esbuildLicense.trim()}`),
     INLINE_SCRIPT: escapeScript(bundle.outputFiles[0].text),

@@ -1,4 +1,5 @@
 const marks = {
+  fly: '<path d="m3 20 8.4-17a.7.7 0 0 1 1.2 0L21 20l-9-5-9 5ZM12 15v-5"/>',
   campus: '<path d="M2 19h20M4 17v-4.5c1-4 4-5 7-5m9 9.5v-4.5c-1-4-4-5-7-5M11 17V3h2v14M3 17h18"/>',
   orbit: '<path d="m2.5 12 9.5-5 9.5 5-9.5 5-9.5-5ZM7 15v3m10-3v3M12 4v3"/>',
   walk: '<circle cx="13.4" cy="4.5" r="1.7"/><path d="m7 10 4.8-2.2 2.7 4.1 3.2.8m-6-4.7-1.5 5 4.1 3.5 1.8 4m-6-7.5-1.4 4.2L5 21"/>',
@@ -26,6 +27,7 @@ const marks = {
   pause: '<path d="M9 5v14m6-14v14" stroke-width="2.5"/>',
   tour: '<path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m3-2 5 4-5 4V8Z"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.5v5m0-8.5v.2"/>',
+  eye: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.4"/>',
   more: '<path d="M5 12h.1m6.9 0h.1m6.9 0h.1" stroke-width="3"/>',
   search: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
   book: '<path d="M12 6v14m0-14C9 4 5.5 4 3 5v13c3-1 6-1 9 2 3-3 6-3 9-2V5c-2.5-1-6-1-9 1Z"/>',

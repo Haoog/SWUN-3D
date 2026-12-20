@@ -1,9 +1,9 @@
 {
  "component_count": 149,
  "mesh_objects": 9242,
- "unique_polygons": 944956,
- "total_polygons": 3745071,
- "trees_and_shrubs": 3017,
+ "unique_polygons": 945569,
+ "total_polygons": 3740833,
+ "trees_and_shrubs": 3013,
  "components": [
   {
    "zone": "01 · 南门与腾飞广场",
@@ -12,7 +12,7 @@
     605,
     -182
    ],
-   "parts": 22,
+   "parts": 23,
    "orientation": 0
   },
   {
@@ -510,7 +510,7 @@
     737,
     55
    ],
-   "parts": 10,
+   "parts": 11,
    "orientation": 0,
    "kind": "hall",
    "width": 75,
@@ -3749,6 +3749,28 @@
     100
    ],
    10.8
+  ],
+  [
+   [
+    393,
+    310
+   ],
+   [
+    368,
+    340
+   ],
+   9.5
+  ],
+  [
+   [
+    345,
+    353
+   ],
+   [
+    395,
+    326
+   ],
+   9.5
   ],
   [
    [

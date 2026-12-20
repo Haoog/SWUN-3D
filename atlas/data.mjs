@@ -1,5 +1,5 @@
 import { createNavigation, insidePolygon, walkPose } from './src/navigation.js';
-import { dormGroups, landmarks } from './src/places.js';
+import { landmarks } from './src/places.js';
 import { prepareGrounds } from './stands.mjs';
 
 function boundaryFromPlan(source) {
@@ -90,7 +90,7 @@ function water(name, entry, tris, retained=false) {
   if (outlines.length!==1) throw new Error(`${name}缺少独立、闭合的水面。`);
   const [edge] = outlines;
   const [x0,y0,x1,y1] = xyBounds(edge);
-  return {name, mesh:entry.name, retained, height, edge,
+  return {name, mesh:entry.name, retained, height, edge, bounds:[x0,y0,x1,y1],
     center:[(x0+x1)/2,(y0+y1)/2,height], radius:Math.hypot(x1-x0,y1-y0)/2};
 }
 
@@ -334,44 +334,44 @@ export function validateExport(scene) {
 }
 
 function dormLandmarks(components) {
-  const numbered = components.flatMap((component) => {
-    if (component.kind!=='dorm') return [];
-    const entry = component.name.match(/^(\d+(?:、\d+)*)栋(?:\s*·\s*(.+))?$/);
-    if (!entry) return [];
-    const [,list,label] = entry;
-    const numbers = list.split('、').map(Number);
-    const residence = numbers.length===1
-      ? label?.replace(/(?:侧楼| (?:北楼|东廊|转角|回廊))$/, '')
-      : undefined;
-    return [{ ...component, numbers, residence }];
-  });
-
-  return dormGroups.flatMap(([first,last,area,start]) => {
-    const members = numbered.filter(({numbers}) => numbers.some((n) => n>=first && n<=last));
-    if (!members.length) return [];
-    const dormNumbers = [...new Set(members.flatMap(({numbers}) => numbers))]
-      .filter((n) => n>=first && n<=last).sort((a,b) => a-b);
-    const individualNames = new Map(members.filter(({residence}) => residence)
-      .map(({numbers:[n],residence}) => [n,residence]));
-    const range = dormNumbers.length>2 && dormNumbers.at(-1)-dormNumbers[0]+1===dormNumbers.length
-      ? `${dormNumbers[0]}–${dormNumbers.at(-1)}`
-      : dormNumbers.join('、');
-    const x = members.reduce((sum,{center}) => sum+center[0],0)/members.length;
-    const y = members.reduce((sum,{center}) => sum+center[1],0)/members.length;
-    const roofs = Math.max(...members.map(({floors}) => (floors ?? 6)*3.45+1));
-    const names = dormNumbers.map((n) => {
-      const name = individualNames.get(n);
-      return name && !/^[南北]区.+栋$/.test(name) ? `${n}栋（${name}）` : `${n}栋`;
-    });
-    const combined = members.some(({numbers}) => numbers.length>1);
-    const details = combined ? `${range}栋在模型中合为一个组团` : `模型标注为${names.join('、')}`;
-    return [{
-      id:`dorm-${first}${first===last ? '' : '-'+last}`,
-      name:`${area}宿舍 ${range}栋`, category:'life', icon:'buildings', dormNumbers,
-      anchor:[round(x),round(y),roofs], start, walkLook:[x,y,5],
-      aliases:`${area} 生活区 学生宿舍 宿舍楼 学生公寓 ${[...individualNames.values()].join(' ')}`,
-      description:`${details}。步行从组团附近的公共空间开始。`,
-    }];
+  // Use the exact report names for picking. Side wings and repeated names belong to the same POI.
+  const blocks = new Map();
+  for (const part of components) {
+    if (part.kind!=='dorm') continue;
+    const numbered = part.name.match(/^(\d+(?:、\d+)*)栋(?: · (.+))?$/);
+    const south = part.name.match(/^(敬文园南楼 ([AB])) · /);
+    const crossWing = part.name==='敬文园北楼横翼';
+    if (!numbered && !south && !crossWing) continue;
+    const numbers = numbered ? numbered[1].split('、').map(Number) : crossWing ? [30] : [];
+    const id = 'dorm-' + (south ? 'jingwen-south-'+south[2].toLowerCase() : numbers.join('-'));
+    if (!blocks.has(id)) blocks.set(id,{id,dormNumbers:numbers,parts:[]});
+    const block = blocks.get(id);
+    block.parts.push(part);
+    // The crossbar has a real roof above the courtyard axis. Never label empty air between wings.
+    if (crossWing || part.name.endsWith(' · 连楼') ||
+        (numbers.length===1 && numbers[0]!==30 && !/(?:侧楼| 北楼| 东廊| 转角| 回廊)$/.test(part.name))) {
+      block.roof = part;
+      block.residence = south?.[1] ?? (crossWing ? '敬文园北楼' : numbers.length===1 ? numbered[2] : '');
+    }
+  }
+  return [...blocks.values()].map(({id,dormNumbers,parts,roof,residence}) => {
+    const area = dormNumbers[0]>=15 ? '北区' : '南区';
+    const number = dormNumbers.length ? dormNumbers.join('、')+'栋' : '';
+    const name = !number ? residence : !residence || /^[南北]区.+栋$/.test(residence)
+      ? area+number : number+' · '+residence;
+    const {center:[x,y],floors,depth} = roof;
+    const court = !number || dormNumbers.length>1 || dormNumbers[0]===30;
+    // Give ordinary dorm façades a little more breathing room in the default
+    // walk view. Courtyard groups keep their wider authored approach.
+    const start = [x,y-depth/2-(court ? 25 : 15)];
+    return {
+      id,name,category:'life',icon:'buildings',dormNumbers,
+      match:roof.name,featureNames:[...new Set(parts.map(part=>part.name))],
+      anchor:[x,y,round(floors*3.15+2)],start,walkLook:[x,y,8],
+      aliases:`${area}宿舍 ${area}生活区 学生宿舍楼 学生公寓楼 ${residence?.replaceAll(' ','') ?? ''}`,
+      description:dormNumbers.length>1 ? '南区13、14栋共用一组楼体，地图联合标注，步行从院内开始。'
+        : `${name}位于${area}生活区。步行起点在${court?'院内':'楼前'}，面向楼体。`,
+    };
   });
 }
 
@@ -507,6 +507,7 @@ export function prepareAtlas(scene, report, planSource, digest) {
       anchor.splice(0,3,460.1,250.2,.4);
       base.splice(0,2,443.75,238.35);
     }
+    if (!court && place.name==='南区8栋') base[0]+=10;
     if (matching?.length === 1) {
       const [x,y] = matching[0].center;
       const dx = x - anchor[0], dy = y - anchor[1];
@@ -518,7 +519,7 @@ export function prepareAtlas(scene, report, planSource, digest) {
     }
     if (!insidePolygon(anchor[0],anchor[1],atlas.boundary)) throw new Error(`点位超出校界：${place.name}。`);
     const target = court ? [court.start[0],court.center[1],2.55]
-      : place.walkLook ?? [anchor[0],anchor[1],Math.max(1,anchor[2]*.43)];
+      : place.walkLook ?? [anchor[0] + ((court?.name ?? place.name)==='南区8栋' ? 14 : 0),anchor[1],Math.max(1,anchor[2]*.43)];
     const pose = walkPose(nav,base,target);
     if (!pose) throw new Error(`找不到 ${place.name} 附近视线开阔的步行起点。`);
     return [{ ...place, name:court?.name ?? place.name, anchor, ...pose }];

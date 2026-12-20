@@ -85,7 +85,8 @@ export function bakeLight(points, meshes, buildings=[]) {
       const u=(n/4)%W+.5-x-275,v=Math.floor(n/4/W)+.5-y-280;
       const du=Math.max(0,Math.abs(c*u+s*v)-rx),dv=Math.max(0,Math.abs(c*v-s*u)-ry);
       const w=Math.max(0,1-(du*du+dv*dv)*.095);
-      a[n+3]=Math.min(234,a[n+3]+150*w**4);
+      const contact=150*w**4+32*w**2;
+      a[n+3]=Math.min(238,a[n+3]+contact);
     });
   }
   const map=new DataTexture(a,W,H,RGBAFormat);
@@ -122,12 +123,15 @@ const surfaceColor = `
   vec3 raySite=normalize(pSite-cameraPosition), rSite=reflect(raySite,nSite);
   float pxSite=max(.0001,.6*(length(dxSite)+length(dySite)));
   float cap=smoothstep(.38,.82,nSite.z);
+  float baseDamp=1.-smoothstep(.28,2.25,pSite.z);
   float distSite=length(pSite-cameraPosition);
   float detailSite=1.-smoothstep(35.,144.,distSite);
   float winter=step(2.5,period);
   int kind=int(sitePos.w+.5);
   vec2 sideSite=abs(nSite.x)>.707?pSite.yz:pSite.xz;
   vec2 uvSite=abs(nSite.z)>.61?pSite.xy:sideSite;
+  float facingSite=max(0.,dot(nSite,solarVector));
+  float sheenSite=pow(max(0.,dot(reflect(raySite,nSite),solarVector)),24.);
   if(kind==1 || kind==10 || kind>=32) {
     // Use the actual glass sheet as the lighting unit, including on curved walls.
     bool sheet=kind>=32;
@@ -144,7 +148,8 @@ const surfaceColor = `
     float glow=smoothstep(.47,.68,v)*evening*rim*(.76+.08*cos(sideSite.y*1.803))*blinds*(1.-.43*drape);
     float recess=.85+.15*smoothstep(.08,.32,fract(sideSite.y*.266+.196));
     diffuseColor.rgb*=vec3(.38+.375*v)*blinds*(1.-.8*evening)*recess;
-    baseLight+=reflected*(.108+.046*v+.52*grazing)+solar*spec*.62+.091*drape*(1.-evening);
+    baseLight+=reflected*(.108+.046*v+.57*grazing)+solar*spec*.62+.091*drape*(1.-evening);
+    baseLight+=skyRadiance*(.018+.055*grazing)*(1.-.58*evening);
     baseLight+=mix(vec3(1.,.401,.117),vec3(1.,.82,.56),siteRand(room+4.6))*glow*(kind==10?.57:.97);
   } else if (kind>=2 && kind<=5) {
     float tint=siteNoise(pSite.xy*.087);
@@ -159,7 +164,9 @@ const surfaceColor = `
       diffuseColor.rgb=mix(diffuseColor.rgb*vec3(1.2,1.,.79),maple*(.072+2.98*value),amount);
     } else if(winter>.5) {
       // Use the smooth crown normal in world Z, independent of camera side.
-      float upSite=dot(normalize(vNormal),viewMatrix[2].xyz);
+      // nSite is derived from world-space derivatives, so the snow pattern
+      // stays fixed when the camera rotates around the same tree.
+      float upSite=clamp(nSite.z,0.,1.);
       float snow=smoothstep(.04,.78,upSite+value*.36+siteNoise((pSite.xy+.43*pSite.z)*.45)*.28);
       diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.84,.83,1.14),vec3(.72,.83,.9)*(.55+value),.9*snow);
     }
@@ -167,8 +174,10 @@ const surfaceColor = `
     float tuft=siteNoise((pSite.xy+vec2(-.71,.32)*pSite.z)*1.72);
     float leafDetail=detailSite*(1.-smoothstep(.028,.11,pxSite));
     diffuseColor.rgb*=(.745+.30*tuft)*(1.+leafDetail*.49*(veinSite-.5));
+    diffuseColor.rgb*=.91+.12*smoothstep(.12,.86,nSite.z);
     if(kind==5) diffuseColor.rgb*=vec3(.843,.909,.989);
-    baseLight+=diffuseColor.rgb*(.05+.125*max(0.,dot(raySite,solarVector)))*(1.-evening);
+    baseLight+=diffuseColor.rgb*(.05+.125*max(0.,dot(raySite,solarVector))
+      +.035+.055*smoothstep(.12,.86,nSite.z))*(1.-evening);
   } else if(kind==6) {
     baseLight+=evening*vec3(2.85,1.45,.46);
   } else if(kind==7){
@@ -184,12 +193,15 @@ const surfaceColor = `
       float aggregate=siteNoise(pSite.xy*20.1);
       diffuseColor.rgb*=vec3(.868,.828,.785)*(.934+.118*siteNoise(pSite.xy*.68)
             +.135*(aggregate-.5)*(1.-smoothstep(.018,.092,pxSite)));
+      baseLight+=solar*sheenSite*(.012+.065*drizzle)*(1.-.55*evening);
     }
     if(kind==12) {
       vec2 st=uvSite*vec2(.94,1.72);
       st.x+=.5*mod(floor(st.y),2.);
       diffuseColor.rgb*=.833+.11*siteNoise(pSite.xy*.178)
             +(.127*(siteRand(floor(st))-.5)-.31*siteTile(st,1.43*pxSite))*detailSite;
+      float pavingSeam=siteTile(st*.82,1.16*pxSite);
+      diffuseColor.rgb*=1.-.09*pavingSeam*detailSite;
     }
     if(kind==13) {
       vec2 st=uvSite/vec2(.243,.073);
@@ -200,16 +212,21 @@ const surfaceColor = `
       diffuseColor.rgb*=vec3(.936,1.,1.02)*(.925+.111*siteNoise(uvSite*.325)-grain*.05-.195*lower
           +fade*.172*(siteRand(floor(st))-.5));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.214,.145,.112),siteTile(st,4.44*pxSite)*fade*.53);
+      diffuseColor.rgb*=1.-baseDamp*(.032+.018*siteNoise(uvSite*.11));
+      baseLight+=solar*sheenSite*(.018+.028*drizzle)*(.72+.28*facingSite)*(1.-.62*evening);
     }
     if(kind==14) {
       float vein=siteNoise(uvSite*vec2(2.63,.22));
       float lower=(1.-cap)*(1.-smoothstep(.083,1.25,pSite.z+vein*.42));
       diffuseColor.rgb*=.888+.133*siteNoise(uvSite*.42)+.068*vein-.157*lower
         -.163*siteTile(uvSite*vec2(.866,1.7),pxSite*1.44)*detailSite;
+      diffuseColor.rgb*=1.-baseDamp*(.018+.012*siteNoise(uvSite*.14));
+      baseLight+=solar*sheenSite*(.014+.022*drizzle)*(.68+.32*facingSite)*(1.-.64*evening);
     }
     if(kind==15) {
       diffuseColor.rgb*=.694+.213*siteNoise(uvSite*.614)+.218*siteNoise(uvSite*.104)
         -.155*siteTile(uvSite*.353,.316*pxSite);
+      baseLight+=solar*sheenSite*(.022+.04*drizzle)*(.62+.38*cap)*(1.-.56*evening);
     }
     if (winter>.5 && kind!=11) {
       float white=kind==8?.86:(kind==9?.17:.50);
@@ -223,9 +240,20 @@ const surfaceColor = `
       baseLight+=wet*skyRadiance*.4*pow(max(0.,1.-abs(raySite.z)),2.);
     }
   }
+  // Give the campus mass a small directional response before the standard
+  // material lighting is combined. This keeps broad walls from reading as
+  // uniformly painted planes while leaving trees, glass and night fixtures
+  // on their existing paths.
+  if(kind>=8 && kind<=16) {
+    float relief=siteNoise(uvSite*.061+vec2(3.7,8.1));
+    float edgeLight=smoothstep(.08,.82,abs(nSite.z));
+    float facadeLight=.94+.045*facingSite+.035*edgeLight+.018*(relief-.5);
+    diffuseColor.rgb*=facadeLight;
+    baseLight+=solar*sheenSite*(.006+.014*(1.-edgeLight))*(1.-.58*evening);
+  }
   if(pSite.z<5.8) {
     vec4 pool=texture2D(groundLight,(pSite.xy+vec2(275.,280.))/vec2(1280.,1024.));
-    diffuseColor.rgb*=1.-pool.a*.51*(1.-smoothstep(.2,1.86,pSite.z));
+    diffuseColor.rgb*=1.-pool.a*.55*(1.-smoothstep(.2,1.86,pSite.z));
     baseLight+=evening*pool.rgb*(.125+diffuseColor.rgb*.94)*(1.-smoothstep(1.2,5.8,pSite.z));
   }
 `;

@@ -357,16 +357,26 @@ def _theatre(g, w, d, f):
         a = (i - 1.5) * bay + 0.23
         b = a + bay - 0.46
         if i != 1:
-            _glazing(g, a, b, front + 0.14, sill, head, 6, divisions=(3.14, 4.86), frame=0.086)
+            _glazing(g, a, b, front + 0.14, sill, head, 6, divisions=(3.14, 4.86), frame=0.10)
             continue
         door = min(2.53, bay * 0.28)
-        _glazing(g, a, b, front + 0.14, 3.14, head, 6, divisions=(4.86,), frame=0.086)
+        _glazing(g, a, b, front + 0.14, 3.14, head, 6, divisions=(4.86,), frame=0.10)
         for u, v in ((a, -door), (door, b)):
             _glazing(g, u, v, front + 0.14, sill, 3.14, 2, frame=0.086)
         _glazing(g, -door, door, front + 0.12, sill, 3.14, 4, frame=0.10)
         _box(g, -door, door, front + 0.106, front + 0.219, sill + 0.035, sill + 0.14, DARK)
         for x in (-door / 2 - 0.13, -door / 2 + 0.13, door / 2 - 0.13, door / 2 + 0.13):
             _box(g, x - 0.018, x + 0.018, front + 0.061, front + 0.14, 1.64, 1.99, CEMENT)
+        portal_w = door * 2 + 0.44
+        portal_y0, portal_y1 = front + 0.08, front + 0.25
+        portal_t = 0.16
+        g.group("中央入口浅色门框")
+        _box(g, -portal_w / 2, -portal_w / 2 + portal_t,
+             portal_y0, portal_y1, sill, 3.14, CEMENT)
+        _box(g, portal_w / 2 - portal_t, portal_w / 2,
+             portal_y0, portal_y1, sill, 3.14, CEMENT)
+        _box(g, -portal_w / 2, portal_w / 2,
+             portal_y0, portal_y1, 3.14, 3.32, CEMENT)
     for x in (-bay / 2, bay / 2):
         _box(g, x - 0.23, x + 0.23, front, front + 0.95, sill, head, BRICK_JAMB)
 
@@ -382,8 +392,8 @@ def _theatre(g, w, d, f):
     for i in range(7):
         x = (i / 6 * 2 - 1) * half_awning
         _sloped_cap(g, x - 0.034, x + 0.034, edge, inside, awning_z, awning_z + 0.06, 0.10, DARK)
-    _box(g, -half_awning, half_awning, edge, edge + 0.078,
-         awning_z, awning_z + 0.122, DARK)
+    _box(g, -half_awning, half_awning, edge - 0.02, edge + 0.10,
+         awning_z - 0.03, awning_z + 0.18, DARK)
     for x in (-half_awning * 0.81, half_awning * 0.81):
         g.beam((x, edge + 0.11, awning_z + 0.115), (x, front + 0.20, 4.94), 0.026, DARK, n=6)
     g.group("入口棚顶玻璃")

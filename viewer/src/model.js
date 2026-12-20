@@ -55,13 +55,17 @@ function fromBase64(base64) {
   return bytes;
 }
 
-export async function loadScene(base64) {
+export async function loadGzipJson(base64) {
   if (typeof DecompressionStream !== 'function') {
     throw new Error('当前浏览器无法解压场景，请用新版 Chrome、Safari 或 Firefox 打开。');
   }
   const bytes = fromBase64(base64);
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return validateScene(await new Response(stream).json());
+  return new Response(stream).json();
+}
+
+export async function loadScene(base64) {
+  return validateScene(await loadGzipJson(base64));
 }
 
 function fromFloat32(base64) {

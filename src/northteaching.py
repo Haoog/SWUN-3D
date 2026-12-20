@@ -243,7 +243,10 @@ def _bocai(g, w, d):
         inner = _Facade(g, 0, -side, -outside + 2.28 - side * shift, span)
         inner.panel(center, _STORY + .55, span - .17, 1.02, .009, "#91A7AC")
         inner.box(center, _STORY + 1.08, span - .14, .077, .02, .078, _FRAME)
-        for x in range(-7, 22, 6):
+        # The bridge is read at close range from the north teaching court.
+        # Three-metre mullion spacing gives the glazing a believable rhythm
+        # while keeping the bridge envelope and passage completely unchanged.
+        for x in range(-7, 22, 3):
             face.box(x, _STORY + .53, .052, 1.08, .016, .06, _FRAME)
         for row in range(2, 6):
             z = row * _STORY + 1.82
