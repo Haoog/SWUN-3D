@@ -223,6 +223,17 @@ const surfaceColor = `
       diffuseColor.rgb*=1.-baseDamp*(.018+.012*siteNoise(uvSite*.14));
       baseLight+=solar*sheenSite*(.014+.022*drizzle)*(.68+.32*facingSite)*(1.-.64*evening);
     }
+    if((kind==13 || kind==14) && abs(nSite.z)<.58) {
+      // Break the repeated window-grid read with restrained floor bands and
+      // shallow bay variation. The pattern follows world height, so it stays
+      // stable while the camera moves around the same building.
+      float floorPhase=fract((pSite.z+.18)/3.18);
+      float floorSeam=1.-smoothstep(.018,.075,min(floorPhase,1.-floorPhase));
+      float bayVariation=siteNoise(floor(vec2(sideSite.x*.072,pSite.z/3.18)));
+      float bandShade=floorSeam*(.042+.044*bayVariation)*detailSite;
+      diffuseColor.rgb*=1.-bandShade;
+      baseLight+=solar*(.004+.008*bayVariation)*floorSeam*(1.-.62*evening);
+    }
     if(kind==15) {
       diffuseColor.rgb*=.694+.213*siteNoise(uvSite*.614)+.218*siteNoise(uvSite*.104)
         -.155*siteTile(uvSite*.353,.316*pxSite);

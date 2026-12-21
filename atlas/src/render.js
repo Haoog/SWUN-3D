@@ -407,7 +407,7 @@ export function createRenderer(canvas, data, atlas) {
   const model=meshes=>shadeCampus(createModel({meshes,views:data.views},{classify}).group,atmosphere.uniforms);
   const campusModel=model(campus);
   scene.add(campusModel);
-  const realismDetails=createRealismDetails(scene,atlas);
+  const realismDetails=createRealismDetails(scene,atlas,{compact});
   realismDetails.traverse((object) => {
     if (object.isInstancedMesh) {
       object.computeBoundingSphere();
