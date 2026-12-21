@@ -116,4 +116,13 @@ test('--split-assets 输出轻量 HTML、外置资源和可校验的室内 URL',
   const single = await assembleHtml({output:join(dir, 'single.html'), movies:false});
   assert.ok(split.bytes < single.bytes / 4,
     `拆包未显著减小 HTML：${split.bytes} / ${single.bytes}`);
+
+  const cdnOutput = join(dir, 'cdn.html');
+  const cdnBase = 'https://haoog.github.io/SWUN-3D/site/assets/';
+  await assembleHtml({output:cdnOutput, movies:false, splitAssets:true, assetBase:cdnBase});
+  const cdnHtml = await readFile(cdnOutput, 'utf8');
+  const cdnAtlas = JSON.parse(cdnHtml.match(/id="atlas-data"[^>]*>([^<]+)<\/script>/)[1]);
+  assert.match(cdnHtml, new RegExp(`data-scene-url="${cdnBase}scene\\.gz"`));
+  assert.equal(cdnAtlas.assets.scene.url, `${cdnBase}scene.gz`);
+  assert.ok(cdnAtlas.rooms.every((room) => room.url.startsWith(cdnBase)));
 });

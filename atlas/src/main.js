@@ -816,6 +816,7 @@ function failure(message,showMap) {
 async function decodeSky(jpeg) {
   if(!jpeg) return null;
   const photo=new Image();
+  if(/^https?:/.test(jpeg))photo.crossOrigin='anonymous';
   photo.src=/^(?:\.\.\/|\.\/|\/|https?:)/.test(jpeg) ? jpeg : 'data:image/jpeg;base64,'+jpeg;
   try {
     await photo.decode();
