@@ -515,9 +515,11 @@ export function createRenderer(canvas, data, atlas) {
     world.reflectionKey=[world.light,world.season,visible,mode,motionAllowed].join('/');
     if (hasCityGround && !visible && !surroundings.parent) scene.add(surroundings);
     if (hasCityGround && visible && surroundings.parent) surroundings.removeFromParent();
-    scene.fog.near = distance*.44 + (mode==='walk' ? 38 : 235);
+    const broadOverview = mode==='orbit' && distance>530;
+    scene.fog.near = broadOverview ? distance*.56 + 310 : distance*.44 + (mode==='walk' ? 38 : 235);
     const wet=world.light==='rain' || world.season==='winter';
-    scene.fog.far = distance*.70 + (mode==='walk' ? (wet?590:1420) : (wet?1600:2360));
+    scene.fog.far = broadOverview ? distance*.88 + (wet?2700:2900)
+      : distance*.70 + (mode==='walk' ? (wet?590:1420) : (wet?1600:2360));
     const seconds = motionAllowed ? (time-begin)*.001 : 0;
     skies.material.uniforms.clock.value = seconds;
     let nearestWater=null, closest=Infinity;

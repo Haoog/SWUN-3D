@@ -25,7 +25,7 @@ const blockInput = (el) => el instanceof HTMLElement &&
   Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
 
 const evidenceByPlace = {
-  gate: { label:'资料待补', note:'南门的名称、门楼构成与当前外观未在本次公开文本核查中确认。', tone:'pending',
+  gate: { label:'模型参考', note:'南门的名称、门楼构成与当前外观未在本次公开文本核查中确认。', tone:'approximate',
     description:'南门入口场景。沿校园主轴可前往腾飞广场，门楼细节按模型近似。' },
   plaza: { label:'公开资料校准', note:'腾飞广场名称见校方校园相册，当前雕塑、旗台与铺装按模型近似。', tone:'verified-old',
     description:'腾飞广场位于南门与图书馆南馆之间。名称已由校方公开页面校准，当前景观细节按模型近似。' },

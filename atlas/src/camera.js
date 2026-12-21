@@ -70,7 +70,7 @@ export function overviewPose(aspect, top=false) {
   if (!portrait && !top && aspect>1.48) target.set(401,125,9);
   const distance = top ? Math.max(1150,1160/Math.max(0.44,aspect))
     : (portrait ? 1050 : Math.max(aspect>1.48 ? 1052:1120,1370/aspect));
-  return {target, yaw:top ? Math.PI : (aspect>1.48?2.66:2.57), pitch:top ? 1.552 : (portrait ? .405 : .398),
+  return {target, yaw:top ? Math.PI : (aspect>1.48?2.66:2.57), pitch:top ? 1.552 : (portrait ? .43 : .44),
     distance, fov:portrait ? 60 : (aspect < 1.22 ? 55 : 52)};
 }
 

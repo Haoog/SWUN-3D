@@ -1,5 +1,6 @@
 import {
   BoxGeometry, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
+  SphereGeometry,
   Quaternion, Vector3,
 } from 'three';
 
@@ -12,9 +13,16 @@ const materials = {
   curb: new MeshStandardMaterial({color:'#9c9b92', roughness:.92, metalness:0}),
   roof: new MeshStandardMaterial({color:'#6f7674', roughness:.84, metalness:.05}),
   vent: new MeshStandardMaterial({color:'#394345', roughness:.78, metalness:.12}),
+  facade: new MeshStandardMaterial({color:'#8e9896', roughness:.76, metalness:.08}),
   canopy: new MeshStandardMaterial({color:'#c9c7bb', roughness:.88, metalness:.02}),
   support: new MeshStandardMaterial({color:'#565e5d', roughness:.72, metalness:.12}),
 };
+
+const understoryMaterials = [
+  new MeshStandardMaterial({color:'#466e42', roughness:.96}),
+  new MeshStandardMaterial({color:'#5a7d48', roughness:.96}),
+  new MeshStandardMaterial({color:'#6b864d', roughness:.96}),
+];
 
 const hash = (text) => {
   let value = 2166136261;
@@ -92,6 +100,8 @@ export function createRealismDetails(scene, atlas) {
 
   const equipment = [];
   const vents = [];
+  const facadeUnits = [];
+  const understory = [[], [], []];
   const entryCanopies = new Set(['南大门', '智远楼', '图书馆北馆', '图书馆南馆与钟塔', '新星剧场',
     '南区行政楼', '北区行政楼', '明德楼 · 西翼', '慧智楼 · 西翼']);
   for (const row of atlas.occluders ?? []) {
@@ -106,12 +116,40 @@ export function createRealismDetails(scene, atlas) {
     equipment.push({position:point, angle, size:[roofSize, roofSize * .58, .55]});
     const ventPoint = localPoint(x, y, angle, u + roofSize * .6, v, top + .72);
     vents.push({position:ventPoint, angle, size:[.18, roofSize * .36, .55]});
+    if (width>38 && depth>16 && top>14) {
+      const frontZ = Math.min(top*.34, 8.1);
+      const frontU = (hash(`${name}-ac`)-.5)*width*.58;
+      const frontPoint = localPoint(x, y, angle, frontU, -depth/2-.16, frontZ);
+      facadeUnits.push({position:frontPoint, angle, size:[.72,.18,.42]});
+      if (top>22) {
+        const upperPoint = localPoint(x, y, angle, -frontU*.55, -depth/2-.16, Math.min(top*.61, 14.2));
+        facadeUnits.push({position:upperPoint, angle, size:[.62,.16,.36]});
+      }
+    }
     if (entryCanopies.has(name)) addEntryCanopy(group, x, y, width, depth, angle, Math.min(4.6, top * .18 + 1.1));
   }
   const equipmentMesh = instances(new BoxGeometry(1, 1, 1), materials.roof, equipment);
   const ventMesh = instances(new BoxGeometry(1, 1, 1), materials.vent, vents);
+  const facadeMesh = instances(new BoxGeometry(1, 1, 1), materials.facade, facadeUnits);
   if (equipmentMesh) group.add(equipmentMesh);
   if (ventMesh) group.add(ventMesh);
+  if (facadeMesh) group.add(facadeMesh);
+
+  for (const [index, [x, y, scale]] of (atlas.trees ?? []).entries()) {
+    if (index % 9 !== 0 || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+    if (x<250 || x>420 || y<-120 || y>80) continue;
+    const radius = .36 + Math.min(.34, Math.max(0, scale||0)*.22);
+    const materialIndex = Math.floor(hash(`${x}-${y}`)*understoryMaterials.length);
+    understory[materialIndex].push({
+      position:[x + (hash(`${x}-u`)-.5)*1.6,y + (hash(`${y}-v`)-.5)*1.6,.26],
+      size:[radius*1.25,radius,.58 + radius*.5],
+    });
+  }
+  const shrubGeometry = new SphereGeometry(1, 7, 4);
+  for (const [index, rows] of understory.entries()) {
+    const shrubs = instances(shrubGeometry, understoryMaterials[index], rows);
+    if (shrubs) group.add(shrubs);
+  }
 
   scene.add(group);
   return group;
