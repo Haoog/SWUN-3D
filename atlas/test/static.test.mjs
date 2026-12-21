@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -78,4 +79,41 @@ test('默认构建保留电影按钮、帮助、播放器和降级入口', async
   assert.ok(!html.includes('id="atlas-details"'));
   const data = JSON.parse(html.match(/id="atlas-data"[^>]*>([^<]+)/)[1]);
   assert.ok(data.walkSurfaces.length && data.life.version === 1);
+});
+
+test('--split-assets 输出轻量 HTML、外置资源和可校验的室内 URL', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'atlas-split-'));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const output = join(dir, 'index.html');
+  const split = await assembleHtml({output, movies:false, splitAssets:true});
+  const html = await readFile(output, 'utf8');
+  const atlas = JSON.parse(html.match(/id="atlas-data"[^>]*>([^<]+)<\/script>/)[1]);
+  const assetDir = join(dir, 'assets');
+
+  assert.ok(split.bytes < 2_000_000, `拆包 HTML 仍然过大：${split.bytes}`);
+  assert.match(html, /data-scene-url="\.\/assets\/scene\.gz"/);
+  assert.match(html, /data-details-url="\.\/assets\/atlas-details\.gz"/);
+  assert.equal(html.match(/id="scene-data"[^>]*>([^<]*)<\/script>/)[1], '');
+  assert.doesNotMatch(html, /id="atlas-details"/);
+  assert.doesNotMatch(html, /id="room-(?:reading|lecture)-data"/);
+  assert.ok(atlas.assets?.scene?.sha256 && atlas.assets?.details?.sha256);
+  assert.equal(atlas.rooms.length, 2);
+  for (const room of atlas.rooms) {
+    assert.match(room.url, new RegExp(`^\\.\\/assets\\/${room.id}\\.gz$`));
+    const packed = await readFile(join(dir, room.url.slice('./'.length)));
+    assert.equal(createHash('sha256').update(packed).digest('hex'), room.sha256);
+  }
+
+  for (const file of ['scene.gz','atlas-details.gz','reading.gz','lecture.gz']) {
+    const packed = await readFile(join(assetDir, file));
+    assert.ok(packed.length > 0, file);
+  }
+  const scene = await readFile(join(assetDir, 'scene.gz'));
+  assert.equal(createHash('sha256').update(scene).digest('hex'), atlas.assets.scene.sha256);
+  const layers = JSON.parse(gunzipSync(await readFile(join(assetDir, 'atlas-details.gz'))));
+  assert.ok(layers.walkSurfaces.length && layers.life.version === 1);
+
+  const single = await assembleHtml({output:join(dir, 'single.html'), movies:false});
+  assert.ok(split.bytes < single.bytes / 4,
+    `拆包未显著减小 HTML：${split.bytes} / ${single.bytes}`);
 });

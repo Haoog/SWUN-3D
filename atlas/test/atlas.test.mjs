@@ -657,7 +657,7 @@ test('可配路径产出可离线载入的单文件，坏输入保留已有文�
   const result = await assembleHtml({output:temp});
   const html = await readFile(result.output,'utf8');
   assert.equal(Buffer.byteLength(html),result.bytes);
-  assert.match(html,/connect-src 'none'/);
+  assert.match(html,/connect-src 'self'/);
   assert.match(html,/\.\/campus\.mp4/);
   assert.doesNotMatch(html,/<(?:script|link|img|video)\b[^>]*(?:src|href)\s*=\s*["']/i);
   assert.doesNotMatch(html,/<!-- (?:INLINE_[A-Z]+|SCENE_DATA|ATLAS_DATA) -->/);

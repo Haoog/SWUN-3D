@@ -1,4 +1,4 @@
-import { loadGzipJson, loadScene } from '../../viewer/src/model.js';
+import { loadGzipJson, loadScene, validateScene } from '../../viewer/src/model.js';
 import { AtlasCamera } from './camera.js';
 import { bindBuildingPicking } from './picking.js';
 import { mountIcons, icon } from './icons.js';
@@ -55,7 +55,13 @@ function createApp(atlas) {
   const roomByPlace = new Map(Object.entries(roomEntries).map(([id,room]) => [room.placeId,{id,...room}]));
   const roomMap = createRoomMap($('#room-map'));
   const roomCache = createRoomCache(
-    ({id}) => loadScene(document.getElementById(`room-${id}-data`).textContent.trim()),
+    ({id}) => {
+      const inline = document.getElementById(`room-${id}-data`);
+      if (inline) return loadScene(inline.textContent.trim());
+      const record = indoor.get(id);
+      if (!record?.url) throw new Error(`${record?.name ?? id}的室内资源地址缺失。`);
+      return loadSceneUrl(record.url, record.sha256, `${record.name}室内场景`);
+    },
     createRoomScene,
   );
   const film = __ATLAS_MOVIES__ && $('#film');
@@ -810,12 +816,42 @@ function failure(message,showMap) {
 async function decodeSky(jpeg) {
   if(!jpeg) return null;
   const photo=new Image();
-  photo.src='data:image/jpeg;base64,'+jpeg;
+  photo.src=/^(?:\.\.\/|\.\/|\/|https?:)/.test(jpeg) ? jpeg : 'data:image/jpeg;base64,'+jpeg;
   try {
     await photo.decode();
     if(photo.naturalWidth===2048 && photo.naturalHeight===2048)return photo;
   } catch { /* The procedural sky works when image decoding is unavailable. */ }
   return null;
+}
+
+async function sha256(bytes) {
+  if (!globalThis.crypto?.subtle) return null;
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2,'0')).join('');
+}
+
+async function fetchAsset(url, expected, label) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${label}读取失败（${response.status}）。`);
+  const bytes = await response.arrayBuffer();
+  if (expected) {
+    const actual = await sha256(bytes);
+    if (actual && actual !== expected) throw new Error(`${label}完整性校验失败。`);
+  }
+  return bytes;
+}
+
+async function loadGzipJsonUrl(url, expected, label) {
+  if (typeof DecompressionStream !== 'function') {
+    throw new Error('当前浏览器无法解压场景，请用新版 Chrome、Safari 或 Firefox 打开。');
+  }
+  const bytes = await fetchAsset(url, expected, label);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).json();
+}
+
+async function loadSceneUrl(url, expected, label='场景') {
+  return validateScene(await loadGzipJsonUrl(url, expected, label));
 }
 
 async function boot() {
@@ -827,15 +863,23 @@ async function boot() {
     element.remove();
     const source = $('#scene-data');
     const details = $('#atlas-details');
+    const inlineScene = source?.textContent.trim();
+    const inlineDetails = details?.textContent.trim();
+    const assets = atlas.assets ?? {};
+    const sceneUrl = root.dataset.sceneUrl || assets.scene?.url;
+    const detailsUrl = root.dataset.detailsUrl || assets.details?.url;
+    const sceneTask = inlineScene ? loadScene(inlineScene)
+      : sceneUrl ? loadSceneUrl(sceneUrl, assets.scene?.sha256) : Promise.reject(new Error('场景资源地址缺失。'));
+    const detailsTask = inlineDetails ? loadGzipJson(inlineDetails)
+      : detailsUrl ? loadGzipJsonUrl(detailsUrl, assets.details?.sha256, '场景附加数据') : null;
     const pending = Promise.allSettled([
-      loadScene(source.textContent.trim()), decodeSky(atlas.dome),
-      details ? loadGzipJson(details.textContent.trim()) : null,
+      sceneTask, decodeSky(root.dataset.skyUrl || atlas.dome), detailsTask,
     ]);
-    source.remove();
+    source?.remove();
     details?.remove();
     const [scene,sky,layers] = await pending;
     if (layers.status === 'rejected') throw layers.reason;
-    Object.assign(atlas, layers.value);
+    if (layers.value) Object.assign(atlas, layers.value);
     atlas.dome = sky.value ?? null;
     // Keep the map usable even when the scene itself failed to load.
     app = createApp(atlas);

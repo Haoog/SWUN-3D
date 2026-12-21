@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' file:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>漫游民大 · 西南民族大学航空港校区</title>
   <style><!-- INLINE_STYLE --></style>
 </head>
 <body>
-  <main id="atlas" data-mode="orbit" data-light="day" data-context="outdoor">
+  <main id="atlas" data-mode="orbit" data-light="day" data-context="outdoor"
+    data-scene-url="<!-- SCENE_URL -->" data-details-url="<!-- DETAILS_URL -->" data-sky-url="<!-- SKY_URL -->">
     <canvas id="scene" tabindex="0" aria-label="航空港校区三维场景" aria-describedby="controls-hint"></canvas>
     <div class="vignette" aria-hidden="true"></div>
     <div id="world-labels" class="world-labels" aria-label="场景地标"></div>

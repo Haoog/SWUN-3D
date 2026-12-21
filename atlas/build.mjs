@@ -19,9 +19,10 @@ export const defaults = {
 const escapeScript = (value) => value.replace(/<\/script/gi, '<\\/script');
 
 export async function assembleHtml(options = {}) {
-  const { scene, report, output, rooms, movies = true } = { ...defaults, ...options };
+  const { scene, report, output, rooms, movies = true, splitAssets = false } = { ...defaults, ...options };
   const [sceneBytes, reportBytes, plan, indoor] = await Promise.all([
-    readFile(scene), readFile(report), readFile(resolve(root, '../src/plan.py'), 'utf8'), prepareRooms(rooms),
+    readFile(scene), readFile(report), readFile(resolve(root, '../src/plan.py'), 'utf8'),
+    prepareRooms(rooms, {splitAssets, assetBase:'./assets/'}),
   ]);
   const sceneData = validateExport(JSON.parse(gunzipSync(sceneBytes).toString('utf8')));
   const atlasData = prepareAtlas(sceneData, JSON.parse(reportBytes.toString('utf8')), plan, {
@@ -40,8 +41,9 @@ export async function assembleHtml(options = {}) {
     .then(JSON.parse).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
   const traffic=await readFile(resolve(dirname(scene),'traffic-web/traffic.json'),'utf8')
     .then(JSON.parse).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
-  const dome=await readFile(resolve(dirname(scene),'atlas/sky.jpg'))
-    .then(b=>b.toString('base64')).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
+  const domeBytes=await readFile(resolve(dirname(scene),'atlas/sky.jpg'))
+    .catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
+  const dome=domeBytes?.toString('base64') ?? null;
   const [template, style, threeLicense, esbuildLicense, bundle] = await Promise.all([
     readFile(resolve(root, 'index.html'), 'utf8'),
     readFile(resolve(root, 'style.css'), 'utf8').then((data) => transform(data, { loader:'css', minify:true })),
@@ -73,7 +75,8 @@ export async function assembleHtml(options = {}) {
   ]);
   const metadata = { ...atlasData, lamps, flight, life, traffic, dome, rooms: indoor.records };
   let details = '';
-  if (!movies) {
+  let detailsBytes = null;
+  if (!movies || splitAssets) {
     // Keep the public index readable without inflating geometry or simulation data.
     const layers = {};
     for (const key of ['walkSurfaces','riverCrossings','gardenCrossings','gardenPaths','banks',
@@ -81,22 +84,48 @@ export async function assembleHtml(options = {}) {
       layers[key] = metadata[key];
       delete metadata[key];
     }
-    const packed = gzipSync(JSON.stringify(layers), { level: 9 }).toString('base64');
-    details = `<script id="atlas-details" type="application/octet-stream">${packed}</script>`;
+    detailsBytes = gzipSync(JSON.stringify(layers), { level: 9 });
+    if (!splitAssets) {
+      details = `<script id="atlas-details" type="application/octet-stream">${detailsBytes.toString('base64')}</script>`;
+    }
+  }
+
+  const destination = resolve(output);
+  const assets = {};
+  if (splitAssets) {
+    const assetDirectory = resolve(dirname(destination), 'assets');
+    await mkdir(assetDirectory, { recursive:true });
+    const writeAsset = async (name, bytes) => {
+      if (!bytes) return null;
+      const digest = createHash('sha256').update(bytes).digest('hex');
+      await writeFile(resolve(assetDirectory, name), bytes);
+      return {url:`./assets/${name}`, sha256:digest, bytes:bytes.length};
+    };
+    assets.scene = await writeAsset('scene.gz', sceneBytes);
+    assets.details = await writeAsset('atlas-details.gz', detailsBytes);
+    assets.sky = await writeAsset('sky.jpg', domeBytes);
+    assets.rooms = {};
+    for (const asset of indoor.assets ?? []) {
+      assets.rooms[asset.id] = await writeAsset(asset.name, asset.packed);
+    }
+    metadata.assets = assets;
+    metadata.dome = assets.sky?.url ?? null;
   }
   const slots = {
     INLINE_STYLE: style.code,
-    SCENE_DATA: sceneBytes.toString('base64'),
+    SCENE_DATA: splitAssets ? '' : sceneBytes.toString('base64'),
     ATLAS_DATA: escapeScript(JSON.stringify(metadata)),
     ATLAS_DETAILS: details,
-    ROOM_DATA: indoor.slots,
+    ROOM_DATA: splitAssets ? '' : indoor.slots,
+    SCENE_URL: assets.scene?.url ?? '',
+    DETAILS_URL: assets.details?.url ?? '',
+    SKY_URL: assets.sky?.url ?? '',
     LICENSE_NOTICES: escapeScript(`Three.js\n\n${threeLicense.trim()}\n\nBuild tool: esbuild\n\n${esbuildLicense.trim()}`),
     INLINE_SCRIPT: escapeScript(bundle.outputFiles[0].text),
   };
   const html = template
     .replace(/<!-- MOVIES -->([\s\S]*?)<!-- END_MOVIES -->/g, movies ? '$1' : '')
     .replace(/<!-- ([A-Z_]+) -->/g, (slot, key) => slots[key] ?? slot);
-  const destination = resolve(output);
   await mkdir(dirname(destination), { recursive:true });
   const temporary = resolve(dirname(destination), `.atlas-${randomUUID()}.tmp`);
   try {
@@ -106,19 +135,20 @@ export async function assembleHtml(options = {}) {
     await rm(temporary, {force:true});
   }
   return { output: destination, bytes: Buffer.byteLength(html), places: atlasData.places.length,
-    rooms: indoor.records.length, notices: indoor.notices, digest: atlasData.digest };
+    rooms: indoor.records.length, notices: indoor.notices, digest: atlasData.digest, assets };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const { values } = parseArgs({ options: {
       'no-movies':{type:'boolean'},
+      'split-assets':{type:'boolean'},
       output:{type:'string',short:'o'}, scene:{type:'string'}, report:{type:'string'}, rooms:{type:'string'}, help:{type:'boolean',short:'h'},
     } });
     if (values.help) {
-      console.log('node atlas/build.mjs [--no-movies] [--output 路径] [--scene work/scene.gz] [--report work/report.json] [--rooms work/rooms]');
+      console.log('node atlas/build.mjs [--no-movies] [--split-assets] [--output 路径] [--scene work/scene.gz] [--report work/report.json] [--rooms work/rooms]');
     } else {
-      const result = await assembleHtml({ ...values, movies: !values['no-movies'] });
+      const result = await assembleHtml({ ...values, movies: !values['no-movies'], splitAssets: Boolean(values['split-assets']) });
       console.log(`已生成 ${result.output}（${(result.bytes/1048576).toFixed(2)} MiB，${result.places} 处地点，${result.rooms} 处室内）`);
       console.log(`场景 ${result.digest.scene.slice(0,12)}  平面数据 ${result.digest.report.slice(0,12)}`);
       if (result.digest.rooms) console.log(`室内元数据 ${result.digest.rooms.slice(0,12)}`);
