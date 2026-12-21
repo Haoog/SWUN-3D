@@ -28,7 +28,7 @@ test('movies:false 移除电影入口、提示和播放器，保留地图降级�
   const result = await assembleHtml({output, movies:false});
   const html = await readFile(output, 'utf8');
   assert.ok(!/\.mp4|<video\b|data-action="film"|id="film-dialog"|电影|影片|片中|循光归来|沿路看民大/i.test(html));
-  assert.ok(!/<(?:script|link|img)\b[^>]*(?:src|href)\s*=/i.test(html));
+  assert.ok(!/<(?:script|link|img)\b[^>]*(?:src|href)\s*=\s*["'](?!data:)/i.test(html));
   const js = script(html);
   assert.ok(!/观看校园电影|#film(?:-dialog|-guide)?["']|__ATLAS_MOVIES__/.test(js));
   assert.ok(js.includes('查看校园地图'));

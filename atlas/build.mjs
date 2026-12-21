@@ -76,6 +76,7 @@ export async function assembleHtml(options = {}) {
       write: false,
     }),
   ]);
+  const emblem = await readFile(resolve(root, 'assets/swun-emblem.png'));
   const metadata = { ...atlasData, lamps, flight, life, traffic, dome, rooms: indoor.records };
   let details = '';
   let detailsBytes = null;
@@ -123,6 +124,7 @@ export async function assembleHtml(options = {}) {
     SCENE_URL: assets.scene?.url ?? '',
     DETAILS_URL: assets.details?.url ?? '',
     SKY_URL: assets.sky?.url ?? '',
+    SWUN_EMBLEM: `data:image/png;base64,${emblem.toString('base64')}`,
     LICENSE_NOTICES: escapeScript(`Three.js\n\n${threeLicense.trim()}\n\nBuild tool: esbuild\n\n${esbuildLicense.trim()}`),
     INLINE_SCRIPT: escapeScript(bundle.outputFiles[0].text),
   };

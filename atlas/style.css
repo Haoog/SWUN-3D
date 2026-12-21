@@ -64,9 +64,10 @@ p, h1, h2 { margin: 0 }
 .identity { display: flex; gap: 13px; align-items: center; text-shadow: 0 2px 14px #091c17d0 }
 .identity-mark {
   width: 45px; height: 45px; display: grid; place-items: center;
-  border: 1px solid #dcebc376; border-radius: 50%; color: #e4e8c5; flex: none;
+  border: 1px solid #ffffffa8; border-radius: 50%; background: #fff; overflow: hidden; flex: none;
+  box-shadow: 0 2px 12px #091c1766;
 }
-.identity-mark svg { width: 29px; height: 29px; stroke-width: 1.1 }
+.identity-mark img { display: block; width: 100%; height: 100%; object-fit: cover }
 .identity h1 { font: 700 clamp(29px,3.2vw,46px)/1.05 var(--display); letter-spacing: .1em }
 .identity p { font-size: 12px; letter-spacing: .095em; margin-top: 8px; color: #e7eee1 }
 .primary { display: flex; gap: 9px; pointer-events: auto; align-items: start }
@@ -309,7 +310,6 @@ dialog::backdrop { background: #091b16aa; -webkit-backdrop-filter: blur(8px); ba
   }
   .identity p { font-size: 10px; letter-spacing: .03em }
   .identity-mark { width: 36px; height: 36px }
-  .identity-mark svg { width: 24px; height: 24px }
   .identity { gap: 8px }
   .toolstrip .icon { width: 35px }
   .primary { gap: 6px }

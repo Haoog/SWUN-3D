@@ -659,7 +659,7 @@ test('可配路径产出可离线载入的单文件，坏输入保留已有文�
   assert.equal(Buffer.byteLength(html),result.bytes);
   assert.match(html,/connect-src 'self'/);
   assert.match(html,/\.\/campus\.mp4/);
-  assert.doesNotMatch(html,/<(?:script|link|img|video)\b[^>]*(?:src|href)\s*=\s*["']/i);
+  assert.doesNotMatch(html,/<(?:script|link|img|video)\b[^>]*(?:src|href)\s*=\s*["'](?!data:)/i);
   assert.doesNotMatch(html,/<!-- (?:INLINE_[A-Z]+|SCENE_DATA|ATLAS_DATA) -->/);
   const embedded = html.match(/id="scene-data"[^>]*>([^<]+)<\/script>/)[1];
   const fingerprint = createHash('sha256').update(Buffer.from(embedded,'base64')).digest('hex');
