@@ -60,8 +60,8 @@ const entries = [
   ['hospital','校医院','life',[356,-150,12],[356,-130],'位于梦云湖南侧生活服务带，邻近三食堂。漫游点设在楼外。','校医院','医院 医务室'],
   ['logistics','后勤管理处','life',[390,-159,8],[409,-159],'从校医院向东，沿南北方向排列的窄长楼体就是后勤管理处。','后勤管理处','后勤处 后勤楼'],
   ['canteen-4','四食堂','life',[832,55,9],[828,34],'位于南区东侧，西边相邻新星剧场，南边是艺术教学组团。','四食堂','第四食堂 4食堂'],
-  ['canteen-5','五食堂','life',[377,358,11],[393,310],'临路的一侧有一条能走进柱廊的灰石步带，转过墙角可见窄横窗和屋顶开口。五食堂周边道路与相邻建筑仍按公开资料近似表达。','五食堂','第五食堂 5食堂'],
-  ['canteen-6','六食堂','life',[306,392,11],[287,340],'六食堂靠近北区田径场。沿斜向步道可看到学生生活广场的蓝色玻璃幕墙和红砖两翼。','六食堂','第六食堂 6食堂 学生生活广场'],
+  ['canteen-5','五食堂','life',[377,358,11],[393,310],'五食堂临连续车行道，入口前有灰石步带和柱廊。周边红砖建筑、树阵与道路关系按公开全景近似表达。','五食堂','第五食堂 5食堂'],
+  ['canteen-6','六食堂','life',[306,392,11],[287,340],'六食堂正面是学生生活广场的蓝色玻璃幕墙和红砖两翼，门前接有车行道、横道和侧向步行空间。','六食堂','第六食堂 6食堂 学生生活广场'],
 ];
 
 const walkingTargets = {
@@ -96,8 +96,8 @@ export const legacyDormIds = {
   'dorm-22-25':'dorm-22', 'dorm-26-29':'dorm-26',
 };
 
-export const featured = ['gate','plaza','ginkgo','south-lib','north-lib','lake','monument','zhiyuan','shiliuzi','minda','pond','theatre','south-track','north-track'];
-export const route = ['gate','plaza','south-lib','lake','island','zhiyuan','shiliuzi','pond','chunhui','north-track','south-track','theatre'];
+export const featured = ['gate','plaza','ginkgo','south-lib','north-lib','lake','monument','zhiyuan','shiliuzi','minda','pond','theatre','south-track','north-track','covered'];
+export const route = ['gate','plaza','south-lib','lake','island','zhiyuan','shiliuzi','pond','chunhui','north-track','covered','south-track','theatre'];
 
 const buildingNumber = /(?:第\s*)?(\d+(?:\s*[、,\-至]\s*\d+)*)\s*(?:栋|幢|号\s*(?:学生\s*)?(?:公寓楼?|宿舍楼?|楼)?|(?:学生)?(?:公寓楼?|宿舍楼?))/g;
 const normalize = value => value.normalize('NFKC').toLowerCase().replace(/[–—~]/g,'-');

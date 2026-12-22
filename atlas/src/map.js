@@ -18,11 +18,22 @@ function building({width,depth,ellipse}) {
   return `<rect x="${-width/2}" y="${-depth/2}" width="${width}" height="${depth}" rx="1.3"/>`;
 }
 
-function drawFeature(feature) {
+export function drawFeature(feature) {
   const {name,kind,center:[x,y],angle} = feature;
   const transform = `translate(${x} ${-y}) rotate(${num(-(angle ?? 0)*180/Math.PI)})`;
   let contents;
-  if (name.includes('田径场')) {
+  if (name === '风雨球场') {
+    const cells = [-21.45,-7.15,7.15,21.45].map((u) =>
+      `<rect class="windcourt-cell" x="${u-6.9}" y="-14.23" width="13.8" height="28.46" rx=".35"/>`).join('');
+    contents = `<g class="windcourt-map" data-court-count="4">
+      <rect x="-30.05" y="-21.5" width="60.10" height="43" rx="1.2" fill="#a65f52" opacity=".76" stroke="#547b83"/>
+      <g fill="#545c97" stroke="#e6eadc" stroke-width=".45">${cells}</g>
+      <path d="M-28.35 0H28.35 M-21.45-14.23V14.23 M-7.15-14.23V14.23 M7.15-14.23V14.23 M21.45-14.23V14.23"
+        fill="none" stroke="#e6eadc" stroke-width=".42"/>
+      <path d="M-28.2-19.25H-2.35 M2.35-19.25H28.2 M-28.2 19.25H-2.35 M2.35 19.25H28.2 M-28.2-19.25V19.25 M28.2-19.25V19.25"
+        fill="none" stroke="#38584f" stroke-width=".65" stroke-dasharray="1.4 1.1"/>
+    </g>`;
+  } else if (name.includes('田径场')) {
     contents = `<rect x="-91" y="-49" width="182" height="98" rx="48" fill="#bb7c69" stroke="#f8e4cd" stroke-width="2"/>
       <rect x="-82" y="-39" width="164" height="78" rx="39" fill="#8bb176" stroke="#d8b79d" stroke-width="1.8"/>
       <rect x="-54" y="-33" width="108" height="66" fill="#91b67a" stroke="#e5eed6" stroke-width="1.1"/>

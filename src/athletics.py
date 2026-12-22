@@ -397,7 +397,13 @@ def _landings(c):
                   abs(a[0] - b[0]) + width + 0.5, abs(a[1] - b[1]) + width + 0.5)
     _joined_strip(g, (54.7, 323.125), (54.7, 338.3), (51.5, 340.81), 2.12)
     c.reserve(53.25, 332.1, 6.4, 21.5)
-    _joined_strip(g, (65.0, 410.0), windcourt_xy(0, -30.0), ENTRY_TOE, 2.90)
+    windcourt_mid = windcourt_xy(0, -30.0)
+    _joined_strip(g, (65.0, 410.0), windcourt_mid, ENTRY_TOE, 2.90)
+    # Keep both bends in the authored path graph. The visible strip existed
+    # before the report recorded it, which made the map and walking audit stop
+    # at the tennis courts.
+    c.paths.extend(((65.0, 410.0), windcourt_mid, 2.10),
+                   (windcourt_mid, ENTRY_TOE, 2.10))
     _strip(g, (44.0, 408.0), (65.0, 410.0), 3.20, PAVING, z=0.041)
     c.reserve(59.5, 424.4, 15.8, 32.0)
 

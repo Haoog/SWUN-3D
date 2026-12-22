@@ -178,6 +178,7 @@ def patch_windcourt(scene: dict) -> None:
 
     meshes[:] = [entry for entry in meshes if not entry["name"].startswith("风雨球场 · 拦球围栏与开敞入口")
                  and not entry["name"].startswith("校园 · 五六食堂连接车行道")
+                 and not entry["name"].startswith("校园 · 六食堂门前车行道")
                  and not entry["name"].startswith("校园 · 网球场至风雨球场步行连接")]
     fence_triangles = []
     for y in (-19.25, 19.25):
@@ -192,6 +193,9 @@ def patch_windcourt(scene: dict) -> None:
                      ((345, 353), (324, 350), 5.2, .05),
                      ((324, 350), (289.4, 352.5), 5.2, .05)]
     meshes.append(unit_box_mesh("校园 · 五六食堂连接车行道", colour("#4F5550"), road_segments))
+    meshes.append(unit_box_mesh(
+        "校园 · 六食堂门前车行道", colour("#4F5550"),
+        [((289.4, 352.5), (295.0, 371.37), 6.8, .05)]))
     walkway_segments = [((44, 408), (65, 410), 3.2, .035)]
     meshes.append(unit_box_mesh("校园 · 网球场至风雨球场步行连接", colour("#A6A99C"), walkway_segments))
 
@@ -202,6 +206,9 @@ def patch_report(report: dict) -> None:
         [[345, 353], [324, 350], 8.2],
         [[324, 350], [289.4, 352.5], 8.2],
         [[44.0, 408.0], [65.0, 410.0], 3.2],
+        [[65.0, 410.0], [54.2909308, 433.7558705], 2.1],
+        [[54.2909308, 433.7558705], [57.3976744, 438.5943288], 2.1],
+        [[289.4, 352.5], [295.0, 371.37], 9.2],
     ]
     existing = {json.dumps(path, separators=(",", ":")) for path in report["paths"]}
     for path in additions:
@@ -211,7 +218,8 @@ def patch_report(report: dict) -> None:
 
 def check(scene: dict, report: dict) -> None:
     names = {entry["name"] for entry in scene["meshes"]}
-    required = {"风雨球场 · 拦球围栏与开敞入口", "校园 · 五六食堂连接车行道", "校园 · 网球场至风雨球场步行连接"}
+    required = {"风雨球场 · 拦球围栏与开敞入口", "校园 · 五六食堂连接车行道",
+                "校园 · 六食堂门前车行道", "校园 · 网球场至风雨球场步行连接"}
     missing = required - names
     if missing:
         raise SystemExit(f"缺少场景校正网格：{', '.join(sorted(missing))}")
@@ -221,6 +229,9 @@ def check(scene: dict, report: dict) -> None:
     if not any({tuple(path[0]), tuple(path[1])} == {(289.4, 352.5), (324, 350)}
                for path in report["paths"]):
         raise SystemExit("报告缺少六食堂连接道路")
+    if not any({tuple(path[0]), tuple(path[1])} == {(289.4, 352.5), (295.0, 371.37)}
+               for path in report["paths"]):
+        raise SystemExit("报告缺少六食堂门前车行道")
 
 
 def main() -> None:

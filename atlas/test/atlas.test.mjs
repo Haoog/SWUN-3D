@@ -16,7 +16,7 @@ import { createNavigation, createSightlines, forwardClearance, insidePolygon, WA
 import { featured, legacyDormIds, route, searchPlaces } from '../src/places.js';
 import { splitExport } from '../src/model-groups.js';
 import { makeRayProbe } from './rays.mjs';
-import { getMapBounds, layoutMapPins, nearestMapPin } from '../src/map.js';
+import { drawFeature, getMapBounds, layoutMapPins, nearestMapPin } from '../src/map.js';
 
 const read = (path) => readFile(new URL(path,import.meta.url),'utf8');
 const [packed, report, plan] = await Promise.all([
@@ -360,6 +360,14 @@ test('风雨球场保留四片场地、外围围栏和网球场连接道路',()=
       || (Math.hypot(b[0]-289.4,b[1]-352.5)<.01 && Math.hypot(a[0]-324,a[1]-350)<.01))));
   assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-44,a[1]-408)<.01
     && Math.hypot(b[0]-65,b[1]-410)<.01));
+  assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-65,a[1]-410)<.01
+    && Math.hypot(b[0]-54.2909308,b[1]-433.7558705)<.01));
+  assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-289.4,a[1]-352.5)<.01
+    && Math.hypot(b[0]-295,b[1]-371.37)<.01));
+  const windcourtFeature=atlas.features.find(({name})=>name==='风雨球场');
+  const windcourtMap=drawFeature(windcourtFeature);
+  assert.match(windcourtMap,/data-court-count="4"/);
+  assert.equal((windcourtMap.match(/class="windcourt-cell"/g)??[]).length,4);
 });
 
 test('校外估景保留渲染分组，排除校内地图和碰撞；兼容无远景的数据', () => {

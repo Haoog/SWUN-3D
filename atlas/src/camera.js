@@ -23,7 +23,7 @@ const viewNames = {
   gate:'南大门', lake:'梦云湖', zhiyuan:'智远楼', plaza:'腾飞广场',
   minda:'民大路广场', 'north-track':'北区运动场', 'south-track':'南区运动场', island:'湖心圆台',
 };
-const closeDistances = { gate:110, plaza:152, lake:170, island:81, minda:192, shiliuzi:39, northeast:44, chunhui:58, auditorium:61, zhiyuan:137,
+const closeDistances = { gate:110, plaza:152, lake:170, island:81, minda:192, shiliuzi:39, northeast:44, chunhui:58, auditorium:61, zhiyuan:137, covered:122,
   'south-track':225,'north-track':254,pond:112,'east-grove':104,'south-lib':165,'north-lib':180,theatre:150 };
 
 function direction(yaw,pitch) {

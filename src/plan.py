@@ -306,6 +306,10 @@ class Campus:
         # share the same connection while the precise curb survey is pending.
         for a,b in [((368,340),(345,353)),((345,353),(324,350)),((324,350),(289.4,352.5))]:
             self.road(a,b,5.2,False,False,1.5)
+        # The sixth-canteen panorama has a short vehicle approach continuing
+        # from this bend to the broad front court. Keep it separate from the
+        # pedestrian paving so the path report and the rendered road agree.
+        self.road((289.4,352.5),(295.0,371.37),6.8,True,False,1.2)
         self.street.group('湖畔通道与步行小径')
         for a,b,w in [((331.1,13.8),(331.1,40),6),((326.2,-117),(326.2,-113.6),4),
                       ((395.5,-37.15),(403,-42),4),((403,-42),(537,-42),4),
@@ -319,7 +323,7 @@ class Campus:
             strip(self.street,a,b,w,.0301,'#DBCAB0',.07)
             self.paths.append((a,b,w))
         self.street.group('斑马线')
-        for x,y,w,a in [(605,-125,23,pi/2),(331,22,9.5,0),(403,-42,7.7,pi/2),(537,-42,7,pi/2),(605,-117,8,0),(244,-26,6,pi/2),(179,184,6,0),(245,184,6,0),(89,87,7,pi/2),(548,186,7,0),(673,-117,7,0),(380,333,6.5,.58),(365,344,6.5,.58)]:
+        for x,y,w,a in [(605,-125,23,pi/2),(331,22,9.5,0),(403,-42,7.7,pi/2),(537,-42,7,pi/2),(605,-117,8,0),(244,-26,6,pi/2),(179,184,6,0),(245,184,6,0),(89,87,7,pi/2),(548,186,7,0),(673,-117,7,0),(380,333,6.5,.58),(365,344,6.5,.58),(294.9,369.3,7.2,1.28)]:
             for i in range(-int(w*.54),int(w*.54)+1):
                 self.street.box((x-i*sin(a)*.84,y+i*cos(a)*.84,.077),(3.6,.42,.014),'#F4F1E5',a)
         self.pads.group('跨区步行空间')

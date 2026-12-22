@@ -2,7 +2,7 @@ import { route } from './places.js';
 
 export const routes = {
   campus: route,
-  life: ['canteen-1','dorm-4','canteen-3','lake','dorm-15','canteen-5','canteen-6','north-track','courts','gym'],
+  life: ['canteen-1','dorm-4','canteen-3','lake','dorm-15','canteen-5','canteen-6','north-track','covered','courts','gym'],
   study: ['huizhi','mingde','south-lib','theatre','north-lib','auditorium','boxue','bowen','bocai','boshi'],
 };
 
