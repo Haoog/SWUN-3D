@@ -8,3 +8,10 @@
 - 结束提交 f08a7aa6d16fd6d549e7b75b1251bf5dfcd53456
 - 结果 将项目记忆接入开工检索、收工沉淀、索引重建和 GitHub Actions。首轮 CI 暴露 viewer 的 three 依赖未安装，补充 viewer npm ci 后本地与线上质量检查均通过。
 - 长期记忆 MEM-CI-001-VIEWER-DEPS
+
+## 2026-12-22T03:05:44.029Z · completed · realism
+
+- 起始提交 c426b36f33b3f0e5c86b5131e2aa3ddc7a1e68b3
+- 结束提交 c426b36f33b3f0e5c86b5131e2aa3ddc7a1e68b3
+- 结果 三路只读审计确认五食堂只有两段局部车行道，六食堂入口与最近路径约 21.37 米，风雨球场外围道路和三者之间的连接未建成完整拓扑。现有资料不足以安全确定现实道路走向、围网和高差，下一轮应先补定位明确的现场证据，再修改 src/plan.py、src/courtyards.py 和碰撞测试。
+- 长期记忆 本轮未标记可复用经验
