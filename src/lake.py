@@ -327,8 +327,11 @@ def _banks(g, rim, rng, bridges):
     for i, a in enumerate(toe):
         j = (i + 1) % len(rim)
         b = toe[j]
-        count = ceil(hypot(b[0] - a[0], b[1] - a[1]) / 0.43)
-        for across in (0.42, 0.59, 0.79):
+        # Two staggered courses keep the visible embankment texture while
+        # avoiding the former three-course pebble overdraw along every bank
+        # segment.
+        count = ceil(hypot(b[0] - a[0], b[1] - a[1]) / 0.72)
+        for across in (0.58,):
             for k in range(count):
                 t = (k + rng.uniform(0.30, 0.70)) / count
                 f = across + rng.uniform(-0.034, 0.034)
@@ -343,8 +346,8 @@ def _banks(g, rim, rng, bridges):
                 # of the mortar like detached spheres.
                 corners = []
                 phase = rng.uniform(0, tau)
-                for corner in range(6):
-                    angle = phase + tau * corner / 6
+                for corner in range(5):
+                    angle = phase + tau * corner / 5
                     u = max(0.001, min(0.999, t + along * cos(angle)))
                     v = f - slopewise * sin(angle)
                     corners.append(surface(u, v, 0.006))
@@ -356,7 +359,7 @@ def _banks(g, rim, rng, bridges):
                     if blend < 0.999 and cut < z + 0.045:
                         continue
                 g.mesh([center, *corners],
-                       [(0, corner + 1, (corner + 1) % 6 + 1) for corner in range(6)],
+                       [(0, corner + 1, (corner + 1) % 5 + 1) for corner in range(5)],
                        color)
 
 

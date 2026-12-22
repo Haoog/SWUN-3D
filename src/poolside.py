@@ -265,13 +265,14 @@ def pool(g, *, state="recent"):
             _pale_field(g, center)
 
 
-GYM_WALL = "#C2B8A6"
-GYM_PANEL = "#D1C6B4"
-GYM_BASE = "#A9A395"
-GYM_ALUMINIUM = "#687675"
-GYM_RECESS = "#4E5352"
-GYM_GLASS = ("#51676C", "#5C7377", "#657D81")
-GYM_ROOF = "#D2C1A9"
+GYM_BRICK = "#9B5044"
+GYM_WALL = GYM_BRICK
+GYM_PANEL = "#C6CED0"
+GYM_BASE = "#7D5049"
+GYM_ALUMINIUM = "#657477"
+GYM_RECESS = "#344A50"
+GYM_GLASS = ("#385D68", "#456F78", "#547C82")
+GYM_ROOF = "#B9C5C7"
 
 
 def _roof_outline(w, d):
@@ -283,13 +284,17 @@ def _roof_outline(w, d):
 
 
 def _roof_height(x, w):
-    return 14.35 + .65 * (1 - 2 * abs(x) / w)
+    # The 720yun side view reads as a shallow barrel shell, with a red-brick
+    # lower wall and a silver crown. Keep the crown below the established
+    # 15.04 m landmark height while giving the roof a visible rise.
+    ratio = min(1.0, abs(x) / (w / 2))
+    return 13.98 + 1.06 * (1 - ratio ** 1.8)
 
 
 def _gym_roof(g, w, d):
     outline = _roof_outline(w, d)
     thickness = .44
-    g.group("南区体育馆 · 浅米色大屋面")
+    g.group("南区体育馆 · 银灰弧形包壳")
     top = [(x, y, _roof_height(x, w)) for x, y in outline]
     vertices = top + [(x, y, z - thickness) for x, y, z in top]
     count = len(top)
@@ -301,6 +306,18 @@ def _gym_roof(g, w, d):
         j = (i + 1) % count
         faces.append((j, i, i + count, j + count))
     g.mesh(vertices, faces, GYM_ROOF)
+    # Add a low-cost sampled shell over the long span. The previous polygonal
+    # cap looked like a flat cardboard box in the web export because only its
+    # outline carried the height change. These strips make the curvature read
+    # from both the stadium and pool approaches without a dense surface.
+    samples = 18
+    shell_x = [-w / 2 + w * i / samples for i in range(samples + 1)]
+    for y in (-d * .46, 0.0, d * .46):
+        for left, right in zip(shell_x, shell_x[1:]):
+            za, zb = _roof_height(left, w) + .016, _roof_height(right, w) + .016
+            g.mesh([(left, y - .34, za), (right, y - .34, zb),
+                    (right, y + .34, zb), (left, y + .34, za)],
+                   [(0, 1, 2, 3)], GYM_ROOF)
     g.group("南区体育馆 · 屋面檐口")
     for (xa, ya, za), (xb, yb, zb) in zip(top, top[1:] + top[:1]):
         g.beam((xa, ya, za - .13), (xb, yb, zb - .13), .079, "#E5DECB", 6)
@@ -386,7 +403,8 @@ def gym(g, w, d):
              (.376, .5 - 3.22 / d), (-.485, .5 - 3.22 / d),
              (-.485, -.340), (-.365, -.340)]
     footprint = [(x * w, y * d) for x, y in shell]
-    g.poly(footprint, .36, 13.96, GYM_WALL)
+    g.poly(footprint, .36, 3.25, GYM_BRICK)
+    g.poly(footprint, 3.25, 13.96, GYM_PANEL)
     g.poly(footprint, -.015, .395, GYM_BASE)
 
     g.group("南区体育馆 · 墙面分缝与西侧低翼")
@@ -400,6 +418,11 @@ def gym(g, w, d):
               (.072, y_max - y_min, .16), "#AFA798")
     g.box((-.426 * w, -.418 * d, 1.65), (.119 * w, .134 * d, 3.30), "#CCC1AF")
     g.box((-.426 * w, -.419 * d, 3.38), (.125 * w, .146 * d, .24), "#DECFB6")
+    g.group("南区体育馆 · 红砖裙房与竖向银灰窗带")
+    for y in (-.315 * d, .18 * d):
+        g.box((0, y, 3.38), (.58 * w, .10, .18), "#8F4A40")
+    for x in (-.34 * w, -.17 * w, 0, .17 * w, .34 * w):
+        g.box((x, -.5 * d + .03, 8.5), (.075, .045, 9.7), GYM_ALUMINIUM)
     _gym_roof_support(g, footprint, w)
     _gym_front(g, w, d)
     _gym_roof(g, w, d)

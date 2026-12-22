@@ -60,6 +60,20 @@ def _strip(g,x0,x1,y,s,z,count=4,seed=1,height=2.19):
             g.box((k,y+s*.139,z),(.24,.29,height+.09),BRICK)
 
 
+def _external_stair_core(g, x, y, facing):
+    """White exterior stair with a red stairwell backing wall."""
+    g.group('白色外置楼梯核心 · 红砖梯间')
+    g.box((x, y + facing * .32, 7.72), (4.72, .72, 14.95), COCOA)
+    for row in range(11):
+        z = .44 + row * .56
+        yy = y + facing * (1.02 + row * .36)
+        g.box((x, yy, z), (4.02, .43, .12), WHITE)
+    g.box((x, y + facing * 2.98, 7.55), (4.24, .15, 14.35), WHITE)
+    for side in (-1, 1):
+        g.beam((x + side * 1.76, y + facing * .84, .55),
+               (x + side * 1.76, y + facing * 3.16, 6.78), .046, RAIL, n=6)
+
+
 def _wing(g,name,w,d,f,v):
     east=1 if '东翼' in name else -1
     hue=BRICK if east>0 else '#9A5744'
@@ -91,6 +105,10 @@ def _wing(g,name,w,d,f,v):
             g.box((xx,yy-court*.74,.597),(2.235,.45,.143),'#804833')
             for direction in (-1,1):
                 g.box((xx+direction*.81,yy-court*.74,.36),(.127,.39,.38),'#797A72')
+    # The 31/09 panoramas read the white stair towers as the principal red/
+    # white identity of Mingde and Huizhi. Keep them within the existing wing
+    # reserve while exposing the stair flight on the courtyard side.
+    _external_stair_core(g, -east * (a - 5.45), court * (b + .72), court)
     g.group('庭院横窗与白色窗间墙')
     for q in (-1,1):
         for j in range(1,4):

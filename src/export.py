@@ -37,5 +37,10 @@ def run():
     out=root/'work'/'scene.gz'
     with gzip.open(out.with_suffix('.tmp'),'wt',encoding='utf-8',compresslevel=5) as f:json.dump(main,f,separators=(',',':'),ensure_ascii=False)
     out.with_suffix('.tmp').replace(out)
+    report_path=root/'work'/'report.json'
+    if report_path.exists():
+        report=json.loads(report_path.read_text(encoding='utf-8'))
+        report['mesh_objects']=len(main['meshes'])
+        report_path.write_text(json.dumps(report,ensure_ascii=False,indent=1),encoding='utf-8')
     print('Packed %d unique meshes, %d instances. %.2f MB'%(len(meshes),sum(map(len,meshes.values())),out.stat().st_size/1e6))
 run()

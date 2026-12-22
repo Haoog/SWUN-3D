@@ -36,7 +36,7 @@ function localPoint(x, y, angle, u, v, z) {
   return [x + u * c - v * s, y + u * s + v * c, z];
 }
 
-function instances(geometry, material, rows) {
+function instances(geometry, material, rows, {castShadow = false} = {}) {
   if (!rows.length) return null;
   const mesh = new InstancedMesh(geometry, material, rows.length);
   const matrix = new Matrix4();
@@ -52,7 +52,7 @@ function instances(geometry, material, rows) {
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingBox();
   mesh.computeBoundingSphere();
-  mesh.castShadow = true;
+  mesh.castShadow = castShadow;
   mesh.receiveShadow = true;
   return mesh;
 }

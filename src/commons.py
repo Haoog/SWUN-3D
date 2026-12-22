@@ -172,3 +172,11 @@ def enrich(c):
     for x in range(592,844,12):
         for y in (104,140):
             seed(x,y,r.uniform(7.2,10.4),'broad')
+    # Fixed low hedges read as the continuous clipped green edge in the north
+    # and south street panoramas. The seed guard keeps crossings and entrances
+    # clear while preserving the existing shared bush geometry.
+    for x in range(120, 820, 14):
+        if any(abs(x - stop) < 24 for stop in (403, 537, 605, 672)):
+            continue
+        for y in (-130.8, -103.2):
+            seed(x, y, .92, 'bush')

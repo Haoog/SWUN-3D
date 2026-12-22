@@ -122,6 +122,9 @@ class Campus:
     def teaching(self):
         b=self.building
         academics.build(self)
+        self.street.group('明德慧智楼前 · 连续球形隔离墩')
+        for x in range(420, 526, 10):
+            self.street.ell((x, -112.45, .34), (.34, .34, .34), '#8D918B', n=8, rings=4)
         b(1,'群言堂','hall',555.8,-80,27,23.5,2,-pi/2)
         b(1,'同辉堂','hall',580.4,-80,28,24.5,2,pi/2)
         b(1,'南区行政楼','office',650,-76,46,29,6,pi/2)
@@ -150,6 +153,11 @@ class Campus:
         b(5,'校医院','academic',356,-150,52,23,3)
         b(5,'建筑学院','academic',-171,-181,79,17,5,.12)
         b(5,'后勤管理处','office',390,-159,24,10,2,pi/2)
+        # North #17 is the green-glass commercial service hall in the 720yun
+        # reference. It sits on the east-side approach without changing the
+        # unresolved south-gate mapping.
+        b(8,'后勤服务大厅 · 民大超市','service',758,123,42,16,2)
+        self.road((779,123),(817,123),6,False,False,1.8)
         b(7,'六食堂','canteen',306,392,58,46,3,-.48)
         b(7,'五食堂','canteen',377,358,49,28,3,-.48)
     def homes(self):
@@ -364,7 +372,9 @@ class Campus:
         self.pad(44,-148,75,64,'#E2DDCD')
         self.reserve(44,-148,79,68)
         import poolside, windcourt
-        poolside.pool(g)
+        # The supplied 720yun evidence is the operating pool scene, so keep
+        # the blue water, lane markings, ladders and enclosure in the export.
+        poolside.pool(g, state='swimming')
         self.put(6,'体育馆',(-43,-152),lambda g:poolside.gym(g,71,50))
         self.reserve(-43,-152,76,56)
         import natatorium

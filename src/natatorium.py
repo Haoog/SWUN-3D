@@ -116,6 +116,10 @@ def build(g, w, d):
     for i in range(16):
         y = band_y0 + i * pitch
         box((x1 - 0.255, x1 - 0.224, y + 0.08, y + pitch - 0.08), 8.28, 9.69, _GLASS)
+    g.group("主馆侧面 · 深色玻璃采光带")
+    box((x1 + .015, x1 + .075, -1.4, 24.8), 2.05, 4.85, _SKYLIGHT)
+    for y in (-.2, 4.3, 8.8, 13.3, 17.8, 22.3):
+        box((x1 + .075, x1 + .12, y - 1.52, y - 1.38), 2.18, 4.96, _FRAME)
 
     g.group("临场折角低翼")
     # Recess a short length of the lower wall under the pale forecourt strip.

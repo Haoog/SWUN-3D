@@ -7,6 +7,9 @@ CENTER = (605, -62)
 PAVING_CENTER = (605, -71.5)
 FOOTPRINT = (52, 78)
 PAVING_Z = .067
+# Keep every graphic detail on a stable offset plane. Sub-millimetre offsets
+# were enough to flicker in low-angle WebGL views.
+DETAIL_Z = PAVING_Z + .014
 
 STONE = "#C2C0B9"
 STONE_LIGHT = "#C9C7BF"
@@ -296,9 +299,9 @@ def _screens(g):
                       (.154, .072, .19), GOLD_LIGHT, angle=-side * .53 * t)
         for t in (.45, .94):
             x, y, z, _ = _screen_point(t)
-            foot = (side * (x + .11 * t), y - .070 * t, PAVING_Z + .016)
+            foot = (side * (x + .11 * t), y - .070 * t, DETAIL_Z)
             head = (side * x, y, z + .054)
-            g.cyl((foot[0], foot[1], PAVING_Z + .04), .227, .098, SILVER_DARK, n=16)
+            g.cyl((foot[0], foot[1], DETAIL_Z + .024), .227, .098, SILVER_DARK, n=16)
             _steel_post(g, foot, head, .171)
             for fraction in (.26, .62, .91):
                 p = tuple(a + fraction * (b - a) for a, b in zip(foot, head))

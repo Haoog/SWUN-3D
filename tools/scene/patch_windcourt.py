@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Apply the low-load web correction layer for the north sports precinct.
+"""Validate the parameterized wind-court export.
 
-The source model remains in ``src/``. This small patch keeps the already
-exported web scene in sync when Blender is unavailable. It only rewrites the
-covered-court floor, court markings, fence and the two lightweight connection
-surfaces. It does not render films or rebuild the rest of the campus.
+The covered court is authored in ``src/windcourt.py`` and must survive Blender
+export without a binary rewrite. This script remains as a compatibility entry
+point for old release checklists. It validates the source result and is
+intentionally idempotent.
 """
 
 from __future__ import annotations
@@ -71,6 +71,11 @@ def decode_mesh(entry: dict) -> list[tuple[list[float], tuple[int, int, int]]]:
             raise ValueError("场景网格颜色流长度与三角形数量不一致")
         result.append((tri, rgb))
     return result
+
+
+def mesh_colors(entry: dict) -> set[tuple[int, int, int]]:
+    colors = base64.b64decode(entry["c"])
+    return {tuple(colors[index:index + 3]) for index in range(0, len(colors), 3)}
 
 
 def mesh_from_triangles(name: str, triangles: list[tuple[list[float], tuple[int, int, int]]], transforms: list[list[float]]) -> dict:
@@ -179,7 +184,7 @@ def patch_windcourt(scene: dict) -> None:
         markings["c"] = markings_mesh["c"]
         markings["t"] = markings_mesh["t"]
 
-    meshes[:] = [entry for entry in meshes if not entry["name"].startswith("风雨球场 · 拦球围栏与开敞入口")
+    meshes[:] = [entry for entry in meshes if not entry["name"].startswith("风雨球场 · 风雨球场拦球围栏与开敞入口")
                  and not entry["name"].startswith("校园 · 五六食堂连接车行道")
                  and not entry["name"].startswith("校园 · 六食堂门前车行道")
                  and not entry["name"].startswith("校园 · 网球场至风雨球场步行连接")]
@@ -190,7 +195,7 @@ def patch_windcourt(scene: dict) -> None:
     for x in (-28.20, 28.20):
         fence_segment(fence_triangles, (x, -19.25), (x, 19.25), 2.65)
     meshes.append(mesh_from_triangles(
-        "风雨球场 · 拦球围栏与开敞入口", fence_triangles, [point_transform(*CENTER)]))
+        "风雨球场 · 风雨球场拦球围栏与开敞入口", fence_triangles, [point_transform(*CENTER)]))
 
     road_segments = [((368, 340), (345, 353), 5.2, .05),
                      ((345, 353), (324, 350), 5.2, .05),
@@ -221,11 +226,67 @@ def patch_report(report: dict) -> None:
 
 def check(scene: dict, report: dict) -> None:
     names = {entry["name"] for entry in scene["meshes"]}
-    required = {"风雨球场 · 拦球围栏与开敞入口", "校园 · 五六食堂连接车行道",
-                "校园 · 六食堂门前车行道", "校园 · 网球场至风雨球场步行连接"}
+    required = {"风雨球场 · 风雨球场拦球围栏与开敞入口"}
     missing = required - names
     if missing:
         raise SystemExit(f"缺少场景校正网格：{', '.join(sorted(missing))}")
+
+    required_realism_meshes = {
+        "风雨球场 · 三道沿拱采光带",
+        "风雨球场 · 白色圆管V形柱与边梁",
+        "北区田径场 · 北区蓝橙蓝分区座席与白栏杆",
+        "春晖广场 · 深灰回纹石板铺装",
+        "六食堂 · 二三层亮蓝幕墙",
+        "映月潭 · 折桥石柱木栏",
+        "映月潭 · 折桥亭暗红金属屋面",
+    }
+    missing_realism = required_realism_meshes - names
+    if missing_realism:
+        raise SystemExit(f"北区全景校正构件缺失：{', '.join(sorted(missing_realism))}")
+
+    by_name = {entry["name"]: entry for entry in scene["meshes"]}
+    expected_transform = point_transform(*CENTER)
+    for mesh_name in ("风雨球场 · 风雨球场篮球运动面蓝底红边",
+                      "风雨球场 · 风雨球场划线与深蓝篮架",
+                      "风雨球场 · 风雨球场拦球围栏与开敞入口"):
+        transforms = by_name[mesh_name]["t"]
+        if len(transforms) != 1 or any(abs(a - b) > 1e-5 for a, b in zip(transforms[0], expected_transform)):
+            raise SystemExit(f"{mesh_name}没有使用同一中心坐标和旋转角")
+
+    windcourt_surface_colors = mesh_colors(
+        by_name["风雨球场 · 风雨球场篮球运动面蓝底红边"])
+    if not {colour("#AB5F55"), colour("#545C97")} <= windcourt_surface_colors:
+        raise SystemExit("风雨球场未同时保留红边和蓝芯材质")
+
+    for index in range(1, 5):
+        prefix = f"北区小足球场 · 第{index}场 · 北区小足球场蓝底红边"
+        entry = next((item for item in scene["meshes"] if item["name"] == prefix), None)
+        if entry is None or not {colour("#A95F56"), colour("#555D9A")} <= mesh_colors(entry):
+            raise SystemExit(f"北区小足球场第{index}场未同时保留红边和蓝芯材质")
+        goal_prefix = f"北区小足球场 · 第{index}场 · 北区小足球场球门"
+        goals = [item for item in scene["meshes"] if item["name"].startswith(goal_prefix)]
+        if len(goals) != 2 or any(colour("#FAF5E9") not in mesh_colors(goal) for goal in goals):
+            raise SystemExit(f"北区小足球场第{index}场未保留两座白色球门")
+
+    basketball_colors = {
+        "北区室外篮球场 · 西": ("#55816B",),
+        "北区室外篮球场 · 南": ("#507D65",),
+        "北区室外篮球场 · 中": ("#4D7B62",),
+    }
+    for name, green_colors in basketball_colors.items():
+        entry = by_name.get(name + " · 球场基层与分色面层")
+        expected = {colour("#A36559"), *(colour(value) for value in green_colors)}
+        if entry is None or not expected <= mesh_colors(entry):
+            raise SystemExit(f"{name}未同时保留红边和绿色芯面")
+
+    stand_colors = mesh_colors(by_name["北区田径场 · 北区蓝橙蓝分区座席与白栏杆"])
+    if not {colour("#527EAB"), colour("#BF8051")} <= stand_colors:
+        raise SystemExit("北区运动场看台缺少蓝橙分段座席材质")
+
+    pavilion_colors = mesh_colors(by_name["映月潭 · 折桥亭暗红金属屋面"])
+    if colour("#783A32") not in pavilion_colors:
+        raise SystemExit("映月潭亭顶未保留暗红屋面材质")
+
     surface = next(entry for entry in scene["meshes"] if entry["name"] == "风雨球场 · 风雨球场篮球运动面蓝底红边")
     surface_colors = base64.b64decode(surface["c"])
     blue = bytes(colour("#545C97"))
@@ -255,13 +316,8 @@ def main() -> None:
         check(scene, report)
         print("风雨球场校正层检查通过")
         return
-    patch_windcourt(scene)
-    patch_report(report)
-    report["mesh_objects"] = len(scene["meshes"])
-    write_scene(SCENE, scene)
-    REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     check(scene, report)
-    print("已更新风雨球场四片场地、围栏和运动区连接层")
+    print("风雨球场源导出已与校正检查一致，无需覆写二进制场景")
 
 
 if __name__ == "__main__":

@@ -148,17 +148,24 @@ function geometryFrom(arrays) {
   return geometry;
 }
 
-function staticCell(vertices, transform) {
+function staticCell(vertices, transform, mode) {
   const [tx, ty, , angle, sx, sy] = transform;
   const x = vertices[0] * sx;
   const y = vertices[1] * sy;
-  return cellKey(tx + x * Math.cos(angle) - y * Math.sin(angle),
-    ty + x * Math.sin(angle) + y * Math.cos(angle));
+  return `${mode}/${cellKey(tx + x * Math.cos(angle) - y * Math.sin(angle),
+    ty + x * Math.sin(angle) + y * Math.cos(angle))}`;
 }
 
-function addMesh(group, mesh, bbox) {
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
+export function shadowMode(name) {
+  if (/水面|池面|湖水|游泳池水面|游泳池浅色池面/.test(name)) return 'none';
+  if (/^苗圃_/.test(name)) return 'both';
+  if (/体育馆|风雨球场|田径场|看台|图书馆|明德楼|慧智楼|博[识才学闻]楼|行政楼|报告厅|食堂|校医院|医院|后勤服务大厅|宿舍|住宅|敬文园|剧场|琴韵楼|心韵楼|神韵楼|舞韵楼|同辉堂|群言堂|智远楼|建筑学院|南大门|东北门|纪念门|桥亭|桥墩|民族团结碑|双鹰/.test(name)) return 'both';
+  return 'receive';
+}
+
+function addMesh(group, mesh, bbox, mode = 'receive') {
+  mesh.castShadow = mode === 'both';
+  mesh.receiveShadow = mode !== 'none';
   group.add(mesh);
   bbox.union(mesh.isInstancedMesh ? mesh.boundingBox : mesh.geometry.boundingBox);
 }
@@ -201,7 +208,7 @@ function addInstances(group, bounds, entry, vertices, colors, material, surfaceO
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
-    addMesh(group, mesh, bounds);
+    addMesh(group, mesh, bounds, shadowMode(entry.name));
   }
 }
 
@@ -224,14 +231,15 @@ export function createModel(data, { classify } = {}) {
     if (entry.t.length > 1) {
       addInstances(group, bounds, entry, vertices, fromBase64(entry.c), material, surfaceOf);
     } else {
-      const key = staticCell(vertices, entry.t[0]);
-      if (!cells.has(key)) cells.set(key, { length: 0, entries: [] });
+      const mode = shadowMode(entry.name);
+      const key = staticCell(vertices, entry.t[0], mode);
+      if (!cells.has(key)) cells.set(key, { length: 0, entries: [], mode });
       const cell = cells.get(key);
       cell.length += vertices.length;
       cell.entries.push({ vertices, colors: entry.c, transform: entry.t[0], surfaceOf });
     }
   }
-  for (const { length, entries } of cells.values()) {
+  for (const { length, entries, mode } of cells.values()) {
     const arrays = makeArrays(length, Boolean(classify));
     let cursor = 0;
     for (const { vertices, colors, transform, surfaceOf } of entries) {
@@ -241,7 +249,7 @@ export function createModel(data, { classify } = {}) {
     }
     const mesh = new Mesh(geometryFrom(arrays), material);
     mesh.name = '校园固定几何';
-    addMesh(group, mesh, bounds);
+    addMesh(group, mesh, bounds, mode);
   }
   return { group, bounds, views: data.views };
 }

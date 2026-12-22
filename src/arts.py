@@ -152,7 +152,7 @@ def _qin(g, w, d, f):
 
 def _xin(g, w, d, f):
     # The northern block is much shorter than the two long courtyard wings.
-    w *= 0.70
+    w *= 0.82
     d *= 0.88
     floors = min(f, 4)
     story = 3.62
@@ -178,6 +178,14 @@ def _xin(g, w, d, f):
     _teaching_windows(g, w - 2, front, floors, story, 9, 0.58, angle=pi)
     _teaching_windows(g, d - 2, -w / 2, floors, story, 3, 0.62, angle=pi / 2)
     _teaching_windows(g, d - 2, -w / 2, floors, story, 3, 0.62, angle=-pi / 2)
+    g.group("心韵楼 · 深色玻璃大厅与白色结构框")
+    _box(g, -w * .22, w * .22, front - .035, front + .035,
+         .42, gallery + .08, DARK)
+    for x in (-w * .25, w * .25):
+        _box(g, x - .18, x + .18, front - .14, front + .14,
+             .30, gallery + .18, WHITE)
+    _box(g, -w * .28, w * .28, front - .18, front + .10,
+         gallery + .16, gallery + .34, WHITE)
     _roof(g, -w / 2, w / 2, front + 1.68, d / 2, h)
 
 
@@ -208,6 +216,14 @@ def _shen(g, w, d, f):
     for i in range(7):
         x = x0 + 0.28 + i * (x1 - x0 - 0.56) / 6
         _box(g, x - 0.15, x + 0.15, front + 0.24, front + 0.56, 0.18, 3.40, CEMENT)
+    g.group("神韵楼 · 白色竖向遮阳板与深色玻璃厅")
+    _box(g, -w * .24, w * .24, front - .05, front + .06,
+         .42, min(3.30, h - .22), DARK)
+    for x in (-w * .35, -w * .18, 0, w * .18, w * .35):
+        _box(g, x - .09, x + .09, front - .18, front + .04,
+             .34, min(h - .14, 3.52), WHITE)
+    _box(g, -w * .29, w * .29, front - .20, front + .08,
+         3.52, 3.70, WHITE)
 
 
 def _wu(g, w, d, f):

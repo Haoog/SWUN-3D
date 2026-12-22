@@ -20,6 +20,7 @@
 | [MEM-MODEL-001](entries/MEM-MODEL-001-blender-export-boundary.md) | decision | Blender 导出和网页构建分层 | active |
 | [MEM-REALISM-001](entries/MEM-REALISM-001-evidence-audit.md) | good-pattern | 现实资料按证据等级进入模型判断 | active |
 | [MEM-REALISM-003-DINING-SPORTS-MAP](entries/mem-realism-003-dining-sports-map-食堂道路和运动区地图必须同步表达.md) | good-pattern | 食堂道路和运动区地图必须同步表达 | active |
+| [MEM-REALISM-004](entries/mem-realism-004-受限-macos-环境下的-blender-导出与实景修复.md) | postmortem | 受限 macOS 环境下的 Blender 导出与实景修复 | active |
 
 ## 其他
 

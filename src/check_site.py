@@ -28,7 +28,7 @@ envelopes.extend([('南区田径场',rect(-8,0,119,186)),('北区田径场',rect
 for b in items:
     if b.get('volumes'):
         envelopes.extend((b['name'],rect(*v[:5])) for v in b['volumes'])
-    if 'court_bounds' in b:
+    if 'court_bounds' in b and 'width' not in b:
         a,t,x,y=b['court_bounds']
         envelopes.append((b['name'],rect(b['center'][0]+.5*(a+x),b['center'][1]+.5*(t+y),x-a,y-t)))
     elif b['name'] in ('篮球场','网球场'):

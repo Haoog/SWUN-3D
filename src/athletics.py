@@ -24,6 +24,11 @@ FOOTBALL_EDGES = ((-4.5, 266.4), (82.0, 266.4), (82.0, 339.9),
                   (57.0, 339.9), (57.0, 306.0), (-4.5, 306.0))
 FOOTBALL_GATES = ((45.0, 266.4), (82.0, FOOTBALL_LOWER_Y), (82.0, 322.0),
                   (57.0, 322.0), (-4.5, FOOTBALL_LOWER_Y))
+# Keep the tennis bank in the clear south-life forecourt. This clears the
+# transverse service roads and the nearby dining envelopes.
+SOUTH_TENNIS_CENTER = (134.0, -190.0)
+SOUTH_TENNIS_XS = (-24.0, -8.0, 8.0, 24.0)
+SOUTH_TENNIS_YS = (0.0,)
 
 # Each bank has its own entrances and keeps off the transverse campus walk at Y=191.
 # The outdoor basketball cells and rim centres are also used by training animation.
@@ -139,17 +144,17 @@ def _tennis_net(g, x, y):
     half = 6.399
 
     def node(i, vertical):
-        u = -1.0 + 2.0 * i / 40
+        u = -1.0 + 2.0 * i / 24
         return (x + half * u, y, SURFACE + 0.045 + (0.87 + 0.15 * u * u) * vertical)
 
     for u in (x - half, x + half):
         g.cyl((u, y, BASE + 0.545), 0.046, 1.10, POST, n=8)
         g.cyl((u, y, BASE + 0.023), 0.098, 0.045, "#798A83", n=8)
-    for i in range(40):
+    for i in range(24):
         g.beam(node(i, 1), node(i + 1, 1), 0.025, WHITE, n=6)
         g.beam(node(i, 0.02), node(i + 1, 0.02), 0.011, POST, n=4)
         g.beam(node(i + 1, 0.02), node(i + 1, 1), 0.010, POST, n=4)
-        for v in (0.18, 0.34, 0.50, 0.66, 0.82):
+        for v in (0.24, 0.50, 0.76):
             _wire(g, node(i, v), node(i + 1, v), 0.016, POST)
 
 
@@ -185,7 +190,7 @@ def _fence(g, a, b, height, *, omit_start=False, omit_end=False):
     # Clip both families of diagonals to the rectangle. The knit is intentionally
     # coarser than close-up wire mesh so it stays readable in the flyover.
     span = hi - lo
-    pitch = 0.30
+    pitch = 0.40
     for i in range(ceil((length + span) / pitch)):
         offset = i * pitch - span
         left, right = max(0, offset), min(length, offset + span)
@@ -316,6 +321,24 @@ def _north_small_pitches(c):
     c.reserve(2.4, 316.15, 21.6, 18.7)
 
 
+def _south_tennis(g):
+    """Four red/green courts in the south-life sports forecourt.
+
+    The 38 panorama shows a continuous tennis bank, a tall perimeter fence and
+    an orange service wall. Keep the bank clear of the dining envelopes and
+    transverse service roads.
+    """
+    _bank(g, SOUTH_TENNIS_XS, SOUTH_TENNIS_YS, "tennis",
+          ("#B56455", "#4D806B", "#77948A"))
+    g.group("南区网球场 · 橙红挡墙与入口长椅")
+    g.box((0, 14.95, 2.42), (59.0, .46, 4.72), "#B45F49")
+    g.box((0, 15.21, 4.88), (59.2, .08, .10), "#D0B09A")
+    for x in (-25.0, -8.4, 8.4, 25.0):
+        g.beam((x, 15.10, .20), (x, 15.10, 5.42), .036, "#4B5D5B", n=6)
+    for x in (-24.0, 0.0, 24.0):
+        _bench(g, x, -15.95, BASE, pi / 2)
+
+
 def _strip(g, a, b, width, top=PAVING, z=0.036):
     length = hypot(b[0] - a[0], b[1] - a[1])
     nx = -width * (b[1] - a[1]) / (2 * length)
@@ -402,9 +425,12 @@ def _landings(c):
     # Keep both bends in the authored path graph. The visible strip existed
     # before the report recorded it, which made the map and walking audit stop
     # at the tennis courts.
-    c.paths.extend(((65.0, 410.0), windcourt_mid, 2.10),
-                   (windcourt_mid, ENTRY_TOE, 2.10))
+    c.paths.extend([
+        ((65.0, 410.0), windcourt_mid, 2.10),
+        (windcourt_mid, ENTRY_TOE, 2.10),
+    ])
     _strip(g, (44.0, 408.0), (65.0, 410.0), 3.20, PAVING, z=0.041)
+    c.paths.append(((44.0, 408.0), (65.0, 410.0), 3.20))
     c.reserve(59.5, 424.4, 15.8, 32.0)
 
     g.group("树带与外侧候场座凳")
@@ -425,6 +451,10 @@ def _landings(c):
 
 def build(c):
     """Replace the legacy outdoor court loops. Call after facilities, before landscape."""
+    c.put(6, "南区网球场", SOUTH_TENNIS_CENTER, _south_tennis)
+    c.stats[-1].update(kind="field", width=63.08, depth=31.30, floors=0, courts=4,
+                       court_bounds=[-31.04, -15.65, 31.04, 15.65])
+    c.reserve(*SOUTH_TENNIS_CENTER, 63.08, 31.30)
     for name, center, xs, ys, game, colors in BANKS:
         c.put(6, name, center, lambda g: _bank(g, xs, ys, game, colors))
         x0, x1, y0, y1 = _bounds(xs, ys, game)

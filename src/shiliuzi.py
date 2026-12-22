@@ -276,8 +276,10 @@ def saddle(g):
         for a,b in zip(pts,pts[1:]):
             g.mesh([a,b,(*b[:2],b[2]-.22),(*a[:2],a[2]-.22)], [orient((3,2,1,0))],SLATE)
         # Round barrel tile ribs run down each slope, with a fan at either end.
-        for i in range(-47,48):
-            v=i/47
+        # 69 ribs preserve the roof rhythm at the public viewing distance and
+        # remove the over-dense far-view wire pattern.
+        for i in range(-34,35):
+            v=i/34
             pts=[]
             for k in range(7):
                 t=k/6
@@ -285,7 +287,7 @@ def saddle(g):
                 x,y,z=roofpoint(face,t,v)
                 pts.append((x,y+(1-t)*1.15*(v-v*end),z+.012))
             for a,b in zip(pts,pts[1:]):
-                g.beam(a,b,.051 if abs(i)!=47 else .081,('#5D6261','#696E6C','#767A76')[i%3],6)
+                    g.beam(a,b,.051 if abs(i)!=34 else .081,('#5D6261','#696E6C','#767A76')[i%3],6)
             x,y,z=pts[-1]
             g.beam((x-face*.04,y,z-.028),(x+face*.046,y,z-.028),.071,'#767B79',9)
             g.beam((x+face*.044,y,z-.028),(x+face*.052,y,z-.028),.038,'#484D4D',8)

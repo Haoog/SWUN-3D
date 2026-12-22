@@ -429,10 +429,50 @@ def _academic_arts(g, w, d, floors, arts_idx):
     _flat_roof(g, w, d, height, arts_idx, rim=0.56, tone=_PARAPET, family=2)
 
 
+def _hospital(g, w, d, floors, variant):
+    """Red-and-white clinic profile with a visible stair and glazed entrance."""
+    story = 3.55
+    height = story * floors
+    brick = _BRICK[(variant + 1) % len(_BRICK)]
+    _body(g, w, d, height, brick, 0.42)
+    for face_id, face in enumerate(_facades(g, w, d)):
+        bays, pitch = _bays(face.span, 4.6, 9 if face_id < 2 else 4, 1.30)
+        entry = bays[len(bays) // 2]
+        for row, z0, row_h in _rows(floors, story, 6):
+            for i, u in enumerate(bays):
+                if face_id == 0 and row == 0 and abs(u - entry) < pitch * .28:
+                    continue
+                glass = _FLIGHT_GLASS[(i + row + face_id) % len(_FLIGHT_GLASS)]
+                face.window(u, z0 + row_h * .55, pitch * .52,
+                            min(row_h * .60, 2.10), glass, split=True)
+        face.box(0, .83, face.span - .36, .28, -.02, 1.0, _LIGHT_STONE)
+        face.box(0, height - .44, face.span - .28, .26, -.02, .32, _WARM_STONE)
+        if face_id == 0:
+            _entry(face, entry, min(pitch * .78, 4.0), 2.72,
+                   canopy=1.52, stone=_LIGHT_STONE, portal=True)
+        if face_id == 2:
+            face.box(0, height * .53, .34, height * .66, -.04, .16, _LIGHT_STONE)
+    g.group("校医院 · 外置白色楼梯与红白入口")
+    x = -w / 2 + min(5.0, w * .14)
+    g.box((x, d / 2 + .38, height * .50), (4.35, .38, height * .78), _LIGHT_STONE)
+    for level in range(max(2, floors - 1)):
+        z = .42 + level * story
+        g.box((x, d / 2 + .72, z), (4.75, 1.45, .13), _LIGHT_STONE)
+        g.beam((x - 1.86, d / 2 + .38, z + .11),
+               (x - 1.86, d / 2 + 1.05, z + story - .16), .045, _FRAME, n=6)
+        g.beam((x + 1.86, d / 2 + .38, z + .11),
+               (x + 1.86, d / 2 + 1.05, z + story - .16), .045, _FRAME, n=6)
+    g.box((x, d / 2 + .94, height + .12), (5.0, 1.85, .16), _LIGHT_STONE)
+    _flat_roof(g, w, d, height, variant, rim=.56, tone=_PARAPET, family=0)
+
+
 def _academic(g, w, d, floors, variant):
     prefix = getattr(g, "prefix", "")
     if prefix in _ARTS_NAMES:
         _academic_arts(g, w, d, floors, _ARTS_NAMES[prefix])
+        return
+    if prefix.startswith("校医院"):
+        _hospital(g, w, d, floors, variant)
         return
 
     story = 3.9

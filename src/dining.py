@@ -460,6 +460,14 @@ def _one(g, w, d, f, v):
     _block(g, -half_w, half_w, -half_d, half_d, height, height + 0.18, "#777972")
     _block(g, -w * 0.14, w * 0.10, -d * 0.12, d * 0.11, height + 0.18,
            height + 0.34, "#8C9798")
+    g.group("一食堂 · 白色入口框与附属商业界面")
+    _block(g, -bay * 1.18, bay * 1.18, half_d - .36, half_d + .26,
+           3.08, 3.35, STONE_LIGHT)
+    _glazing(north, -bay * 1.10, bay * 1.10, .35, 2.98,
+             stop - half_d + .02, "#3B5E66", divisions=6, trim=.09)
+    for x in (-half_w * .78, half_w * .78):
+        g.box((x, half_d + .10, 2.1), (.28, .34, 3.72), STONE_LIGHT)
+    g.box((0, half_d + .92, 3.58), (bay * 2.45, 1.52, .18), BLACK)
 
 
 def _two(g, w, d, f, v):
@@ -500,6 +508,15 @@ def _two(g, w, d, f, v):
     for u in _centres(w * 0.32, 3):
         _block(g, u + w * 0.05 - w * 0.038, u + w * 0.05 + w * 0.038,
                -d * 0.10, d * 0.13, top + 0.17, top + 0.30, "#636862")
+    g.group("二食堂 · 白砖商铺带与英文标识底板")
+    _block(g, start, end, half_d + .065, half_d + .22, .35, 3.17, STONE_LIGHT)
+    for i, u in enumerate(_centres(span, 6)):
+        u -= (start + end) / 2
+        width = span * .118
+        _glazing(north, u - width / 2, u + width / 2, .48, 3.05,
+                 .24, "#3E626A", divisions=2, trim=.07)
+    _block(g, (start + end) / 2 - span * .29, (start + end) / 2 + span * .29,
+           half_d + .29, half_d + .38, 3.25, 3.68, "#405A59")
 
 
 def _three(g, w, d, f, v):
@@ -529,6 +546,14 @@ def _three(g, w, d, f, v):
             width = min(4.30, (half_w - inner_x) * 0.25)
             _glazing(front, u - width / 2, u + width / 2, 4.36, 6.51,
                      0.018, GLASS, divisions=2, trim=0.07)
+    g.group("三食堂 · 白色马赛克外壳与双拱门")
+    _block(g, -half_w * .82, half_w * .82, -half_d - .08, -half_d + .28,
+           .34, 3.25, STONE_LIGHT)
+    for x in (-w * .22, w * .22):
+        g.box((x, -half_d - .20, 1.78), (2.90, .18, 2.62), "#334B50")
+        g.box((x, -half_d - .31, 3.18), (3.35, .82, .16), STONE)
+        g.cyl((x - 1.8, -half_d - .32, .98), .13, 2.12, "#6B4C39", n=8)
+        g.ell((x - 1.8, -half_d - .32, 2.24), (.55, .55, .82), "#5A8148", n=7, rings=4)
 
 
 def _four(g, w, d, f, v):
@@ -568,6 +593,58 @@ def _four(g, w, d, f, v):
     for u, y in ((-0.18, 0.19), (0.09, 0.23), (0.29, -0.12)):
         _block(g, w * (u - 0.035), w * (u + 0.035), d * (y - 0.05),
                d * (y + 0.05), top + 0.16, top + 0.40, "#797D77")
+    g.group("四食堂 · 白色首层玻璃带与入口雨棚")
+    _block(g, cut_x + .12, half_w - .12, -half_d - .08, -half_d + .20,
+           .43, 3.12, STONE_LIGHT)
+    _glazing(south, cut_x + .28, half_w - .28, .48, 3.02,
+             -.14, "#3C5C63", divisions=7, trim=.08)
+    _block(g, w * .02, w * .34, -half_d - .78, -half_d - .05,
+           3.08, 3.35, BLACK)
+
+
+def _service_hall(g, w, d, f, v):
+    """Green-glass service hall / Minda supermarket at the north approach."""
+    half_w, half_d = w / 2, d / 2
+    top = 7.08
+    south = _Face(g, SOUTH, w, d)
+    east = _Face(g, EAST, w, d)
+    g.group("后勤服务大厅 · 红砖基座与商业体量")
+    _block(g, -half_w, half_w, -half_d, half_d, 0, .34, "#8E6D61")
+    _block(g, -half_w, half_w, -half_d + .18, half_d, .34, top, "#5C6E68")
+    _block(g, -half_w + .24, half_w - .24, -half_d + .22, half_d - .22,
+           top, top + .22, "#3B4849")
+
+    g.group("后勤服务大厅 · 绿色蓝玻璃商业幕墙")
+    span = w - 1.3
+    _glazing(south, -span / 2, span / 2, .42, 3.56, -.026,
+             "#3C9B82", divisions=10, trim=.085, frame="#263C3C")
+    _glazing(south, -span / 2, span / 2, 3.66, 6.55, -.026,
+             "#2B7076", divisions=10, trim=.075, frame="#263C3C")
+    for x in _centres(span, 10):
+        south.solid(x - .032, x + .032, .42, 6.55, -.082, -.024, "#1F3B3D")
+    for u in (-half_w + .72, half_w - .72):
+        south.solid(u - .24, u + .24, .38, 6.62, -.11, -.02, "#D2D8C9")
+
+    g.group("后勤服务大厅 · 黑色入口雨棚与首层橱窗")
+    _block(g, -w * .34, w * .34, -half_d - 1.02, -half_d - .05,
+           3.55, 3.82, "#202C31")
+    _block(g, -w * .34, w * .34, -half_d - .18, -half_d + .03,
+           3.82, 3.94, "#6C7E7B")
+    for x in (-w * .27, w * .27):
+        g.beam((x, -half_d - .72, .34), (x, -half_d - .72, 3.55), .075, "#D6D9D0", 8)
+    for u in _centres(w * .72, 5):
+        south.solid(u - .055, u + .055, .47, 2.95, -.11, -.045, "#D0D8C9")
+    _steps(g, w * .33, -half_d - 1.10, -half_d - .08)
+    _handrails(g, w * .33, -half_d - 1.10, -half_d)
+
+    g.group("后勤服务大厅 · 侧向橱窗与绿色招牌")
+    for side, face in ((1, east), (-1, _Face(g, WEST, w, d))):
+        _glazing(face, -half_d + 1.1, half_d - 1.1, 1.05, 3.22,
+                 -.032, "#3B8B83", divisions=4, trim=.07, frame="#253A3C")
+        for z in (5.22, 6.32):
+            face.panel(-half_d + 1.2, half_d - 1.2, z, z + .11, -.085, "#76B58D")
+    _block(g, -w * .24, w * .24, -half_d - .12, -half_d - .04,
+           5.95, 6.72, "#3D9C78")
 
 
 _BUILDERS = {
@@ -577,6 +654,7 @@ _BUILDERS = {
     "四食堂": _four,
     "五食堂": _five,
     "六食堂": _six,
+    "后勤服务大厅 · 民大超市": _service_hall,
 }
 NAMES = frozenset(_BUILDERS)
 

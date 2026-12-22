@@ -1,0 +1,522 @@
+[
+  {
+    "idx": 0,
+    "id": "16401768",
+    "name": "南大门",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/01_南大门_16401768.jpg"
+  },
+  {
+    "idx": 1,
+    "id": "16405542",
+    "name": "南大门路口",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/02_南大门路口_16405542.jpg"
+  },
+  {
+    "idx": 2,
+    "id": "16401764",
+    "name": "图书馆（南馆）",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/03_图书馆_南馆_16401764.jpg"
+  },
+  {
+    "idx": 3,
+    "id": "16401763",
+    "name": "图书馆（南馆）左侧",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/04_图书馆_南馆_左侧_16401763.jpg"
+  },
+  {
+    "idx": 4,
+    "id": "16401765",
+    "name": "南区行政楼",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/05_南区行政楼_16401765.jpg"
+  },
+  {
+    "idx": 5,
+    "id": "16401766",
+    "name": "同辉堂",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/06_同辉堂_16401766.jpg"
+  },
+  {
+    "idx": 6,
+    "id": "16401758",
+    "name": "群言堂",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/07_群言堂_16401758.jpg"
+  },
+  {
+    "idx": 7,
+    "id": "16405543",
+    "name": "群言堂、同辉堂侧面",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/08_群言堂_同辉堂侧面_16405543.jpg"
+  },
+  {
+    "idx": 8,
+    "id": "16401759",
+    "name": "慧智楼",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/09_慧智楼_16401759.jpg"
+  },
+  {
+    "idx": 9,
+    "id": "16401762",
+    "name": "慧智楼、明德楼背面",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/10_慧智楼_明德楼背面_16401762.jpg"
+  },
+  {
+    "idx": 10,
+    "id": "16365863",
+    "name": "三食堂",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/11_三食堂_16365863.jpg"
+  },
+  {
+    "idx": 11,
+    "id": "16401761",
+    "name": "梦云湖",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/12_梦云湖_16401761.jpg"
+  },
+  {
+    "idx": 12,
+    "id": "16365862",
+    "name": "民族团结碑",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/13_民族团结碑_16365862.jpg"
+  },
+  {
+    "idx": 13,
+    "id": "16401757",
+    "name": "体育馆",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/14_体育馆_16401757.jpg"
+  },
+  {
+    "idx": 14,
+    "id": "16401756",
+    "name": "体育馆侧面",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/15_体育馆侧面_16401756.jpg"
+  },
+  {
+    "idx": 15,
+    "id": "16511485",
+    "name": "敬文园南楼",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/16_敬文园南楼_16511485.jpg"
+  },
+  {
+    "idx": 16,
+    "id": "16365865",
+    "name": "一食堂",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/17_一食堂_16365865.jpg"
+  },
+  {
+    "idx": 17,
+    "id": "16365866",
+    "name": "拉萨路",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/18_拉萨路_16365866.jpg"
+  },
+  {
+    "idx": 18,
+    "id": "16365864",
+    "name": "二食堂",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/19_二食堂_16365864.jpg"
+  },
+  {
+    "idx": 19,
+    "id": "16511486",
+    "name": "图书馆（北馆）",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/20_图书馆_北馆_16511486.jpg"
+  },
+  {
+    "idx": 20,
+    "id": "16511487",
+    "name": "图书馆（南馆）背面",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/21_图书馆_南馆_背面_16511487.jpg"
+  },
+  {
+    "idx": 21,
+    "id": "16511488",
+    "name": "心韵楼",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/22_心韵楼_16511488.jpg"
+  },
+  {
+    "idx": 22,
+    "id": "16511489",
+    "name": "心韵楼背面",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/23_心韵楼背面_16511489.jpg"
+  },
+  {
+    "idx": 23,
+    "id": "16511490",
+    "name": "新星剧场",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/24_新星剧场_16511490.jpg"
+  },
+  {
+    "idx": 24,
+    "id": "16511491",
+    "name": "四食堂",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/25_四食堂_16511491.jpg"
+  },
+  {
+    "idx": 25,
+    "id": "16511492",
+    "name": "神韵楼",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/26_神韵楼_16511492.jpg"
+  },
+  {
+    "idx": 26,
+    "id": "16511493",
+    "name": "舞韵楼",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/27_舞韵楼_16511493.jpg"
+  },
+  {
+    "idx": 27,
+    "id": "16511494",
+    "name": "金杏大道",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/28_金杏大道_16511494.jpg"
+  },
+  {
+    "idx": 28,
+    "id": "16511495",
+    "name": "游泳池",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/29_游泳池_16511495.jpg"
+  },
+  {
+    "idx": 29,
+    "id": "16511496",
+    "name": "校医院",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/30_校医院_16511496.jpg"
+  },
+  {
+    "idx": 30,
+    "id": "16511497",
+    "name": "明德楼",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/31_明德楼_16511497.jpg"
+  },
+  {
+    "idx": 31,
+    "id": "16511498",
+    "name": "石榴籽广场1",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/32_石榴籽广场1_16511498.jpg"
+  },
+  {
+    "idx": 32,
+    "id": "16511499",
+    "name": "银杏大道",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/33_银杏大道_16511499.jpg"
+  },
+  {
+    "idx": 33,
+    "id": "16511500",
+    "name": "学生公寓服务中心",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/34_学生公寓服务中心_16511500.jpg"
+  },
+  {
+    "idx": 34,
+    "id": "16511501",
+    "name": "石榴籽广场",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/35_石榴籽广场_16511501.jpg"
+  },
+  {
+    "idx": 35,
+    "id": "16511502",
+    "name": "南区运动场",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/36_南区运动场_16511502.jpg"
+  },
+  {
+    "idx": 36,
+    "id": "16365861",
+    "name": "贵阳路与银杏大道交叉路口",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/37_贵阳路与银杏大道交叉路口_16365861.jpg"
+  },
+  {
+    "idx": 37,
+    "id": "16365860",
+    "name": "南区网球场",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/38_南区网球场_16365860.jpg"
+  },
+  {
+    "idx": 38,
+    "id": "16531078",
+    "name": "昆明路",
+    "zone": "south",
+    "category": "南区",
+    "file": "south/39_昆明路_16531078.jpg"
+  },
+  {
+    "idx": 39,
+    "id": "16365869",
+    "name": "西南门",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/01_西南门_16365869.jpg"
+  },
+  {
+    "idx": 40,
+    "id": "16365868",
+    "name": "西南门路口",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/02_西南门路口_16365868.jpg"
+  },
+  {
+    "idx": 41,
+    "id": "16365851",
+    "name": "兰州路路口",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/03_兰州路路口_16365851.jpg"
+  },
+  {
+    "idx": 42,
+    "id": "16365849",
+    "name": "敬文园北楼",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/04_敬文园北楼_16365849.jpg"
+  },
+  {
+    "idx": 43,
+    "id": "16365857",
+    "name": "五食堂",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/05_五食堂_16365857.jpg"
+  },
+  {
+    "idx": 44,
+    "id": "16365850",
+    "name": "北区运动场",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/06_北区运动场_16365850.jpg"
+  },
+  {
+    "idx": 45,
+    "id": "16365854",
+    "name": "北区足球场",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/07_北区足球场_16365854.jpg"
+  },
+  {
+    "idx": 46,
+    "id": "16365852",
+    "name": "北区篮球场",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/08_北区篮球场_16365852.jpg"
+  },
+  {
+    "idx": 47,
+    "id": "16365856",
+    "name": "风雨球场",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/09_风雨球场_16365856.jpg"
+  },
+  {
+    "idx": 48,
+    "id": "16365853",
+    "name": "青春大道",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/10_青春大道_16365853.jpg"
+  },
+  {
+    "idx": 49,
+    "id": "16365855",
+    "name": "六食堂",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/11_六食堂_16365855.jpg"
+  },
+  {
+    "idx": 50,
+    "id": "16365859",
+    "name": "青春大道路口",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/12_青春大道路口_16365859.jpg"
+  },
+  {
+    "idx": 51,
+    "id": "16365858",
+    "name": "红杏大道路口",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/13_红杏大道路口_16365858.jpg"
+  },
+  {
+    "idx": 52,
+    "id": "16401754",
+    "name": "桥",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/14_桥_16401754.jpg"
+  },
+  {
+    "idx": 53,
+    "id": "16528743",
+    "name": "东北门",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/15_东北门_16528743.jpg"
+  },
+  {
+    "idx": 54,
+    "id": "16528744",
+    "name": "博识楼",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/16_博识楼_16528744.jpg"
+  },
+  {
+    "idx": 55,
+    "id": "16528745",
+    "name": "后勤服务大厅",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/17_后勤服务大厅_16528745.jpg"
+  },
+  {
+    "idx": 56,
+    "id": "16528746",
+    "name": "映月潭",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/18_映月潭_16528746.jpg"
+  },
+  {
+    "idx": 57,
+    "id": "16528747",
+    "name": "呼和浩特路",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/19_呼和浩特路_16528747.jpg"
+  },
+  {
+    "idx": 58,
+    "id": "16528748",
+    "name": "春晖广场",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/20_春晖广场_16528748.jpg"
+  },
+  {
+    "idx": 59,
+    "id": "16528749",
+    "name": "博才楼",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/21_博才楼_16528749.jpg"
+  },
+  {
+    "idx": 60,
+    "id": "16528750",
+    "name": "北区学术报告厅",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/22_北区学术报告厅_16528750.jpg"
+  },
+  {
+    "idx": 61,
+    "id": "16528751",
+    "name": "北区行政楼",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/23_北区行政楼_16528751.jpg"
+  },
+  {
+    "idx": 62,
+    "id": "16528752",
+    "name": "乌鲁木齐路",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/24_乌鲁木齐路_16528752.jpg"
+  },
+  {
+    "idx": 63,
+    "id": "16528753",
+    "name": "银川路",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/25_银川路_16528753.jpg"
+  },
+  {
+    "idx": 64,
+    "id": "16528754",
+    "name": "兰州路",
+    "zone": "north",
+    "category": "北区",
+    "file": "north/26_兰州路_16528754.jpg"
+  }
+]

@@ -23,11 +23,19 @@ OPAL = "#E3EDEB"
 FENCE_WIRE = "#638078"
 FENCE_POST = "#4D6863"
 
-# The covered court is a four-court transverse bank. The earlier export kept
-# only two courts, while the public panorama shows four continuous courts.
-# The centres and reduced playable width keep the bank inside the authored deck.
-COURT_CENTERS = tuple((x, 0.0) for x in (-21.45, -7.15, 7.15, 21.45))
+# The covered court is a four-court transverse bank. Keep the complete court
+# layout in the parameterized source so the Blender export and the web checker
+# share one coordinate system. The 13.80 m playable width leaves a 1.50 m
+# service strip at both long edges of the 40 m deck.
+COURT_PITCH = 14.30
+COURT_CENTERS = tuple((COURT_PITCH * (i - 1.5), 0.0) for i in range(4))
 COURT_HALF_WIDTH = 6.90
+COURT_HALF_LENGTH = 14.23
+
+
+def court_local_bounds():
+    """Return the authored red apron and blue court bounds in local axes."""
+    return (-28.35, 28.35, -17.78, 17.78)
 
 
 def world(x, y):
@@ -173,9 +181,11 @@ def _interior(g):
     _rect(g, -DECK_LENGTH / 2, DECK_LENGTH / 2, -DECK_WIDTH / 2, DECK_WIDTH / 2,
           -0.015, DECK_Z, "#9EA39D")
     g.group("风雨球场篮球运动面蓝底红边")
-    _paint(g, -28.35, 28.35, -17.78, 17.78, DECK_Z + 0.005, "#AB5F55")
+    apron_x0, apron_x1, apron_y0, apron_y1 = court_local_bounds()
+    _paint(g, apron_x0, apron_x1, apron_y0, apron_y1, DECK_Z + 0.005, "#AB5F55")
     for x, y in COURT_CENTERS:
-        _paint(g, x - COURT_HALF_WIDTH, x + COURT_HALF_WIDTH, y - 14.23, y + 14.23,
+        _paint(g, x - COURT_HALF_WIDTH, x + COURT_HALF_WIDTH,
+               y - COURT_HALF_LENGTH, y + COURT_HALF_LENGTH,
                DECK_Z + 0.010, "#545C97")
     g.group("风雨球场划线与深蓝篮架")
     for x, y in COURT_CENTERS:

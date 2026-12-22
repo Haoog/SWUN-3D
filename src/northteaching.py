@@ -220,6 +220,12 @@ def _bocai(g, w, d):
                   center, 4.3, range(6), width=.56)
     _grid(_Facade(g, 1, 0, w / 2, d), 0, 4.3, range(6), width=.49)
     _grid(_Facade(g, -1, 0, w / 2, d), 0, 4.3, range(6), width=.49)
+    g.group("博才楼 · 白色首层柱廊与入口雨棚")
+    front = -d / 2 - .12
+    for x in (-16.5, -10.5, -4.5, 1.5, 7.5, 13.5):
+        g.box((x, front + .34, 1.82), (.54, .55, 3.42), _WHITE)
+    g.box((-1.5, front - .28, 3.62), (35.0, 1.25, .24), _STONE)
+    g.box((-1.5, front - .34, 3.48), (33.8, .16, .10), _FRAME)
 
     g.group("白色架空方窗楼 · 二层玻璃栏板")
     span = north_start - south_end
@@ -290,6 +296,10 @@ def _boshi(g, w, d, f):
             for row in range(2, 4):
                 face.window(2 * i - 9, row * _STORY + 1.90, 1.96, 3.27,
                             _GLASS[(i // 2 + row) % 4], split=True)
+    g.group("博识楼 · 红色入口横幅与白色门厅")
+    for y in (front - .10, rear + .10):
+        g.box((0, y, 6.48), (11.6, .14, .72), "#A93432")
+        g.box((0, y + (-.12 if y < 0 else .12), 4.34), (13.8, .10, .14), _STONE)
 
 
 def _lab_gallery(g, w, d, f):
@@ -438,6 +448,10 @@ def _court_ground(g):
             _hedge(g, (sx * 13.93, sy * 19.39), (sx * 18.67, sy * 10.61), .8, .266, .45, dark)
             _hedge(g, (sx * 15.03, sy * 19.52), (sx * 19.31, sy * 11.58), .88, .266, .73, light)
     _sandstone(g)
+    g.group("春晖广场 · 红色入口横幅与对景标识")
+    for x, y in ((-31.8, -21.9), (31.8, 21.9)):
+        g.box((x, y, 3.10), (7.8, .16, .62), "#A93432")
+        g.box((x, y + (.18 if y < 0 else -.18), 2.67), (8.5, .09, .10), _STONE)
 
 
 def _boshi_forecourt(g):

@@ -382,6 +382,27 @@ def _dorm(g, w, d, floors, v):
               exposed=lake and w >= 35 and not name.endswith("侧楼"))
     if tall:
         _tall_stairs(g, x0, body_west, d, floors)
+    if name.startswith("30栋") or name.startswith("敬文园北楼横翼"):
+        # The panorama shows a dark entrance canopy, a low brick annex and a
+        # maker-centre style sign at the court-facing edge of the north block.
+        g.group("敬文园北楼 · 深入口雨棚与 Maker Center 门厅")
+        front_y = -d / 2 - .72
+        canopy_w = min(w * .58, 25.0)
+        g.box((0, front_y, 3.42), (canopy_w, 1.52, .18), "#28363A")
+        g.box((0, front_y + .52, 3.29), (canopy_w + .18, .12, .12), "#A8B0AC")
+        for u in (-canopy_w * .43, canopy_w * .43):
+            g.box((u, front_y, 1.84), (.15, .15, 3.00), _STONE)
+        g.box((0, front_y + .06, 4.18), (min(canopy_w * .58, 13.0), .08, .62), "#3F626A")
+        # A light sign bar preserves the Maker Center identification at aerial
+        # scale without creating a separate high-poly text mesh per wing.
+        g.box((0, front_y - .055, 4.18), (min(canopy_w * .42, 9.4), .026, .11), _STONE)
+        if name.startswith("敬文园北楼横翼"):
+            annex_w = min(w * .72, 23.0)
+            g.group("敬文园北楼 · 低层砖红附属体与钢棚")
+            g.box((-w * .28, d / 2 + 1.16, 1.72), (annex_w, 2.26, 3.44), wall)
+            g.box((-w * .28, d / 2 + 1.16, 3.56), (annex_w + .22, 2.42, .16), "#79817E")
+            for u in (-w * .28 - annex_w * .34, -w * .28, -w * .28 + annex_w * .34):
+                g.beam((u, d / 2 + .18, 3.63), (u, d / 2 + 2.1, 3.63), .042, "#566465", n=6)
     _dorm_roof(g, w, d, height, wall, profile, core, v, stair_width)
 
 

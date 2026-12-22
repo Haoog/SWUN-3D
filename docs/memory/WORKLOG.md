@@ -50,3 +50,17 @@
 - 结束提交 e4bd58e1c9be55c41f16c9e639e5c72b738dc3fc
 - 结果 修复全面扫描发现的全部问题：preview.mjs 支持拆分资源预览并防路径穿越、patch_windcourt.py 修复非幂等并清理冗余代码、createRoomCache 改为切换成功后释放旧缓存、leaveRoom 焦点回退、fetchAsset 按版本化参数决定缓存策略并透传错误原因、build.mjs 自动生成资源版本并动态注入 CSP、同步 README 与 CI 校验、补充回归测试、修正权限并清理临时缓存。全部测试通过(memory 3/3, viewer 3/3, atlas 85/85)
 - 长期记忆 本轮未标记可复用经验
+
+## 2026-12-22T09:42:28.993Z · completed · realism
+
+- 起始提交 4cd24e10bccbd766375bd463612a64e54f3434c8
+- 结束提交 4cd24e10bccbd766375bd463612a64e54f3434c8
+- 结果 完成北区16张720yun全景审计，确认风雨球场、室外篮球场、足球场、橙蓝看台、春晖广场、六食堂和映月潭高价值构件已在导出场景中落地，并为校正层增加证据回归检查
+- 长期记忆 本轮未标记可复用经验
+
+## 2026-12-22T14:52:10.720Z · completed · realism
+
+- 起始提交 4cd24e10bccbd766375bd463612a64e54f3434c8
+- 结束提交 4cd24e10bccbd766375bd463612a64e54f3434c8
+- 结果 完成全校实景与性能修复。Blender 4.5.18 在受限命令环境的 Metal 初始化阶段崩溃，改用官方 Blender 5.3.0 临时提取版完成参数化重导。修复风雨球场统一坐标与幂等校正检查、南区体育馆泳池网球场、后勤服务大厅、食堂与教学立面识别物、阴影策略、湖岸卵石和道路绿篱。check_site 0 warnings、patch_windcourt 通过、viewer 3/3、atlas 85/85、memory check 通过、拆分站点构建通过。
+- 长期记忆 MEM-REALISM-004

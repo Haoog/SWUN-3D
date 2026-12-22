@@ -347,7 +347,7 @@ test('风雨球场沿中线从缓坡进入场内，柱脚和篮球架均挡路',
 
 test('风雨球场保留四片场地、外围围栏和网球场连接道路',()=>{
   const surface=scene.meshes.find(({name})=>name.includes('风雨球场 · 风雨球场篮球运动面蓝底红边'));
-  const fence=scene.meshes.find(({name})=>name.includes('风雨球场 · 拦球围栏与开敞入口'));
+  const fence=scene.meshes.find(({name})=>name.includes('风雨球场拦球围栏与开敞入口'));
   const colors=surface ? Buffer.from(surface.c,'base64') : Buffer.alloc(0);
   let blueTriangles=0;
   for(let i=0;i+2<colors.length;i+=3) {
