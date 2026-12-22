@@ -28,6 +28,9 @@ jobs:
       - name: Test memory workflow
         run: node --test tools/memory/memory.test.mjs
 
+      - name: Install viewer dependencies
+        run: npm --prefix viewer ci
+
       - name: Install atlas dependencies
         run: npm --prefix atlas ci
 
