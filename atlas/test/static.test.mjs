@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { assembleHtml, defaults } from '../build.mjs';
 import { prepareAtlas } from '../data.mjs';
+import { serverFor } from '../preview.mjs';
 import { loadGzipJson } from '../../viewer/src/model.js';
 
 async function outputPath(t) {
@@ -37,7 +38,7 @@ test('movies:false 移除电影入口、提示和播放器，保留地图降级�
   assert.ok(html.includes('id="search-status" class="map-result-count"'));
   assert.ok(html.includes('id="scene-data"') && html.includes('data-action="room-enter"'));
   assert.match(script(html), /mode:"cors"/);
-  assert.match(script(html), /cache:"no-store"/);
+  assert.match(script(html), /cache:[^}]*"default":"no-store"/);
   assert.match(script(html), /credentials:"omit"/);
   const atlas = JSON.parse(html.match(/id="atlas-data"[^>]*>([^<]+)<\/script>/)[1]);
   assert.equal(atlas.flight, null);
@@ -94,16 +95,17 @@ test('--split-assets 输出轻量 HTML、外置资源和可校验的室内 URL',
   const assetDir = join(dir, 'assets');
 
   assert.ok(split.bytes < 2_000_000, `拆包 HTML 仍然过大：${split.bytes}`);
-  assert.match(html, /data-scene-url="\.\/assets\/scene\.json"/);
-  assert.match(html, /data-details-url="\.\/assets\/atlas-details\.json"/);
+  assert.match(html, /data-scene-url="\.\/assets\/scene\.json\?v=[0-9a-f]{12}"/);
+  assert.match(html, /data-details-url="\.\/assets\/atlas-details\.json\?v=[0-9a-f]{12}"/);
+  assert.doesNotMatch(html, /https:\/\/haoog\.github\.io/);
   assert.equal(html.match(/id="scene-data"[^>]*>([^<]*)<\/script>/)[1], '');
   assert.doesNotMatch(html, /id="atlas-details"/);
   assert.doesNotMatch(html, /id="room-(?:reading|lecture)-data"/);
   assert.ok(atlas.assets?.scene?.sha256 && atlas.assets?.details?.sha256);
   assert.equal(atlas.rooms.length, 2);
   for (const room of atlas.rooms) {
-    assert.match(room.url, new RegExp(`^\\.\\/assets\\/${room.id}\\.json$`));
-    const packed = await readFile(join(dir, room.url.slice('./'.length)));
+    assert.match(room.url, new RegExp(`^\\.\\/assets\\/${room.id}\\.json\\?v=[0-9a-f]{12}$`));
+    const packed = await readFile(join(dir, room.url.slice('./'.length).split('?')[0]));
     assert.equal(createHash('sha256').update(packed).digest('hex'), room.sha256);
   }
 
@@ -126,6 +128,26 @@ test('--split-assets 输出轻量 HTML、外置资源和可校验的室内 URL',
   const cdnHtml = await readFile(cdnOutput, 'utf8');
   const cdnAtlas = JSON.parse(cdnHtml.match(/id="atlas-data"[^>]*>([^<]+)<\/script>/)[1]);
   assert.match(cdnHtml, new RegExp(`data-scene-url="${cdnBase}scene\\.json\\?v=test-version"`));
+  assert.match(cdnHtml, /connect-src 'self' https:\/\/cdn\.jsdelivr\.net;/);
+  assert.match(cdnHtml, /img-src 'self' https:\/\/cdn\.jsdelivr\.net data: blob:;/);
   assert.equal(cdnAtlas.assets.scene.url, `${cdnBase}scene.json?v=test-version`);
   assert.ok(cdnAtlas.rooms.every((room) => room.url === `${cdnBase}${room.id}.json?v=test-version`));
+});
+
+test('preview.mjs 支持拆分资源预览并拦截路径穿越', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'atlas-preview-'));
+  t.after(() => rm(dir, {recursive:true, force:true}));
+  const output = join(dir, 'index.html');
+  await assembleHtml({output, movies:false, splitAssets:true});
+  const srv = serverFor(output);
+  t.after(() => new Promise(resolve => srv.close(resolve)));
+  await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${srv.address().port}`;
+  for (const path of ['/', '/assets/scene.json?v=test', '/assets/atlas-details.json', '/assets/sky.jpg']) {
+    const res = await fetch(origin + path);
+    assert.equal(res.status, 200, path);
+    await res.arrayBuffer();
+  }
+  const blocked = await fetch(origin + '/assets/%2e%2e/index.html');
+  assert.equal(blocked.status, 404);
 });

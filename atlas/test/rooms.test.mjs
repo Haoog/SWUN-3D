@@ -160,11 +160,12 @@ test('室内模型缓存只保留一间，取消加载不会切入室内', async
   settle(lecture);
   assert.equal(await pending,null);
   assert.equal(created,1);
-  assert.equal(disposed,1);
+  assert.equal(disposed,0,'取消加载时不应提前销毁已缓存的旧室内');
   const retry = cache.open(lecture);
   settle(lecture);
   assert.equal((await retry).id,'lecture');
   assert.equal(created,2);
+  assert.equal(disposed,1,'切换到新室内后再销毁旧室内');
 });
 
 test('室内 gzip、散列和元数据内嵌，缺一间或全部缺失时仍能打包室外', async (t) => {

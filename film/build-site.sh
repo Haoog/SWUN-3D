@@ -11,6 +11,7 @@ bash film/skies.sh
 "$BL" -t 3 --factory-startup -b --python-exit-code 1 -P src/build.py
 "$PY" src/check_site.py
 "$BL" -t 3 -b work/site.blend --python-exit-code 1 -P src/export.py
+"$PY" tools/scene/patch_windcourt.py --check
 "$BL" -t 3 --factory-startup -b --python-exit-code 1 -P src/rooms.py
 "$BL" -t 3 --factory-startup -b --python-exit-code 1 -P film/motion_meshes.py
 "$PY" film/pack.py

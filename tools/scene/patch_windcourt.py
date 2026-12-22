@@ -115,7 +115,6 @@ def fence_segment(triangles: list[tuple[list[float], tuple[int, int, int]]], a: 
     length = math.hypot(b[0] - a[0], b[1] - a[1])
     panels = max(1, math.ceil(length / 3.1))
     dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
-    nx, ny = -dy, dx
 
     def at(distance: float, z: float) -> tuple[float, float, float]:
         return (a[0] + dx * distance, a[1] + dy * distance, z)
@@ -131,10 +130,7 @@ def fence_segment(triangles: list[tuple[list[float], tuple[int, int, int]]], a: 
     for index in range(1, math.ceil(length / .75)):
         distance = min(length - .04, index * .75)
         x, y, _ = at(distance, FENCE_BASE + height / 2)
-        if abs(dy) < .5:
-            box(triangles, (x, y, FENCE_BASE + height / 2), (.025, .025, height - .18), wire_rgb)
-        else:
-            box(triangles, (x, y, FENCE_BASE + height / 2), (.025, .025, height - .18), wire_rgb)
+        box(triangles, (x, y, FENCE_BASE + height / 2), (.025, .025, height - .18), wire_rgb)
 
 
 def unit_box_mesh(name: str, rgb: tuple[int, int, int], segments: list[tuple[tuple[float, float], tuple[float, float], float, float]]) -> dict:
@@ -159,22 +155,29 @@ def patch_windcourt(scene: dict) -> None:
     surface_triangles = rectangle(-28.35, 28.35, -17.78, 17.78, colour("#AB5F55"), FENCE_BASE + .005)
     for x in COURT_CENTERS:
         surface_triangles.extend(rectangle(x - 6.90, x + 6.90, -14.23, 14.23, colour("#545C97"), FENCE_BASE + .010))
-    surface["p"] = mesh_from_triangles("surface", surface_triangles, [[0, 0, 0, 0, 1, 1, 1]])["p"]
-    surface["c"] = mesh_from_triangles("surface", surface_triangles, [[0, 0, 0, 0, 1, 1, 1]])["c"]
-    surface["t"] = [point_transform(*CENTER)]
+    surface_mesh = mesh_from_triangles("surface", surface_triangles, [point_transform(*CENTER)])
+    surface["p"] = surface_mesh["p"]
+    surface["c"] = surface_mesh["c"]
+    surface["t"] = surface_mesh["t"]
 
     source_triangles = decode_mesh(markings)
-    left = [(tri, rgb) for tri, rgb in source_triangles if sum(vertex[0] for vertex in (tri[0:3], tri[3:6], tri[6:9])) / 3 < 0]
-    right = [(tri, rgb) for tri, rgb in source_triangles if sum(vertex[0] for vertex in (tri[0:3], tri[3:6], tri[6:9])) / 3 >= 0]
-    expanded = []
-    for target in COURT_CENTERS:
-        source, origin = (left, -10.4) if target < 0 else (right, 10.4)
-        delta = target - origin
-        for tri, rgb in source:
-            expanded.append(([value + delta if index % 3 == 0 else value for index, value in enumerate(tri)], rgb))
-    markings["p"] = mesh_from_triangles("markings", expanded, [[0, 0, 0, 0, 1, 1, 1]])["p"]
-    markings["c"] = mesh_from_triangles("markings", expanded, [[0, 0, 0, 0, 1, 1, 1]])["c"]
-    markings["t"] = [point_transform(*CENTER)]
+    xs = [vertex[0] for tri, _ in source_triangles for vertex in (tri[0:3], tri[3:6], tri[6:9])]
+    # Keep patch_windcourt idempotent: only expand from the original two-court layout.
+    if xs and (min(xs) < -20.0 or max(xs) > 20.0):
+        markings["t"] = [point_transform(*CENTER)]
+    else:
+        left = [(tri, rgb) for tri, rgb in source_triangles if sum(vertex[0] for vertex in (tri[0:3], tri[3:6], tri[6:9])) / 3 < 0]
+        right = [(tri, rgb) for tri, rgb in source_triangles if sum(vertex[0] for vertex in (tri[0:3], tri[3:6], tri[6:9])) / 3 >= 0]
+        expanded = []
+        for target in COURT_CENTERS:
+            source, origin = (left, -10.4) if target < 0 else (right, 10.4)
+            delta = target - origin
+            for tri, rgb in source:
+                expanded.append(([value + delta if index % 3 == 0 else value for index, value in enumerate(tri)], rgb))
+        markings_mesh = mesh_from_triangles("markings", expanded, [point_transform(*CENTER)])
+        markings["p"] = markings_mesh["p"]
+        markings["c"] = markings_mesh["c"]
+        markings["t"] = markings_mesh["t"]
 
     meshes[:] = [entry for entry in meshes if not entry["name"].startswith("风雨球场 · 拦球围栏与开敞入口")
                  and not entry["name"].startswith("校园 · 五六食堂连接车行道")
@@ -224,8 +227,16 @@ def check(scene: dict, report: dict) -> None:
     if missing:
         raise SystemExit(f"缺少场景校正网格：{', '.join(sorted(missing))}")
     surface = next(entry for entry in scene["meshes"] if entry["name"] == "风雨球场 · 风雨球场篮球运动面蓝底红边")
-    if base64.b64decode(surface["c"]).count(bytes(colour("#545C97"))) != 8:
-        raise SystemExit("风雨球场蓝色场地面数量不符合四片布局")
+    surface_colors = base64.b64decode(surface["c"])
+    blue = bytes(colour("#545C97"))
+    blue_count = sum(1 for i in range(0, len(surface_colors), 3) if surface_colors[i:i + 3] == blue)
+    if blue_count != 8:
+        raise SystemExit(f"风雨球场蓝色场地面数量不符合四片布局（{blue_count}）")
+    markings = next(entry for entry in scene["meshes"] if entry["name"] == "风雨球场 · 风雨球场划线与深蓝篮架")
+    marking_tris = decode_mesh(markings)
+    xs = [vertex[0] for tri, _ in marking_tris for vertex in (tri[0:3], tri[3:6], tri[6:9])]
+    if not xs or min(xs) > -20.0 or max(xs) < 20.0 or len(marking_tris) > 30000:
+        raise SystemExit(f"风雨球场划线与篮架布局异常（tris={len(marking_tris)}）")
     if not any({tuple(path[0]), tuple(path[1])} == {(289.4, 352.5), (324, 350)}
                for path in report["paths"]):
         raise SystemExit("报告缺少六食堂连接道路")

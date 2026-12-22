@@ -18,16 +18,30 @@ export const defaults = {
 
 const escapeScript = (value) => value.replace(/<\/script/gi, '<\\/script');
 const normalizeAssetBase = (value) => value.endsWith('/') ? value : `${value}/`;
+const cspOriginsFor = (base) => {
+  try {
+    const origin = new URL(base).origin;
+    return origin && origin !== 'null' ? ` ${origin}` : '';
+  } catch {
+    return '';
+  }
+};
 
 export async function assembleHtml(options = {}) {
   const { scene, report, output, rooms, movies = true, splitAssets = false,
-    assetBase = './assets/', assetVersion = '' } = { ...defaults, ...options };
+    assetBase = './assets/', assetVersion } = { ...defaults, ...options };
   const publicAssetBase = normalizeAssetBase(assetBase);
-  const assetQuery = assetVersion ? `?v=${encodeURIComponent(assetVersion)}` : '';
-  const [sceneBytes, reportBytes, plan, indoor] = await Promise.all([
+  const [sceneBytes, reportBytes, plan] = await Promise.all([
     readFile(scene), readFile(report), readFile(resolve(root, '../src/plan.py'), 'utf8'),
-    prepareRooms(rooms, {splitAssets, assetBase:publicAssetBase, assetQuery}),
   ]);
+  const domeBytes=await readFile(resolve(dirname(scene),'atlas/sky.jpg'))
+    .catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
+  const computedVersion = splitAssets
+    ? createHash('sha256').update(sceneBytes).update(reportBytes).update(domeBytes ?? Buffer.alloc(0)).digest('hex').slice(0, 12)
+    : '';
+  const effectiveVersion = assetVersion === undefined ? computedVersion : assetVersion;
+  const assetQuery = effectiveVersion ? `?v=${encodeURIComponent(effectiveVersion)}` : '';
+  const indoor = await prepareRooms(rooms, {splitAssets, assetBase:publicAssetBase, assetQuery});
   const sceneData = validateExport(JSON.parse(gunzipSync(sceneBytes).toString('utf8')));
   const atlasData = prepareAtlas(sceneData, JSON.parse(reportBytes.toString('utf8')), plan, {
     scene: createHash('sha256').update(sceneBytes).digest('hex'),
@@ -45,8 +59,6 @@ export async function assembleHtml(options = {}) {
     .then(JSON.parse).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
   const traffic=await readFile(resolve(dirname(scene),'traffic-web/traffic.json'),'utf8')
     .then(JSON.parse).catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
-  const domeBytes=await readFile(resolve(dirname(scene),'atlas/sky.jpg'))
-    .catch(e=>{ if(e.code!=='ENOENT')throw e; return null; });
   const dome=domeBytes?.toString('base64') ?? null;
   const [template, style, threeLicense, esbuildLicense, bundle] = await Promise.all([
     readFile(resolve(root, 'index.html'), 'utf8'),
@@ -106,7 +118,6 @@ export async function assembleHtml(options = {}) {
       await writeFile(resolve(assetDirectory, name), bytes);
       return {url:`${publicAssetBase}${name}${assetQuery}`, sha256:digest, bytes:bytes.length};
     };
-    // Keep the gzip payload while using a neutral public extension. Some
     // Keep the gzip payload while using a JSON public MIME type. Some browser
     // clients block cross-origin binary downloads before fetch can read the
     // bytes. DecompressionStream still receives the original gzip data.
@@ -121,6 +132,7 @@ export async function assembleHtml(options = {}) {
     metadata.dome = assets.sky?.url ?? null;
   }
   const slots = {
+    CSP_ORIGINS: cspOriginsFor(publicAssetBase),
     INLINE_STYLE: style.code,
     SCENE_DATA: splitAssets ? '' : sceneBytes.toString('base64'),
     ATLAS_DATA: escapeScript(JSON.stringify(metadata)),

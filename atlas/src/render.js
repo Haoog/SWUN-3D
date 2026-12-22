@@ -546,6 +546,15 @@ export function createRenderer(canvas, data, atlas) {
     });
   }
 
-  return { renderer, scene, cityLayer, compact, hasCity:city.length>0, resize, render, setLight, setSeason, configureShadow,
+  function dispose() {
+    scene.traverse((node) => {
+      node.geometry?.dispose?.();
+      if (Array.isArray(node.material)) node.material.forEach((mat) => mat?.dispose?.());
+      else node.material?.dispose?.();
+    });
+    renderer.dispose();
+  }
+
+  return { renderer, scene, cityLayer, compact, hasCity:city.length>0, resize, render, setLight, setSeason, configureShadow, dispose,
     setCity:(next) => { cityVisible=next; } };
 }

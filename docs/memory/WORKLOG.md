@@ -36,3 +36,17 @@
 - 结束提交 b912cab704f2a2968086f7c4ed40d1acfd08db22
 - 结果 修复 swun.waynote.ink 旧部署、公网大文件传输慢、跨域资源缓存与浏览器拦截问题，当前域名通过保留自定义入口的 Pages iframe 稳定加载 b912cab 版本，并完成真实 Chrome 验收
 - 长期记忆 MEM-DEPLOY-003-CUSTOM-DOMAIN-LARGE-ASSETS
+
+## 2026-12-22T07:54:36.664Z · completed · audit
+
+- 起始提交 未记录
+- 结束提交 e4bd58e1c9be55c41f16c9e639e5c72b738dc3fc
+- 结果 完成项目全面只读扫描：全部测试通过(memory 3/3, viewer 3/3, atlas 84/84)，发现 preview.mjs 对拆分版 site 必现404、文档与拆分产物不符、patch_windcourt 非幂等Bug、fetchAsset no-store 且未启用版本参数、13.7MB 大文件双份重复、CI缓存缺失及记忆条目缺关联文件等优化项
+- 长期记忆 本轮未标记可复用经验
+
+## 2026-12-22T07:58:23.963Z · completed · bugfix
+
+- 起始提交 未记录
+- 结束提交 e4bd58e1c9be55c41f16c9e639e5c72b738dc3fc
+- 结果 修复全面扫描发现的全部问题：preview.mjs 支持拆分资源预览并防路径穿越、patch_windcourt.py 修复非幂等并清理冗余代码、createRoomCache 改为切换成功后释放旧缓存、leaveRoom 焦点回退、fetchAsset 按版本化参数决定缓存策略并透传错误原因、build.mjs 自动生成资源版本并动态注入 CSP、同步 README 与 CI 校验、补充回归测试、修正权限并清理临时缓存。全部测试通过(memory 3/3, viewer 3/3, atlas 85/85)
+- 长期记忆 本轮未标记可复用经验

@@ -1,12 +1,22 @@
-// A local QA server for browsers that decline media loaded from file URLs.
-// Only the explicit page and its three sibling videos are ever served.
+// A local QA server for browsers that decline media or assets loaded from file URLs.
+// Only the explicit page, its sibling videos, and files under ./assets/ are served.
 import { filmFiles } from './src/film.js';
 import { createServer } from 'node:http';
 import { stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
-import { resolve,dirname } from 'node:path';
+import { resolve, dirname, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pipeline } from 'node:stream';
+
+const assetMimeTypes = {
+  '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.gz': 'application/gzip',
+};
 
 export function rangeOf(header,size) {
   if(!header) return {start:0,end:size-1,partial:false};
@@ -18,13 +28,31 @@ export function rangeOf(header,size) {
   return {start,end,partial:true};
 }
 export function serverFor(html) {
-  const files=new Map([['/',[html,'text/html; charset=utf-8']]]);
+  const baseDir = dirname(resolve(html));
+  const assetRoot = resolve(baseDir, 'assets');
+  const files=new Map([['/',[resolve(html),'text/html; charset=utf-8']]]);
   for(const src of Object.values(filmFiles)){
     const name=src.slice(2);
-    files.set('/'+encodeURIComponent(name),[resolve(dirname(html),name),'video/mp4']);
+    files.set('/'+encodeURIComponent(name),[resolve(baseDir,name),'video/mp4']);
   }
+  const resolveEntry = (urlPath) => {
+    const direct = files.get(urlPath);
+    if (direct) return direct;
+    if (!urlPath.startsWith('/assets/')) return null;
+    let relative;
+    try {
+      relative = decodeURIComponent(urlPath.slice('/assets/'.length));
+    } catch {
+      return null;
+    }
+    if (!relative || relative.includes('\0') || relative.includes('\\')) return null;
+    const target = resolve(assetRoot, relative);
+    if (!target.startsWith(assetRoot + sep)) return null;
+    const type = assetMimeTypes[extname(target).toLowerCase()];
+    return type ? [target, type] : null;
+  };
   return createServer(async (req,res)=>{
-    const item=files.get(req.url.split('?')[0]);
+    const item=resolveEntry(req.url.split('?')[0]);
     if(!item || !['GET','HEAD'].includes(req.method))return res.writeHead(404).end();
     const [path,type]=item;
     const file=await stat(path).catch(()=>null);

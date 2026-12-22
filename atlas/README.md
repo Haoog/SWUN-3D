@@ -1,6 +1,6 @@
 # 漫游民大
 
-下载 [离线入口](../site/index.html) 后在浏览器中打开。场景、平面图、脚本和样式都嵌在 HTML 内。需要支持 WebGL 2 和 `DecompressionStream` 的新版浏览器。仓库已包含网页构建所需的数据。
+仓库内的 [site/](../site/) 是用于线上静态托管的**拆分资源版**（需通过 HTTP 服务或 `node atlas/preview.mjs site/index.html` 打开）。需要可离线直接双击打开的单文件 HTML 时，请执行不带 `--split-assets` 的构建命令。需要支持 WebGL 2 和 `DecompressionStream` 的新版浏览器。仓库已包含网页构建所需的数据。
 
 公开版使用 `--no-movies`，没有影片入口。默认构建另带电影联动，可将本地生成的 `campus.mp4`、`循光归来-竖屏.mp4` 和 `沿路看民大.mp4` 放到该 HTML 旁边。完整外景导出见[制作说明](../film/README.md)。
 
@@ -11,11 +11,11 @@ npm --prefix atlas ci --cache "$PWD/work/atlas/npm-cache"
 npm --prefix viewer ci
 npm --prefix atlas test
 npm --prefix atlas run build
-node atlas/build.mjs --no-movies --output site/index.html
+node atlas/build.mjs --no-movies --split-assets --output site/index.html
 node atlas/preview.mjs site/index.html
 ```
 
-默认读取 `work/scene.gz`、`work/report.json` 和 `src/plan.py` 的校界，也会尝试读取 `work/rooms/reading.gz`、`work/rooms/lecture.gz` 和 `work/rooms/rooms.json`，写入 `work/atlas/index.html`。可通过 `--scene`、`--report` 和 `--rooms` 指定其他输入，其中 `--rooms` 指向含这三个文件的目录。缺少单个室内文件时，构建会报告缺失项并保留室外与已就绪的室内。拆分资源使用 `.json` 公共扩展名承载 gzip 字节，避免部分浏览器拦截跨域二进制下载，网页仍通过 `DecompressionStream` 解压。HTML 中内嵌外景、报告、室内元数据和室内 gzip 的 SHA-256。构建复用旧 `viewer/src/model.js`，Three.js 由 atlas 自己的依赖锁解析。
+默认读取 `work/scene.gz`、`work/report.json` 和 `src/plan.py` 的校界，也会尝试读取 `work/rooms/reading.gz`、`work/rooms/lecture.gz` 和 `work/rooms/rooms.json`，写入 `work/atlas/index.html`。可通过 `--scene`、`--report` 和 `--rooms` 指定其他输入，其中 `--rooms` 指向含这三个文件的目录。缺少单个室内文件时，构建会报告缺失项并保留室外与已就绪的室内。拆分资源使用 `.json` 公共扩展名承载 gzip 字节，避免部分浏览器拦截跨域二进制下载，网页仍通过 `DecompressionStream` 解压；未显式传 `--asset-version` 时，构建器会基于场景、报告和天空摘要自动生成 `?v=` 查询参数。HTML 中内嵌外景、报告、室内元数据和室内 gzip 的 SHA-256。构建复用旧 `viewer/src/model.js`，Three.js 由 atlas 自己的依赖锁解析。
 
 ## 漫游
 

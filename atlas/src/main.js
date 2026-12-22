@@ -292,7 +292,8 @@ function createApp(atlas) {
       world.renderer.shadowMap.needsUpdate = true;
     }
     roomUI('outdoor');
-    $('.sightline .room-entry').focus({preventScroll:true});
+    const entry = $('.sightline .room-entry');
+    (entry && !entry.hidden && !entry.disabled ? entry : canvas).focus({preventScroll:true});
     announcement.textContent = '已返回校园';
     invalidate();
   }
@@ -832,12 +833,13 @@ async function sha256(bytes) {
 }
 
 async function fetchAsset(url, expected, label) {
+  const versioned = /[?&]v=/.test(url);
   const response = await fetch(url, {
     mode:'cors',
-    cache:'no-store',
+    cache:versioned ? 'default' : 'no-store',
     credentials:'omit',
   });
-  if (!response.ok) throw new Error(`${label}读取失败（${response.status}）。`);
+  if (!response.ok) throw new Error(`${label}读取失败（HTTP ${response.status}）。`);
   const bytes = await response.arrayBuffer();
   if (expected) {
     const actual = await sha256(bytes);
@@ -894,8 +896,9 @@ async function boot() {
   } catch (error) {
     console.error(error);
     const noWebGL = /WebGL|context/i.test(error.message);
+    const detailed = /^(?:当前浏览器|场景(?:资源|附加数据)?|.+读取失败|.+完整性校验失败)/.test(error.message);
     const message = noWebGL ? '无法启动三维场景。请用支持 WebGL 2 的新版浏览器打开。'
-      : error.message.startsWith('当前浏览器') ? error.message : '场景没能打开。请重新生成文件后再试。';
+      : detailed ? error.message : '场景没能打开。请重新生成文件后再试。';
     failure(message,Boolean(app));
   }
 }

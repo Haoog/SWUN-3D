@@ -1,7 +1,7 @@
 """Check nominal building envelopes and paths. No Blender runtime required."""
 import json
 from pathlib import Path
-from math import cos, sin, atan2, hypot, pi, isfinite
+from math import cos, sin, atan2, hypot, pi
 import itertools
 
 root=Path(__file__).resolve().parents[1]

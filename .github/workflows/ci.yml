@@ -20,7 +20,9 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          cache-dependency-path: atlas/package-lock.json
+          cache-dependency-path: |
+            atlas/package-lock.json
+            viewer/package-lock.json
 
       - name: Validate project memory
         run: node tools/memory/check.mjs
@@ -45,10 +47,12 @@ jobs:
       - name: Run atlas regression tests
         run: npm --prefix atlas test
 
-      - name: Build split web package
+      - name: Build split web package and verify committed site freshness
         run: |
           mkdir -p /tmp/campus-site
           node atlas/build.mjs --no-movies --split-assets --output /tmp/campus-site/index.html
+          cmp -s /tmp/campus-site/index.html site/index.html || (echo "site/index.html 与最新拆分构建不一致，请重新运行 node atlas/build.mjs --no-movies --split-assets --output site/index.html" && exit 1)
+          cmp -s /tmp/campus-site/assets/scene.json site/assets/scene.json
 
       - name: Check patch formatting
         run: git diff --check

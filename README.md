@@ -4,7 +4,13 @@
 
 ## 直接体验
 
-下载 [site/index.html](site/index.html) 到本地，在支持 WebGL 2 的现代浏览器里打开。GitHub 文件页显示的是项目文件，下载时请选择 **Download raw file**。网页内嵌交互所需的模型、地图和脚本，可离线使用。公开版本不包含电影。
+仓库内的 [site/](site/) 是用于线上静态托管的**拆分资源版**（`site/index.html` 约 1 MB，场景与室内模型外置在 `site/assets/`），需通过 HTTP 服务或本机预览打开，不能只单独下载 `index.html` 用 `file://` 打开。公开版本不包含电影。
+
+如需**离线单文件版本**，可在本地执行不带 `--split-assets` 的构建命令：
+
+```sh
+node atlas/build.mjs --no-movies --output work/atlas/index.html
+```
 
 - **俯瞰**　拖动旋转，滚轮缩放，手机双指缩放。按 `0` 回到总览。
 - **步行**　在地图选择地点，点「到这里步行」。按 `WASD` 移动，拖动转头，手机使用方向板。
@@ -22,11 +28,11 @@ npm --prefix atlas ci
 npm --prefix viewer ci
 npm --prefix atlas test
 npm --prefix viewer test
-node atlas/build.mjs --no-movies --output site/index.html
+node atlas/build.mjs --no-movies --split-assets --output site/index.html
 node atlas/preview.mjs site/index.html
 ```
 
-最后一行启动[本机预览](http://127.0.0.1:47431/)，按 Control+C 停止。静态站点只需提供 `site/` 内的文件。浏览器在访问者设备上实时绘制三维场景。若使用缓存，更新页面后应同步更新缓存。
+最后一行启动[本机预览](http://127.0.0.1:47431/)（已支持 `./assets/` 拆分资源），按 Control+C 停止。静态站点只需提供 `site/` 内的文件。浏览器在访问者设备上实时绘制三维场景。拆分构建默认生成带内容摘要的 `?v=` 查询参数，更新资源后浏览器会自动拉取新版本。
 
 ## 项目记忆
 

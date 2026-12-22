@@ -74,11 +74,10 @@ export function createRoomCache(load, instantiate) {
     async open(entry) {
       const ticket = ++version;
       if (cached?.id===entry.id) return cached.value;
-      cached?.value.dispose();
-      cached = undefined;
       const data = await load(entry);
       if (ticket!==version) return null;
       const value = instantiate(entry,data);
+      cached?.value.dispose();
       cached = {id:entry.id,value};
       return value;
     },
