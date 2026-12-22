@@ -1,0 +1,31 @@
+name: 网页 Bug / 性能卡顿反馈
+description: 报告加载失败、黑屏、穿模、按钮异常或手机/电脑卡顿
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: 访问地址
+      value: https://swun.waynote.ink/
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 设备与浏览器
+      placeholder: 例如：iPhone 15 / 微信内置浏览器，或 Mac / Chrome 131
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 现象与复现步骤
+      placeholder: 做了什么操作后出现了什么问题？如果有报错截图或录屏请直接拖进来。
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他补充（可选）
+      placeholder: 例如大约加载了多久、是否开启了省电模式等

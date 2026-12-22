@@ -66,3 +66,7 @@ node tools/memory/check.mjs
 本项目为独立创作，依据公开影像和地图近似建模。建筑尺度、部分背立面、植被、室内、宿舍分组和校外环境含创作推断。地图仅服务于模型内漫游。详见[制作参考与素材来源](REFERENCES.md)。
 
 校界参考 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)（ODbL）。网页内含 Three.js 及构建工具的许可文本。
+
+## 参与贡献
+
+欢迎校友和开发者一起完善！提交照片反馈、提 PR 或查看分支保护与性能红线，请见 [CONTRIBUTING.md](CONTRIBUTING.md)。

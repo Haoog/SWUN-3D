@@ -1,0 +1,41 @@
+name: 实景差异反馈（不像 / 缺建筑 / 路不对）
+description: 发现哪栋楼、哪条路、哪个角落和航空港校区实际不一样，欢迎直接甩图！
+title: "[实景反馈] "
+labels: ["realism", "needs-evidence"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        不需要会写代码！只要写清地点和哪里不对，最好顺手拖一张手机实拍或全景截图进来就行。
+  - type: input
+    id: location
+    attributes:
+      label: 地点名称 / 大致位置
+      placeholder: 例如：六食堂西侧 / 博识楼正门 / 梦云湖北岸
+    validations:
+      required: true
+  - type: dropdown
+    id: diff_type
+    attributes:
+      label: 差异类型
+      options:
+        - 缺了或多了建筑/设施
+        - 位置或朝向偏了
+        - 形状/层数/布局不对
+        - 颜色/材质/招牌不对
+        - 道路连通或步行碰撞不对
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 具体哪里对不上
+      placeholder: 一两句话说明现实里是什么样、网页版目前是什么样
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 现实照片 / 截图 / 参考链接（强烈推荐）
+      placeholder: 直接把照片拖到这里上传，或贴 720yun / 公开资料链接
