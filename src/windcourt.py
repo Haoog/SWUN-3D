@@ -1,6 +1,6 @@
 """Open-sided north wind court. Geometry uses local axes with the ridge along X."""
 
-from math import cos, pi, sin, sqrt
+from math import ceil, cos, hypot, pi, sin, sqrt
 
 from geo import material
 from sports import NORTH_WIND_COURT_DECK, _paint, _profile, _rect
@@ -20,6 +20,14 @@ WHITE_STEEL = "#DFE4DF"
 TRUSS = "#ACB6B4"
 FLASHING = "#9FAEAC"
 OPAL = "#E3EDEB"
+FENCE_WIRE = "#638078"
+FENCE_POST = "#4D6863"
+
+# The covered court is a four-court transverse bank. The earlier export kept
+# only two courts, while the public panorama shows four continuous courts.
+# The centres and reduced playable width keep the bank inside the authored deck.
+COURT_CENTERS = tuple((x, 0.0) for x in (-21.45, -7.15, 7.15, 21.45))
+COURT_HALF_WIDTH = 6.90
 
 
 def world(x, y):
@@ -40,6 +48,47 @@ def _curved_panel(g, left, right, arch, color, *, top=0.0, bottom=-0.16):
     section = [(y, z + top) for y, z in arch]
     section += [(y, z + bottom) for y, z in reversed(arch)]
     _profile(g, left, right, section, 1, color)
+
+
+def _wire(g, a, b, width, color):
+    dx, dy, dz = (b[k] - a[k] for k in range(3))
+    run = hypot(dx, dy)
+    if run < 1e-7:
+        return
+    scale = width / (2 * hypot(run, dz))
+    off = (dx / run * -dz * scale, dy / run * -dz * scale, run * scale)
+    verts = [tuple(p[k] + s * off[k] for k in range(3)) for p, s in
+             ((a, -1), (b, -1), (b, 1), (a, 1))]
+    g.mesh(verts, [(0, 1, 2, 3)], color)
+
+
+def _fence(g, a, b, height, *, omit_start=False, omit_end=False):
+    """Build a light perimeter fence at the wind-court deck height."""
+    length = hypot(b[0] - a[0], b[1] - a[1])
+    if length < 0.12:
+        return
+    panels = ceil(length / 3.1)
+
+    def point(distance, z):
+        t = distance / length
+        return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), z)
+
+    lo, hi = DECK_Z + 0.09, DECK_Z + height - 0.05
+    for i in range(int(omit_start), panels + 1 - int(omit_end)):
+        u = length * i / panels
+        g.beam(point(u, DECK_Z - 0.013), point(u, DECK_Z + height), 0.047, FENCE_POST, n=8)
+    for z in (lo, hi):
+        g.beam(point(0, z), point(length, z), 0.026, FENCE_POST, n=8)
+    span = hi - lo
+    pitch = 0.30
+    for i in range(ceil((length + span) / pitch)):
+        offset = i * pitch - span
+        left, right = max(0, offset), min(length, offset + span)
+        if right - left > 0.001:
+            _wire(g, point(left, lo + (left - offset)),
+                  point(right, lo + (right - offset)), 0.029, FENCE_WIRE)
+            _wire(g, point(left, hi - (left - offset)),
+                  point(right, hi - (right - offset)), 0.029, FENCE_WIRE)
 
 
 def _roof(g, arch):
@@ -124,14 +173,23 @@ def _interior(g):
     _rect(g, -DECK_LENGTH / 2, DECK_LENGTH / 2, -DECK_WIDTH / 2, DECK_WIDTH / 2,
           -0.015, DECK_Z, "#9EA39D")
     g.group("风雨球场篮球运动面蓝底红边")
-    _paint(g, -21.15, 21.15, -17.78, 17.78, DECK_Z + 0.005, "#AB5F55")
-    for x in (-10.4, 10.4):
-        _paint(g, x - 7.77, x + 7.77, -14.23, 14.23, DECK_Z + 0.010, "#545C97")
+    _paint(g, -28.35, 28.35, -17.78, 17.78, DECK_Z + 0.005, "#AB5F55")
+    for x, y in COURT_CENTERS:
+        _paint(g, x - COURT_HALF_WIDTH, x + COURT_HALF_WIDTH, y - 14.23, y + 14.23,
+               DECK_Z + 0.010, "#545C97")
     g.group("风雨球场划线与深蓝篮架")
-    for x in (-10.4, 10.4):
-        _basket_lines(g, x, 0, "#4D5381", z=DECK_Z + 0.018)
+    for x, y in COURT_CENTERS:
+        _basket_lines(g, x, y, "#4D5381", z=DECK_Z + 0.018,
+                      half_width=COURT_HALF_WIDTH)
         for end in (-1, 1):
-            _hoop(g, x, 0, end, ground=DECK_Z, steel="#373B63", pad="#4A4F78")
+            _hoop(g, x, y, end, ground=DECK_Z, steel="#373B63", pad="#4A4F78")
+
+    g.group("风雨球场拦球围栏与开敞入口")
+    for y in (-19.25, 19.25):
+        _fence(g, (-28.20, y), (-2.35, y), 3.25)
+        _fence(g, (2.35, y), (28.20, y), 3.25)
+    for x in (-28.20, 28.20):
+        _fence(g, (x, -19.25), (x, 19.25), 2.65)
 
     g.group("两组木长凳")
     for side in (-1, 1):

@@ -28,8 +28,16 @@ jobs:
       - name: Test memory workflow
         run: node --test tools/memory/memory.test.mjs
 
+      - name: Validate low-load geometry correction layer
+        run: |
+          python3 tools/scene/patch_windcourt.py --check
+          python3 src/check_site.py
+
       - name: Install viewer dependencies
         run: npm --prefix viewer ci
+
+      - name: Run viewer regression tests
+        run: npm --prefix viewer test
 
       - name: Install atlas dependencies
         run: npm --prefix atlas ci

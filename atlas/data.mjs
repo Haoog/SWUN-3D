@@ -307,8 +307,14 @@ function prepareCourts(meshes) {
     const windBox=(u,v,w,d,ellipse=false)=>barriers.push([x+c*u-s*v,y+s*u+c*v,w,d,angle,ellipse]);
     for (const side of [-1,1]) {
       for (const u of [-26,-15.6,-5.2,5.2,15.6,26]) windBox(u,side*19.25,.88,.88,true);
-      for (const u of [-10.4,10.4]) windBox(u,side*15.22,.43,.55);
+      for (const u of [-21.45,-7.15,7.15,21.45]) windBox(u,side*15.22,.43,.55);
       windBox(side*23.1,0,.5,6.9);
+    }
+    // The outer fence has two front/back openings and solid side runs.
+    for (const side of [-1,1]) {
+      windBox(-15.275,side*19.25,25.85,.10);
+      windBox(15.275,side*19.25,25.85,.10);
+      windBox(side*28.20,0,.10,38.50);
     }
   }
   return { locations, surfaces, barriers };

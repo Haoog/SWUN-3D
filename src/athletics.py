@@ -46,8 +46,8 @@ def _bounds(xs, ys, game):
     return min(xs) - padding, max(xs) + padding, min(ys) - 15.65, max(ys) + 15.65
 
 
-def _basket_lines(g, x, y, key, z=PAINT):
-    w, length, radius = 7.5, 14.0, 6.75
+def _basket_lines(g, x, y, key, z=PAINT, *, half_width=7.5):
+    w, length, radius = half_width, 14.0, min(6.75, half_width * .90)
     _paint(g, x - w, x + w, y - 0.045, y + 0.045, z)
     for u in (-w, w):
         _paint(g, x + u - 0.045, x + u + 0.045, y - length, y + length, z)
@@ -398,6 +398,7 @@ def _landings(c):
     _joined_strip(g, (54.7, 323.125), (54.7, 338.3), (51.5, 340.81), 2.12)
     c.reserve(53.25, 332.1, 6.4, 21.5)
     _joined_strip(g, (65.0, 410.0), windcourt_xy(0, -30.0), ENTRY_TOE, 2.90)
+    _strip(g, (44.0, 408.0), (65.0, 410.0), 3.20, PAVING, z=0.041)
     c.reserve(59.5, 424.4, 15.8, 32.0)
 
     g.group("树带与外侧候场座凳")

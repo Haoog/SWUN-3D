@@ -333,7 +333,9 @@ test('六组球场按导出命名，入口可过、围网与球网不穿越', {
 test('风雨球场沿中线从缓坡进入场内，柱脚和篮球架均挡路',()=>{
   const t=1-Math.PI/2, c=Math.cos(t),s=Math.sin(t);
   const at=(u,v)=>[70.5+c*u-s*v,459+s*u+c*v];
-  for (const q of [[-5.2,-19.25],[10.4,15.22],[-23.1,2.3]]) assert.equal(nav.surfaceAt(...at(...q)),null);
+  for (const q of [[-5.2,-19.25],[-21.45,15.22],[21.45,-15.22],[-23.1,2.3]]) {
+    assert.equal(nav.surfaceAt(...at(...q)),null);
+  }
   const [x,y]=at(0,-26),entry={x,y,z:nav.surfaceAt(x,y)};
   const top=nav.advance(entry,-s*26,c*26);
   assert.ok(Math.hypot(top.x-70.5,top.y-459)<.02);
@@ -341,6 +343,23 @@ test('风雨球场沿中线从缓坡进入场内，柱脚和篮球架均挡路',
   assert.ok(nav.surfaceAt(...at(0,-22))>.1);
   assert.equal(nav.blocksSight([x,y,2],[70.5,459,4]),false);
   assert.equal(nav.blocksSight([x,y,2],[70.5,459,23]),true);
+});
+
+test('风雨球场保留四片场地、外围围栏和网球场连接道路',()=>{
+  const surface=scene.meshes.find(({name})=>name.includes('风雨球场 · 风雨球场篮球运动面蓝底红边'));
+  const fence=scene.meshes.find(({name})=>name.includes('风雨球场 · 拦球围栏与开敞入口'));
+  const colors=surface ? Buffer.from(surface.c,'base64') : Buffer.alloc(0);
+  let blueTriangles=0;
+  for(let i=0;i+2<colors.length;i+=3) {
+    if(colors[i]===0x54 && colors[i+1]===0x5c && colors[i+2]===0x97) blueTriangles++;
+  }
+  assert.ok(surface && blueTriangles===8,'四片场地应横向导出四块蓝色场地面');
+  assert.ok(fence && fence.p.length>0,'风雨球场应有围栏网格');
+  assert.ok(atlas.paths.some(([a,b])=>
+    ((Math.hypot(a[0]-289.4,a[1]-352.5)<.01 && Math.hypot(b[0]-324,b[1]-350)<.01)
+      || (Math.hypot(b[0]-289.4,b[1]-352.5)<.01 && Math.hypot(a[0]-324,a[1]-350)<.01))));
+  assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-44,a[1]-408)<.01
+    && Math.hypot(b[0]-65,b[1]-410)<.01));
 });
 
 test('校外估景保留渲染分组，排除校内地图和碰撞；兼容无远景的数据', () => {

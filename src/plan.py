@@ -301,6 +301,11 @@ class Campus:
         self.street.group('北区五食堂周边车行道')
         for a,b in [((393,310),(368,340)),((345,353),(395,326))]:
             self.road(a,b,6.5,False,False,1.5)
+        # The living precinct has a second approach from the sixth canteen.
+        # Keep it tied to existing authored nodes so the road and walk graph
+        # share the same connection while the precise curb survey is pending.
+        for a,b in [((368,340),(345,353)),((345,353),(324,350)),((324,350),(289.4,352.5))]:
+            self.road(a,b,5.2,False,False,1.5)
         self.street.group('湖畔通道与步行小径')
         for a,b,w in [((331.1,13.8),(331.1,40),6),((326.2,-117),(326.2,-113.6),4),
                       ((395.5,-37.15),(403,-42),4),((403,-42),(537,-42),4),
