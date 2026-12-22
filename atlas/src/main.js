@@ -832,7 +832,11 @@ async function sha256(bytes) {
 }
 
 async function fetchAsset(url, expected, label) {
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    mode:'cors',
+    cache:'no-store',
+    credentials:'omit',
+  });
   if (!response.ok) throw new Error(`${label}读取失败（${response.status}）。`);
   const bytes = await response.arrayBuffer();
   if (expected) {

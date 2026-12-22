@@ -36,6 +36,9 @@ test('movies:false 移除电影入口、提示和播放器，保留地图降级�
   assert.ok(html.includes('id="observation-ui"') && html.includes('data-action="observation"'));
   assert.ok(html.includes('id="search-status" class="map-result-count"'));
   assert.ok(html.includes('id="scene-data"') && html.includes('data-action="room-enter"'));
+  assert.match(script(html), /mode:"cors"/);
+  assert.match(script(html), /cache:"no-store"/);
+  assert.match(script(html), /credentials:"omit"/);
   const atlas = JSON.parse(html.match(/id="atlas-data"[^>]*>([^<]+)<\/script>/)[1]);
   assert.equal(atlas.flight, null);
   assert.equal(atlas.places.length, result.places);
