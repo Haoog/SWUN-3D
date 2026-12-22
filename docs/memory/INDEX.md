@@ -24,6 +24,7 @@
 | 编号 | 类型 | 主题 | 状态 |
 | --- | --- | --- | --- |
 | [MEM-CI-001-VIEWER-DEPS](entries/mem-ci-001-viewer-deps-ci-测试必须安装-viewer-依赖.md) | postmortem | CI 测试必须安装 viewer 依赖 | active |
+| [MEM-REALISM-002-SPORTS-PRECINCT](entries/mem-realism-002-sports-precinct-运动区必须按现实场地组核对.md) | postmortem | 运动区必须按现实场地组核对 | active |
 
 ## 读取建议
 
