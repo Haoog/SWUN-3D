@@ -119,10 +119,10 @@ test('--split-assets 输出轻量 HTML、外置资源和可校验的室内 URL',
 
   const cdnOutput = join(dir, 'cdn.html');
   const cdnBase = 'https://cdn.jsdelivr.net/gh/Haoog/SWUN-3D@main/site/assets/';
-  await assembleHtml({output:cdnOutput, movies:false, splitAssets:true, assetBase:cdnBase});
+  await assembleHtml({output:cdnOutput, movies:false, splitAssets:true, assetBase:cdnBase, assetVersion:'test-version'});
   const cdnHtml = await readFile(cdnOutput, 'utf8');
   const cdnAtlas = JSON.parse(cdnHtml.match(/id="atlas-data"[^>]*>([^<]+)<\/script>/)[1]);
-  assert.match(cdnHtml, new RegExp(`data-scene-url="${cdnBase}scene\\.json"`));
-  assert.equal(cdnAtlas.assets.scene.url, `${cdnBase}scene.json`);
-  assert.ok(cdnAtlas.rooms.every((room) => room.url.startsWith(cdnBase)));
+  assert.match(cdnHtml, new RegExp(`data-scene-url="${cdnBase}scene\\.json\\?v=test-version"`));
+  assert.equal(cdnAtlas.assets.scene.url, `${cdnBase}scene.json?v=test-version`);
+  assert.ok(cdnAtlas.rooms.every((room) => room.url === `${cdnBase}${room.id}.json?v=test-version`));
 });

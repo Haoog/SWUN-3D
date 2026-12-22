@@ -21,11 +21,12 @@ const normalizeAssetBase = (value) => value.endsWith('/') ? value : `${value}/`;
 
 export async function assembleHtml(options = {}) {
   const { scene, report, output, rooms, movies = true, splitAssets = false,
-    assetBase = './assets/' } = { ...defaults, ...options };
+    assetBase = './assets/', assetVersion = '' } = { ...defaults, ...options };
   const publicAssetBase = normalizeAssetBase(assetBase);
+  const assetQuery = assetVersion ? `?v=${encodeURIComponent(assetVersion)}` : '';
   const [sceneBytes, reportBytes, plan, indoor] = await Promise.all([
     readFile(scene), readFile(report), readFile(resolve(root, '../src/plan.py'), 'utf8'),
-    prepareRooms(rooms, {splitAssets, assetBase:publicAssetBase}),
+    prepareRooms(rooms, {splitAssets, assetBase:publicAssetBase, assetQuery}),
   ]);
   const sceneData = validateExport(JSON.parse(gunzipSync(sceneBytes).toString('utf8')));
   const atlasData = prepareAtlas(sceneData, JSON.parse(reportBytes.toString('utf8')), plan, {
@@ -103,7 +104,7 @@ export async function assembleHtml(options = {}) {
       if (!bytes) return null;
       const digest = createHash('sha256').update(bytes).digest('hex');
       await writeFile(resolve(assetDirectory, name), bytes);
-      return {url:`${publicAssetBase}${name}`, sha256:digest, bytes:bytes.length};
+      return {url:`${publicAssetBase}${name}${assetQuery}`, sha256:digest, bytes:bytes.length};
     };
     // Keep the gzip payload while using a neutral public extension. Some
     // Keep the gzip payload while using a JSON public MIME type. Some browser
@@ -151,14 +152,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const { values } = parseArgs({ options: {
       'no-movies':{type:'boolean'},
-      'split-assets':{type:'boolean'}, 'asset-base':{type:'string'},
+      'split-assets':{type:'boolean'}, 'asset-base':{type:'string'}, 'asset-version':{type:'string'},
       output:{type:'string',short:'o'}, scene:{type:'string'}, report:{type:'string'}, rooms:{type:'string'}, help:{type:'boolean',short:'h'},
     } });
     if (values.help) {
-      console.log('node atlas/build.mjs [--no-movies] [--split-assets] [--asset-base URL] [--output 路径] [--scene work/scene.gz] [--report work/report.json] [--rooms work/rooms]');
+      console.log('node atlas/build.mjs [--no-movies] [--split-assets] [--asset-base URL] [--asset-version VERSION] [--output 路径] [--scene work/scene.gz] [--report work/report.json] [--rooms work/rooms]');
     } else {
       const result = await assembleHtml({ ...values, movies: !values['no-movies'],
-        splitAssets: Boolean(values['split-assets']), assetBase: values['asset-base'] });
+        splitAssets: Boolean(values['split-assets']), assetBase: values['asset-base'], assetVersion: values['asset-version'] });
       console.log(`已生成 ${result.output}（${(result.bytes/1048576).toFixed(2)} MiB，${result.places} 处地点，${result.rooms} 处室内）`);
       console.log(`场景 ${result.digest.scene.slice(0,12)}  平面数据 ${result.digest.report.slice(0,12)}`);
       if (result.digest.rooms) console.log(`室内元数据 ${result.digest.rooms.slice(0,12)}`);

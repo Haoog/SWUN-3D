@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { validateExport } from './data.mjs';
 import { roomEntries, validateRoom } from './src/rooms.js';
 
-export async function prepareRooms(directory, {splitAssets = false, assetBase = './assets/'} = {}) {
+export async function prepareRooms(directory, {splitAssets = false, assetBase = './assets/', assetQuery = ''} = {}) {
   const definitions = Object.entries(roomEntries);
   let bytes;
   let manifest;
@@ -38,7 +38,7 @@ export async function prepareRooms(directory, {splitAssets = false, assetBase = 
     if (room.warning) notices.push(room.warning);
     else {
       const record = splitAssets
-        ? {...room.meta, url:`${assetBase}${room.meta.id}.json`}
+        ? {...room.meta, url:`${assetBase}${room.meta.id}.json${assetQuery}`}
         : room.meta;
       records.push(record);
       assets.push({id:room.meta.id, name:`${room.meta.id}.json`, packed:room.packed, sha256:room.sha256});
