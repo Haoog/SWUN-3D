@@ -18,6 +18,7 @@
 | [MEM-ASSET-001](entries/MEM-ASSET-001-official-branding.md) | good-pattern | 官方品牌素材使用一手来源 | active |
 | [MEM-MODEL-001](entries/MEM-MODEL-001-blender-export-boundary.md) | decision | Blender 导出和网页构建分层 | active |
 | [MEM-REALISM-001](entries/MEM-REALISM-001-evidence-audit.md) | good-pattern | 现实资料按证据等级进入模型判断 | active |
+| [MEM-REALISM-003-DINING-SPORTS-MAP](entries/mem-realism-003-dining-sports-map-食堂道路和运动区地图必须同步表达.md) | good-pattern | 食堂道路和运动区地图必须同步表达 | active |
 
 ## 其他
 
