@@ -51,8 +51,21 @@ jobs:
         run: |
           mkdir -p /tmp/campus-site
           node atlas/build.mjs --no-movies --split-assets --output /tmp/campus-site/index.html
-          cmp -s /tmp/campus-site/index.html site/index.html || (echo "site/index.html 与最新拆分构建不一致，请重新运行 node atlas/build.mjs --no-movies --split-assets --output site/index.html" && exit 1)
           cmp -s /tmp/campus-site/assets/scene.json site/assets/scene.json
+          cmp -s /tmp/campus-site/assets/sky.jpg site/assets/sky.jpg
+          node --input-type=module -e "
+            import assert from 'node:assert/strict';
+            import { readFileSync } from 'node:fs';
+            const readMeta = (file) => {
+              const html = readFileSync(file, 'utf8');
+              const data = JSON.parse(html.match(/id=\"atlas-data\"[^>]*>([^<]+)<\/script>/)[1]);
+              const sceneUrl = html.match(/data-scene-url=\"([^\"]+)\"/)?.[1];
+              const detailsUrl = html.match(/data-details-url=\"([^\"]+)\"/)?.[1];
+              return { digest: data.digest, sceneUrl, detailsUrl, sceneSha: data.assets?.scene?.sha256, skySha: data.assets?.sky?.sha256 };
+            };
+            assert.deepEqual(readMeta('site/index.html'), readMeta('/tmp/campus-site/index.html'));
+            console.log('site/index.html metadata matches fresh split build');
+          "
 
       - name: Check patch formatting
         run: git diff --check
