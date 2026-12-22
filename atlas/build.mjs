@@ -105,8 +105,11 @@ export async function assembleHtml(options = {}) {
       await writeFile(resolve(assetDirectory, name), bytes);
       return {url:`${publicAssetBase}${name}`, sha256:digest, bytes:bytes.length};
     };
-    assets.scene = await writeAsset('scene.gz', sceneBytes);
-    assets.details = await writeAsset('atlas-details.gz', detailsBytes);
+    // Keep the gzip payload while using a neutral public extension. Some
+    // browser clients block cross-origin .gz downloads before fetch can read
+    // the bytes. DecompressionStream still receives the original gzip data.
+    assets.scene = await writeAsset('scene.bin', sceneBytes);
+    assets.details = await writeAsset('atlas-details.bin', detailsBytes);
     assets.sky = await writeAsset('sky.jpg', domeBytes);
     assets.rooms = {};
     for (const asset of indoor.assets ?? []) {

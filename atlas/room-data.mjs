@@ -38,10 +38,10 @@ export async function prepareRooms(directory, {splitAssets = false, assetBase = 
     if (room.warning) notices.push(room.warning);
     else {
       const record = splitAssets
-        ? {...room.meta, url:`${assetBase}${room.meta.id}.gz`}
+        ? {...room.meta, url:`${assetBase}${room.meta.id}.bin`}
         : room.meta;
       records.push(record);
-      assets.push({id:room.meta.id, name:`${room.meta.id}.gz`, packed:room.packed, sha256:room.sha256});
+      assets.push({id:room.meta.id, name:`${room.meta.id}.bin`, packed:room.packed, sha256:room.sha256});
       if (!splitAssets) {
         scripts.push(`<script id="room-${room.meta.id}-data" type="application/octet-stream">${room.packed.toString('base64')}</script>`);
       }

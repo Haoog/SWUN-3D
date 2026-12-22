@@ -15,7 +15,7 @@ node atlas/build.mjs --no-movies --output site/index.html
 node atlas/preview.mjs site/index.html
 ```
 
-默认读取 `work/scene.gz`、`work/report.json` 和 `src/plan.py` 的校界，也会尝试读取 `work/rooms/reading.gz`、`work/rooms/lecture.gz` 和 `work/rooms/rooms.json`，写入 `work/atlas/index.html`。可通过 `--scene`、`--report` 和 `--rooms` 指定其他输入，其中 `--rooms` 指向含这三个文件的目录。缺少单个室内文件时，构建会报告缺失项并保留室外与已就绪的室内。HTML 中内嵌外景、报告、室内元数据和室内 gzip 的 SHA-256。构建复用旧 `viewer/src/model.js`，Three.js 由 atlas 自己的依赖锁解析。
+默认读取 `work/scene.gz`、`work/report.json` 和 `src/plan.py` 的校界，也会尝试读取 `work/rooms/reading.gz`、`work/rooms/lecture.gz` 和 `work/rooms/rooms.json`，写入 `work/atlas/index.html`。可通过 `--scene`、`--report` 和 `--rooms` 指定其他输入，其中 `--rooms` 指向含这三个文件的目录。缺少单个室内文件时，构建会报告缺失项并保留室外与已就绪的室内。拆分资源使用 `.bin` 公共扩展名承载 gzip 字节，避免部分浏览器拦截跨域 `.gz` 下载，网页仍通过 `DecompressionStream` 解压。HTML 中内嵌外景、报告、室内元数据和室内 gzip 的 SHA-256。构建复用旧 `viewer/src/model.js`，Three.js 由 atlas 自己的依赖锁解析。
 
 ## 漫游
 
