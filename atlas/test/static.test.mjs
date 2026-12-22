@@ -91,26 +91,26 @@ test('--split-assets 输出轻量 HTML、外置资源和可校验的室内 URL',
   const assetDir = join(dir, 'assets');
 
   assert.ok(split.bytes < 2_000_000, `拆包 HTML 仍然过大：${split.bytes}`);
-  assert.match(html, /data-scene-url="\.\/assets\/scene\.bin"/);
-  assert.match(html, /data-details-url="\.\/assets\/atlas-details\.bin"/);
+  assert.match(html, /data-scene-url="\.\/assets\/scene\.json"/);
+  assert.match(html, /data-details-url="\.\/assets\/atlas-details\.json"/);
   assert.equal(html.match(/id="scene-data"[^>]*>([^<]*)<\/script>/)[1], '');
   assert.doesNotMatch(html, /id="atlas-details"/);
   assert.doesNotMatch(html, /id="room-(?:reading|lecture)-data"/);
   assert.ok(atlas.assets?.scene?.sha256 && atlas.assets?.details?.sha256);
   assert.equal(atlas.rooms.length, 2);
   for (const room of atlas.rooms) {
-    assert.match(room.url, new RegExp(`^\\.\\/assets\\/${room.id}\\.bin$`));
+    assert.match(room.url, new RegExp(`^\\.\\/assets\\/${room.id}\\.json$`));
     const packed = await readFile(join(dir, room.url.slice('./'.length)));
     assert.equal(createHash('sha256').update(packed).digest('hex'), room.sha256);
   }
 
-  for (const file of ['scene.bin','atlas-details.bin','reading.bin','lecture.bin']) {
+  for (const file of ['scene.json','atlas-details.json','reading.json','lecture.json']) {
     const packed = await readFile(join(assetDir, file));
     assert.ok(packed.length > 0, file);
   }
-  const scene = await readFile(join(assetDir, 'scene.bin'));
+  const scene = await readFile(join(assetDir, 'scene.json'));
   assert.equal(createHash('sha256').update(scene).digest('hex'), atlas.assets.scene.sha256);
-  const layers = JSON.parse(gunzipSync(await readFile(join(assetDir, 'atlas-details.bin'))));
+  const layers = JSON.parse(gunzipSync(await readFile(join(assetDir, 'atlas-details.json'))));
   assert.ok(layers.walkSurfaces.length && layers.life.version === 1);
 
   const single = await assembleHtml({output:join(dir, 'single.html'), movies:false});
@@ -122,7 +122,7 @@ test('--split-assets 输出轻量 HTML、外置资源和可校验的室内 URL',
   await assembleHtml({output:cdnOutput, movies:false, splitAssets:true, assetBase:cdnBase});
   const cdnHtml = await readFile(cdnOutput, 'utf8');
   const cdnAtlas = JSON.parse(cdnHtml.match(/id="atlas-data"[^>]*>([^<]+)<\/script>/)[1]);
-  assert.match(cdnHtml, new RegExp(`data-scene-url="${cdnBase}scene\\.bin"`));
-  assert.equal(cdnAtlas.assets.scene.url, `${cdnBase}scene.bin`);
+  assert.match(cdnHtml, new RegExp(`data-scene-url="${cdnBase}scene\\.json"`));
+  assert.equal(cdnAtlas.assets.scene.url, `${cdnBase}scene.json`);
   assert.ok(cdnAtlas.rooms.every((room) => room.url.startsWith(cdnBase)));
 });

@@ -106,10 +106,11 @@ export async function assembleHtml(options = {}) {
       return {url:`${publicAssetBase}${name}`, sha256:digest, bytes:bytes.length};
     };
     // Keep the gzip payload while using a neutral public extension. Some
-    // browser clients block cross-origin .gz downloads before fetch can read
-    // the bytes. DecompressionStream still receives the original gzip data.
-    assets.scene = await writeAsset('scene.bin', sceneBytes);
-    assets.details = await writeAsset('atlas-details.bin', detailsBytes);
+    // Keep the gzip payload while using a JSON public MIME type. Some browser
+    // clients block cross-origin binary downloads before fetch can read the
+    // bytes. DecompressionStream still receives the original gzip data.
+    assets.scene = await writeAsset('scene.json', sceneBytes);
+    assets.details = await writeAsset('atlas-details.json', detailsBytes);
     assets.sky = await writeAsset('sky.jpg', domeBytes);
     assets.rooms = {};
     for (const asset of indoor.assets ?? []) {
