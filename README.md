@@ -33,11 +33,13 @@ node atlas/preview.mjs site/index.html
 项目经验、错误根因、设计决策和防复发清单保存在 [`docs/memory/`](docs/memory/)。开始任务前按主题检索，完成任务后运行结构检查。
 
 ```sh
+node tools/memory/begin.mjs deployment
 node tools/memory/query.mjs deployment
+node tools/memory/finish.mjs --topic deployment --summary "任务结果"
 node tools/memory/check.mjs
 ```
 
-每条新经验都需要说明适用范围和防止再次发生的措施，并尽量关联测试、构建检查或发布清单。
+每条新经验都需要说明适用范围和防止再次发生的措施，并尽量关联测试、构建检查或发布清单。使用 `--durable` 会生成长期记忆并自动更新索引。
 
 ## 项目结构
 

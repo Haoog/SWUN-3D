@@ -1,5 +1,7 @@
 # 记忆索引
 
+这个文件由 `node tools/memory/reindex.mjs` 根据条目 front matter 生成。
+
 ## 部署与性能
 
 | 编号 | 类型 | 主题 | 状态 |
@@ -7,15 +9,15 @@
 | [MEM-DEPLOY-001](entries/MEM-DEPLOY-001-target-domain.md) | postmortem | 实际线上域名必须和发布目标一致 | active |
 | [MEM-DEPLOY-002](entries/MEM-DEPLOY-002-empty-inline-placeholder.md) | postmortem | 拆分资源后空占位节点会阻塞外部模型加载 | active |
 | [MEM-PERF-001](entries/MEM-PERF-001-cdn-path.md) | postmortem | 自定义域名和 CDN 的传输表现需要分别测量 | active |
-| [MEM-RELEASE-001](entries/MEM-RELEASE-001-atomic-release.md) | good-pattern | release 目录、哈希核对和软链接切换 | active |
+| [MEM-RELEASE-001](entries/MEM-RELEASE-001-atomic-release.md) | good-pattern | release 目录和哈希核对可以降低发布风险 | active |
 
 ## 建模与资料
 
 | 编号 | 类型 | 主题 | 状态 |
 | --- | --- | --- | --- |
-| [MEM-REALISM-001](entries/MEM-REALISM-001-evidence-audit.md) | good-pattern | 现实资料按证据等级进入模型判断 | active |
 | [MEM-ASSET-001](entries/MEM-ASSET-001-official-branding.md) | good-pattern | 官方品牌素材使用一手来源 | active |
 | [MEM-MODEL-001](entries/MEM-MODEL-001-blender-export-boundary.md) | decision | Blender 导出和网页构建分层 | active |
+| [MEM-REALISM-001](entries/MEM-REALISM-001-evidence-audit.md) | good-pattern | 现实资料按证据等级进入模型判断 | active |
 
 ## 读取建议
 

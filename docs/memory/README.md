@@ -6,18 +6,21 @@
 
 ## 使用方式
 
-开始任务前按主题检索相关条目。
+开始任务前运行记忆会话命令。它会检索 active 条目并把起始提交写入 Git 元数据。
 
 ```sh
-node tools/memory/query.mjs deployment
-node tools/memory/query.mjs blender export
+node tools/memory/begin.mjs deployment
 ```
 
-完成任务后运行记忆结构检查。
+完成任务后运行结束命令。它会把简短结果写入 `WORKLOG.md`。有可复用经验时添加 `--durable`，命令会生成长期条目并更新索引。
 
 ```sh
+node tools/memory/finish.mjs --topic deployment --summary "任务结果"
+node tools/memory/finish.mjs --topic deployment --summary "新的部署根因" --durable --id MEM-DEPLOY-NEW --type postmortem --title "新的部署经验" --lesson "记录根因" --prevention "添加防复发检查"
 node tools/memory/check.mjs
 ```
+
+GitHub Actions 会在 push 和 pull request 中运行记忆检查、记忆工作流测试、Atlas 回归测试和拆分网页构建。
 
 发现新的错误经验时，同时补充三项内容。记录根因，写出防止再次发生的规则，添加可以验证规则的测试或检查。
 
