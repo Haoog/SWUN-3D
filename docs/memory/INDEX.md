@@ -19,6 +19,12 @@
 | [MEM-MODEL-001](entries/MEM-MODEL-001-blender-export-boundary.md) | decision | Blender 导出和网页构建分层 | active |
 | [MEM-REALISM-001](entries/MEM-REALISM-001-evidence-audit.md) | good-pattern | 现实资料按证据等级进入模型判断 | active |
 
+## 其他
+
+| 编号 | 类型 | 主题 | 状态 |
+| --- | --- | --- | --- |
+| [MEM-CI-001-VIEWER-DEPS](entries/mem-ci-001-viewer-deps-ci-测试必须安装-viewer-依赖.md) | postmortem | CI 测试必须安装 viewer 依赖 | active |
+
 ## 读取建议
 
 部署任务先读部署与性能条目。涉及建筑、树种、校标或现实差异时再读建模与资料条目。出现新问题时先搜索已有条目，再决定是否新增经验。
