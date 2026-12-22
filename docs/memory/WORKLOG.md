@@ -29,3 +29,10 @@
 - 结束提交 5fe8bf9e131731a154832894c300d2a8fabc8479
 - 结果 补齐五六食堂车行路径、风雨球场地图四片场地与网球场连续步行路径，并完成低负载网页验收
 - 长期记忆 MEM-REALISM-003-DINING-SPORTS-MAP
+
+## 2026-12-22T07:16:26.029Z · completed · deployment
+
+- 起始提交 79b58a96f84aea981fa4a75fcda99cd27b140ef1
+- 结束提交 b912cab704f2a2968086f7c4ed40d1acfd08db22
+- 结果 修复 swun.waynote.ink 旧部署、公网大文件传输慢、跨域资源缓存与浏览器拦截问题，当前域名通过保留自定义入口的 Pages iframe 稳定加载 b912cab 版本，并完成真实 Chrome 验收
+- 长期记忆 MEM-DEPLOY-003-CUSTOM-DOMAIN-LARGE-ASSETS

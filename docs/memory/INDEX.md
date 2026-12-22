@@ -10,6 +10,7 @@
 | [MEM-DEPLOY-002](entries/MEM-DEPLOY-002-empty-inline-placeholder.md) | postmortem | 拆分资源后空占位节点会阻塞外部模型加载 | active |
 | [MEM-PERF-001](entries/MEM-PERF-001-cdn-path.md) | postmortem | 自定义域名和 CDN 的传输表现需要分别测量 | active |
 | [MEM-RELEASE-001](entries/MEM-RELEASE-001-atomic-release.md) | good-pattern | release 目录和哈希核对可以降低发布风险 | active |
+| [MEM-DEPLOY-003-CUSTOM-DOMAIN-LARGE-ASSETS](entries/mem-deploy-003-custom-domain-large-assets-自定义域名大资源部署必须验证真实浏览器加载.md) | postmortem | 自定义域名大资源部署必须验证真实浏览器加载 | active |
 
 ## 建模与资料
 
