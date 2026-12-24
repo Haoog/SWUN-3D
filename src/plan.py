@@ -87,6 +87,9 @@ class Campus:
         for x,y,h,k in lake.TREES:
             if x>=70 and -30<y<27: continue
             self.plants.plant(LAKE[0]+x,LAKE[1]+y,h*(1.37 if k=='willow' else 1.26),'platanus' if k=='broad' else k)
+        for x,y,h in ((257,-49,5.2),(264,-63,4.8),(271,-71,5.1),(264,-25,5.5),
+                      (271,-15,4.9),(255,-73,4.7),(319,-99,5.0),(366,-99,4.9)):
+            self.plants.plant(x,y,h,'redbud')
         # Cycads at the lake's north landing, in staggered pairs by the bridge.
         for x,y,h in ((324.1,12.91,2.13),(322.5,12.32,1.95),(334.95,13.67,2.18),(336.91,13.04,1.88)):
             self.plants.plant(x,y,h,'palm',z=.085)

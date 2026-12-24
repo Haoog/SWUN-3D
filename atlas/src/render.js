@@ -16,22 +16,22 @@ export const lightProfiles = {
   day: {
     zenith:'#649bc5', horizon:'#e0ebec', cloud:'#fff5e6', skyShadow:'#a9c6dc', sunColor:'#fff2d7',
     heading:[-.51,-.69,.76], fog:'#ccdedf', ground:'#8d9c74', light:2.45, ambient:1.30, shadow:.77,
-    water:'#4d8175', exposure:1.17, lowSky:'#b7cccb', cloudPower:.73, stars:0,
+    water:'#355f5b', exposure:1.17, lowSky:'#b7cccb', cloudPower:.73, stars:0,
   },
   rain: {
     zenith:'#758994', horizon:'#bbc5cc', cloud:'#e0dfd5', skyShadow:'#818e9d', sunColor:'#d7e5ef',
     heading:[.38,-.79,.81], fog:'#b7c6ce', ground:'#728075', light:1.35, ambient:1.65, shadow:.30,
-    water:'#3a6268', exposure:1.15, lowSky:'#a3b7bd', cloudPower:1.2, stars:0,
+    water:'#31545b', exposure:1.15, lowSky:'#a3b7bd', cloudPower:1.2, stars:0,
   },
   dusk: {
     zenith:'#5d78a5', horizon:'#f7c9ad', cloud:'#febd96', skyShadow:'#a299bd', sunColor:'#ffbd80',
     heading:[-.86,.25,.39], fog:'#d4bad0', ground:'#83778a', light:2.55, ambient:1.08, shadow:.81,
-    water:'#38566c', exposure:1.14, lowSky:'#c4a4ae', cloudPower:.75, stars:.10,
+    water:'#2e4a60', exposure:1.14, lowSky:'#c4a4ae', cloudPower:.75, stars:.10,
   },
   night: {
     zenith:'#101a38', horizon:'#506680', cloud:'#667391', skyShadow:'#233352', sunColor:'#aac8ff',
     heading:[.65,-.31,.69], fog:'#4d637d', ground:'#4b4c61', light:1.22, ambient:.78, shadow:.65,
-    water:'#203d55', exposure:.9, lowSky:'#3a4e63', cloudPower:.43, stars:.83,
+    water:'#183247', exposure:.9, lowSky:'#3a4e63', cloudPower:.43, stars:.83,
   },
 };
 
@@ -211,7 +211,9 @@ const waterShader = {
       float pond=step(157.,p.y);
       bottom*=mix(vec3(1.),vec3(.602,.502,.336),pond);
       bottom*=1.-shallow*(.028+.034*shoreNoise);
-      vec3 waterColor=mix(bottom,reflected*vec3(.76,.91,.85),.092+.74*fresnel+.042*pond)+glint;
+      // The source panoramas show a dark green-grey lake. Limit grazing-angle
+      // sky reflection so the midday surface does not read as pale cyan.
+      vec3 waterColor=mix(bottom,reflected*vec3(.76,.91,.85),.08+.56*fresnel+.042*pond)+glint;
       waterColor=mix(waterColor,waterColor*vec3(.86,.93,.88),shore*(.075+.065*shoreNoise));
       gl_FragColor=vec4(waterColor,1.0);
       #include <tonemapping_fragment>
@@ -455,7 +457,7 @@ export function createRenderer(canvas, data, atlas) {
 
   function setLight(mode) {
     const cold=world.season==='winter';
-    const p = cold && mode==='day' ? {...lightProfiles.rain, zenith:'#9caec6',horizon:'#e2ebf2',fog:'#dbe1ea',light:1.59,water:'#4e7181'} : lightProfiles[mode];
+    const p = cold && mode==='day' ? {...lightProfiles.rain, zenith:'#9caec6',horizon:'#e2ebf2',fog:'#dbe1ea',light:1.59,water:'#365d6b'} : lightProfiles[mode];
     atmosphere.set(mode,world.season,p);
     world.light = mode;
     renderer.toneMappingExposure = p.exposure;

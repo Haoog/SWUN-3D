@@ -436,7 +436,7 @@ def _bridge_rails(g, bridge):
             g.box(_shift(point, 0.49), (0.123, 0.123, 0.98), WOOD, bridge.angle)
             g.box(_shift(point, 0.966), (0.140, 0.140, 0.035), WOOD_DARK, bridge.angle)
             g.box(_shift(point, 1.018), (0.113, 0.113, 0.074), WOOD_LIGHT, bridge.angle)
-        for a, b in zip(points, points[1:]):
+        for index, (a, b) in enumerate(zip(points, points[1:])):
             for height, width, depth, color in (
                 (0.903, 0.115, 0.089, WOOD_LIGHT),
                 (0.797, 0.076, 0.070, WOOD),
@@ -453,6 +453,23 @@ def _bridge_rails(g, bridge):
                 # End grain is buried in the two horizontal rails.
                 g.mesh([(*pt, z + h) for h in (0.172, 0.818) for pt in corners],
                        [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], WOOD)
+
+            # Terracotta flower troughs perched on the rail, as in the lake
+            # bridge panoramas: warm tan boxes with mixed yellow/pink blooms.
+            span_length = hypot(b[0] - a[0], b[1] - a[1])
+            if span_length > 0.9:
+                mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+                length = min(1.12, span_length * 0.62)
+                g.box((mx, my, 1.075), (length, 0.30, 0.21), "#B87B5E", angle)
+                g.box((mx, my, 1.185), (length - 0.10, 0.22, 0.025), "#5B4437", angle)
+                petals = ("#D9B24A", "#D57E8F", "#C95B4E", "#E2C66F", "#D995A2")
+                for k in range(5):
+                    t = (k + 0.5) / 5
+                    fx = a[0] + (b[0] - a[0]) * t
+                    fy = a[1] + (b[1] - a[1]) * t
+                    g.ell((fx, fy, 1.265), (.17, .13, .10), "#5F7E4B", n=6, rings=3)
+                    g.ell((fx, fy, 1.345), (.105, .09, .068),
+                          petals[(index * 2 + k + side) % len(petals)], n=6, rings=3)
 
         opening = _opening(bridge.width)
         a = (*_polar(PLATFORM_RADIUS - 0.16, bridge.angle + side * opening), PLATFORM_TOP)
@@ -691,7 +708,7 @@ def _monument(g):
             (1.74, 5.33), (1.74, 5.48), (1.49, shoulder))
     for i, ((ra, a), (rb, b)) in enumerate(zip(base, base[1:])):
         _ring(g, _square(x, y, rb), _square(x, y, ra), b, a,
-              "#6B675E" if i in (0, 2, 6, 8) else "#5C5B54")
+              "#858177" if i in (0, 2, 6, 8) else "#77746B")
 
     def shaft_half(z):
         return 1.49 + (1.00 - 1.49) * (z - shoulder) / (shaft_top - shoulder)
@@ -701,13 +718,13 @@ def _monument(g):
     for i, (a, b) in enumerate(zip(shaft_levels, shaft_levels[1:])):
         half_a, half_b = shaft_half(a), shaft_half(b)
         _ring(g, _square(x, y, half_b), _square(x, y, half_a), b, a,
-              ("#55534F", "#56544F", "#54534E", "#585650")[i % 4])
+              ("#77736A", "#7C786F", "#757168", "#807C72")[i % 4])
         if i:
             _ring(g, _square(x, y, half_a + 0.004), _square(x, y, half_a + 0.004),
-                  a + 0.004, a - 0.004, "#4E4D48")
+                  a + 0.004, a - 0.004, "#69665F")
     cap = _square(x, y, 1.00)
     g.mesh([(*pt, shaft_top) for pt in cap] + [(x, y, MONUMENT_TOP)],
-           [(i, (i + 1) % len(cap), len(cap)) for i in range(len(cap))], "#605D54")
+           [(i, (i + 1) % len(cap), len(cap)) for i in range(len(cap))], "#817D72")
     g.cyl((x, y, MONUMENT_TOP + 0.21), 0.014, 0.42, "#A5A398", n=6)
 
     g.group("民族团结碑座嵌板与描金竖铭")

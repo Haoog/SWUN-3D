@@ -1,0 +1,885 @@
+{
+  "version": 2,
+  "directionOrder": [
+    0,
+    90,
+    180,
+    270
+  ],
+  "yawConvention": "0=+Y, 90=+X, 180=-Y, 270=-X; capture yaw=(yawBase+direction) mod 360",
+  "method": "Camera positions anchored at modeled exterior spawn/anchors; yawBase calibrated against 720yun hotspot bearings where >=2 links agree within a 15-degree median deviation. Road, intersection and bridge positions are estimates. These are approximation QA cameras, not survey control points.",
+  "cameras": [
+    {
+      "scene": "16401768",
+      "name": "南大门",
+      "zone": "south",
+      "position": [
+        610.5,
+        -201,
+        1.65
+      ],
+      "yawBase": 90,
+      "confidence": "estimated",
+      "note": "南门外广场步行起点；270° 朝北望校门，0° 沿门外广场向东。"
+    },
+    {
+      "scene": "16405542",
+      "name": "南大门路口",
+      "zone": "south",
+      "position": [
+        605,
+        -120,
+        1.65
+      ],
+      "yawBase": 90,
+      "confidence": "estimated",
+      "note": "腾飞广场南侧主路与南门通道交会处（全景中 90° 远望南门、270° 北望广场与双堂）；以实景校核的近似机位。",
+      "yawSpread": 10.1
+    },
+    {
+      "scene": "16401764",
+      "name": "图书馆（南馆）",
+      "zone": "south",
+      "position": [
+        606,
+        -51,
+        1.65
+      ],
+      "yawBase": 53,
+      "confidence": "anchor+hotspot",
+      "note": "南馆西南侧步行起点，朝向取 720yun 多热点中位一致值（各热点散布较大，机位为近似值）。"
+    },
+    {
+      "scene": "16401763",
+      "name": "图书馆（南馆）左侧",
+      "zone": "south",
+      "position": [
+        557,
+        -45,
+        1.65
+      ],
+      "yawBase": 85,
+      "confidence": "anchor+hotspot",
+      "note": "南馆西南侧道路。",
+      "yawSpread": 12.7
+    },
+    {
+      "scene": "16401765",
+      "name": "南区行政楼",
+      "zone": "south",
+      "position": [
+        616,
+        -77,
+        1.65
+      ],
+      "yawBase": 114,
+      "confidence": "anchor+hotspot",
+      "note": "南区行政楼西侧步行起点。",
+      "yawSpread": 1.3
+    },
+    {
+      "scene": "16401766",
+      "name": "同辉堂",
+      "zone": "south",
+      "position": [
+        609,
+        -80,
+        1.65
+      ],
+      "yawBase": 92,
+      "confidence": "anchor+hotspot",
+      "note": "同辉堂东侧步行起点。",
+      "yawSpread": 0.2
+    },
+    {
+      "scene": "16401758",
+      "name": "群言堂",
+      "zone": "south",
+      "position": [
+        534,
+        -80,
+        1.65
+      ],
+      "yawBase": 90,
+      "confidence": "anchor",
+      "note": "群言堂西侧步行起点。"
+    },
+    {
+      "scene": "16405543",
+      "name": "群言堂、同辉堂侧面",
+      "zone": "south",
+      "position": [
+        575,
+        -107,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "群言堂与同辉堂南侧林荫通道，近景为课堂侧面。"
+    },
+    {
+      "scene": "16401759",
+      "name": "慧智楼",
+      "zone": "south",
+      "position": [
+        470,
+        -111,
+        1.65
+      ],
+      "yawBase": 64,
+      "confidence": "anchor+hotspot",
+      "note": "慧智楼南侧步行起点。",
+      "yawSpread": 2.3
+    },
+    {
+      "scene": "16401762",
+      "name": "慧智楼、明德楼背面",
+      "zone": "south",
+      "position": [
+        470,
+        -37,
+        1.65
+      ],
+      "yawBase": 28,
+      "confidence": "anchor+hotspot",
+      "note": "两楼北侧背面通道。",
+      "yawSpread": 5.8
+    },
+    {
+      "scene": "16365863",
+      "name": "三食堂",
+      "zone": "south",
+      "position": [
+        283,
+        -130,
+        1.65
+      ],
+      "yawBase": 122,
+      "confidence": "anchor+hotspot",
+      "note": "三食堂北侧步行起点。",
+      "yawSpread": 2.2
+    },
+    {
+      "scene": "16401761",
+      "name": "梦云湖",
+      "zone": "south",
+      "position": [
+        325.2,
+        -87.6,
+        1.75
+      ],
+      "yawBase": 180,
+      "confidence": "anchor+hotspot",
+      "note": "梦云湖南栈桥桥面中部，0° 沿桥向南岸收束。"
+    },
+    {
+      "scene": "16365862",
+      "name": "民族团结碑",
+      "zone": "south",
+      "position": [
+        297.5,
+        -41.5,
+        1.65
+      ],
+      "yawBase": 90,
+      "confidence": "anchor+hotspot",
+      "note": "民族团结碑东侧铺装处，180° 西望碑身。"
+    },
+    {
+      "scene": "16401757",
+      "name": "体育馆",
+      "zone": "south",
+      "position": [
+        -43,
+        -108,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "anchor+hotspot",
+      "note": "南区体育馆北侧步行起点。",
+      "yawSpread": 5.5
+    },
+    {
+      "scene": "16401756",
+      "name": "体育馆侧面",
+      "zone": "south",
+      "position": [
+        20,
+        -152,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "estimated",
+      "note": "体育馆东侧通道。"
+    },
+    {
+      "scene": "16511485",
+      "name": "敬文园南楼",
+      "zone": "south",
+      "position": [
+        -90,
+        -35,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "estimated",
+      "note": "敬文园南楼临东侧道路。"
+    },
+    {
+      "scene": "16365865",
+      "name": "一食堂",
+      "zone": "south",
+      "position": [
+        133,
+        -122,
+        1.65
+      ],
+      "yawBase": 82,
+      "confidence": "anchor+hotspot",
+      "note": "一食堂北侧步行起点。",
+      "yawSpread": 8.7
+    },
+    {
+      "scene": "16365866",
+      "name": "拉萨路",
+      "zone": "south",
+      "position": [
+        4,
+        -144,
+        1.65
+      ],
+      "yawBase": 251,
+      "confidence": "anchor+hotspot",
+      "note": "南区体育馆东侧道路；机位由体育馆全景校准。",
+      "yawSpread": 11.0
+    },
+    {
+      "scene": "16365864",
+      "name": "二食堂",
+      "zone": "south",
+      "position": [
+        204,
+        -123,
+        1.65
+      ],
+      "yawBase": 221,
+      "confidence": "anchor+hotspot",
+      "note": "二食堂北侧步行起点。",
+      "yawSpread": 13.2
+    },
+    {
+      "scene": "16511486",
+      "name": "图书馆（北馆）",
+      "zone": "south",
+      "position": [
+        575,
+        95,
+        1.65
+      ],
+      "yawBase": 225,
+      "confidence": "estimated",
+      "note": "北馆东北角外侧广场，向西南观看弧形入口。"
+    },
+    {
+      "scene": "16511487",
+      "name": "图书馆（南馆）背面",
+      "zone": "south",
+      "position": [
+        606,
+        15,
+        1.65
+      ],
+      "yawBase": 313,
+      "confidence": "anchor+hotspot",
+      "note": "南馆北侧背面通道。",
+      "yawSpread": 8.3
+    },
+    {
+      "scene": "16511488",
+      "name": "心韵楼",
+      "zone": "south",
+      "position": [
+        724,
+        10,
+        1.65
+      ],
+      "yawBase": 180,
+      "confidence": "anchor",
+      "note": "心韵楼北侧步行起点，0° 向南看临街立面。"
+    },
+    {
+      "scene": "16511489",
+      "name": "心韵楼背面",
+      "zone": "south",
+      "position": [
+        728,
+        -67,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "心韵楼南侧背面，向北看内院与白色格栅。"
+    },
+    {
+      "scene": "16511490",
+      "name": "新星剧场",
+      "zone": "south",
+      "position": [
+        736,
+        12,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "anchor",
+      "note": "新星剧场南侧步行起点，90° 正对剧场入口。"
+    },
+    {
+      "scene": "16511491",
+      "name": "四食堂",
+      "zone": "south",
+      "position": [
+        828,
+        20,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "anchor",
+      "note": "四食堂南侧步行起点。"
+    },
+    {
+      "scene": "16511492",
+      "name": "神韵楼",
+      "zone": "south",
+      "position": [
+        830,
+        -50,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "anchor",
+      "note": "神韵楼东侧步行起点。"
+    },
+    {
+      "scene": "16511493",
+      "name": "舞韵楼",
+      "zone": "south",
+      "position": [
+        755,
+        -135,
+        1.65
+      ],
+      "yawBase": 90,
+      "confidence": "anchor",
+      "note": "舞韵楼南侧步行起点，270° 正对南立面主入口。"
+    },
+    {
+      "scene": "16511494",
+      "name": "金杏大道",
+      "zone": "south",
+      "position": [
+        500,
+        -117,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "estimated",
+      "note": "金杏大道中段，两侧为连续银杏树阵。"
+    },
+    {
+      "scene": "16511495",
+      "name": "游泳池",
+      "zone": "south",
+      "position": [
+        18,
+        -178,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "anchor",
+      "note": "室外池区西侧步行起点。"
+    },
+    {
+      "scene": "16511496",
+      "name": "校医院",
+      "zone": "south",
+      "position": [
+        356,
+        -122,
+        1.65
+      ],
+      "yawBase": 327,
+      "confidence": "anchor+hotspot",
+      "note": "校医院北侧步行起点。",
+      "yawSpread": 14.8
+    },
+    {
+      "scene": "16511497",
+      "name": "明德楼",
+      "zone": "south",
+      "position": [
+        472.3,
+        -40,
+        1.65
+      ],
+      "yawBase": 92,
+      "confidence": "anchor+hotspot",
+      "note": "明德楼南侧步行起点。",
+      "yawSpread": 9.1
+    },
+    {
+      "scene": "16511498",
+      "name": "石榴籽广场1",
+      "zone": "south",
+      "position": [
+        495,
+        128,
+        1.65
+      ],
+      "yawBase": 142,
+      "confidence": "anchor+hotspot",
+      "note": "石榴籽广场西端，靠近民大路步行轴。",
+      "yawSpread": 9.7
+    },
+    {
+      "scene": "16511499",
+      "name": "银杏大道",
+      "zone": "south",
+      "position": [
+        95,
+        -170,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "南区网球场西北角外侧大道，90° 向东隔围网看球场。"
+    },
+    {
+      "scene": "16511500",
+      "name": "学生公寓服务中心",
+      "zone": "south",
+      "position": [
+        244,
+        -15,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "estimated",
+      "note": "南区宿舍区中轴道路，服务中心位置待全景复核。"
+    },
+    {
+      "scene": "16511501",
+      "name": "石榴籽广场",
+      "zone": "south",
+      "position": [
+        535,
+        122,
+        1.65
+      ],
+      "yawBase": 217,
+      "confidence": "anchor+hotspot",
+      "note": "石榴籽广场东侧，面向纪念门。",
+      "yawSpread": 13.8
+    },
+    {
+      "scene": "16511502",
+      "name": "南区运动场",
+      "zone": "south",
+      "position": [
+        -43,
+        -19,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "南区田径场西侧看台前；实拍 270° 正对主看台雨棚，90° 隔场对望东侧露天看台。"
+    },
+    {
+      "scene": "16365861",
+      "name": "贵阳路与银杏大道交叉路口",
+      "zone": "south",
+      "position": [
+        170,
+        -168,
+        1.65
+      ],
+      "yawBase": 180,
+      "confidence": "estimated",
+      "note": "南区网球场东北角路口，0° 向南沿围网与红砖宿舍方向。"
+    },
+    {
+      "scene": "16365860",
+      "name": "南区网球场",
+      "zone": "south",
+      "position": [
+        110,
+        -197,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "estimated",
+      "note": "机位置于南区网球场组内部（全景拍摄点位于围网内），朝向按橙红挡墙与围场方位校准。"
+    },
+    {
+      "scene": "16531078",
+      "name": "昆明路",
+      "zone": "south",
+      "position": [
+        400,
+        -52,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "梦云湖东侧道路。"
+    },
+    {
+      "scene": "16365869",
+      "name": "西南门",
+      "zone": "north",
+      "position": [
+        90,
+        275,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "estimated",
+      "note": "北区西侧校界与宿舍区入口，按周边道路估算。"
+    },
+    {
+      "scene": "16365868",
+      "name": "西南门路口",
+      "zone": "north",
+      "position": [
+        90,
+        184,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "estimated",
+      "note": "北区西侧道路节点，面向运动区。"
+    },
+    {
+      "scene": "16365851",
+      "name": "兰州路路口",
+      "zone": "north",
+      "position": [
+        105,
+        385,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "estimated",
+      "note": "北区田径场与球场之间的路口。"
+    },
+    {
+      "scene": "16365849",
+      "name": "敬文园北楼",
+      "zone": "north",
+      "position": [
+        117,
+        505,
+        1.65
+      ],
+      "yawBase": 61,
+      "confidence": "anchor+hotspot",
+      "note": "敬文园北楼南侧入口前场。",
+      "yawSpread": 14.0
+    },
+    {
+      "scene": "16365857",
+      "name": "五食堂",
+      "zone": "north",
+      "position": [
+        393,
+        310,
+        1.65
+      ],
+      "yawBase": 180,
+      "confidence": "anchor",
+      "note": "五食堂南侧步行起点。"
+    },
+    {
+      "scene": "16365850",
+      "name": "北区运动场",
+      "zone": "north",
+      "position": [
+        185,
+        421,
+        1.65
+      ],
+      "yawBase": 278,
+      "confidence": "anchor+hotspot",
+      "note": "北区田径场南侧步行起点。",
+      "yawSpread": 3.3
+    },
+    {
+      "scene": "16365854",
+      "name": "北区足球场",
+      "zone": "north",
+      "position": [
+        45,
+        262.8,
+        1.65
+      ],
+      "yawBase": 83,
+      "confidence": "anchor+hotspot",
+      "note": "北区小足球场南侧步行起点。",
+      "yawSpread": 2.0
+    },
+    {
+      "scene": "16365852",
+      "name": "北区篮球场",
+      "zone": "north",
+      "position": [
+        27,
+        207,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "机位置于北区室外篮球场组内部（全景拍摄点位于场内），朝向按宿舍楼方位估计。"
+    },
+    {
+      "scene": "16365856",
+      "name": "风雨球场",
+      "zone": "north",
+      "position": [
+        79.2,
+        440.0,
+        1.97
+      ],
+      "yawBase": 33,
+      "confidence": "estimated",
+      "note": "风雨球场棚下场地内部（原全景拍摄点位于顶棚下）；沿球场长轴观看四片场地与木色弧顶。",
+      "yawSpread": 13.8
+    },
+    {
+      "scene": "16365853",
+      "name": "青春大道",
+      "zone": "north",
+      "position": [
+        244,
+        230,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "北区宿舍区南北道路。"
+    },
+    {
+      "scene": "16365855",
+      "name": "六食堂",
+      "zone": "north",
+      "position": [
+        287,
+        340,
+        1.65
+      ],
+      "yawBase": 180,
+      "confidence": "anchor",
+      "note": "六食堂南侧步行起点。"
+    },
+    {
+      "scene": "16365859",
+      "name": "青春大道路口",
+      "zone": "north",
+      "position": [
+        244,
+        184,
+        1.65
+      ],
+      "yawBase": 10,
+      "confidence": "anchor+hotspot",
+      "note": "青春大道与东西向宿舍道路交叉口。",
+      "yawSpread": 14.8
+    },
+    {
+      "scene": "16365858",
+      "name": "红杏大道路口",
+      "zone": "north",
+      "position": [
+        321,
+        141,
+        1.65
+      ],
+      "yawBase": 28,
+      "confidence": "anchor+hotspot",
+      "note": "宿舍区东侧道路交叉口。",
+      "yawSpread": 3.8
+    },
+    {
+      "scene": "16401754",
+      "name": "桥",
+      "zone": "north",
+      "position": [
+        95,
+        122,
+        1.65
+      ],
+      "yawBase": 254,
+      "confidence": "anchor+hotspot",
+      "note": "民大路西端跨区步行桥候选位置；桥体具体落点待全景复核。",
+      "yawSpread": 7.5
+    },
+    {
+      "scene": "16528743",
+      "name": "东北门",
+      "zone": "north",
+      "position": [
+        848.5,
+        145.12,
+        1.65
+      ],
+      "yawBase": 192,
+      "confidence": "anchor+hotspot",
+      "note": "东北门校外步行起点。",
+      "yawSpread": 2.9
+    },
+    {
+      "scene": "16528744",
+      "name": "博识楼",
+      "zone": "north",
+      "position": [
+        758.3,
+        141.4,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "anchor",
+      "note": "博识楼南侧步行起点。"
+    },
+    {
+      "scene": "16528745",
+      "name": "后勤服务大厅",
+      "zone": "north",
+      "position": [
+        798,
+        123,
+        1.65
+      ],
+      "yawBase": 270,
+      "confidence": "anchor",
+      "note": "后勤服务大厅东侧步行起点。"
+    },
+    {
+      "scene": "16528746",
+      "name": "映月潭",
+      "zone": "north",
+      "position": [
+        460.4,
+        243,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "anchor+hotspot",
+      "note": "机位置于映月潭折桥南段桥面（与全景中近景木栏一致），0° 朝北望桥亭。"
+    },
+    {
+      "scene": "16528747",
+      "name": "呼和浩特路",
+      "zone": "north",
+      "position": [
+        430,
+        190,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "映月潭与北区教学区之间道路。"
+    },
+    {
+      "scene": "16528748",
+      "name": "春晖广场",
+      "zone": "north",
+      "position": [
+        624,
+        217,
+        1.65
+      ],
+      "yawBase": 190,
+      "confidence": "anchor+hotspot",
+      "note": "春晖广场南侧步行高点入口。",
+      "yawSpread": 4.1
+    },
+    {
+      "scene": "16528749",
+      "name": "博才楼",
+      "zone": "north",
+      "position": [
+        691,
+        238,
+        1.65
+      ],
+      "yawBase": 358,
+      "confidence": "anchor+hotspot",
+      "note": "博才楼西侧步行起点。",
+      "yawSpread": 14.7
+    },
+    {
+      "scene": "16528750",
+      "name": "北区学术报告厅",
+      "zone": "north",
+      "position": [
+        591,
+        166,
+        1.65
+      ],
+      "yawBase": 328,
+      "confidence": "anchor+hotspot",
+      "note": "北区学术报告厅东侧步行起点。",
+      "yawSpread": 13.6
+    },
+    {
+      "scene": "16528751",
+      "name": "北区行政楼",
+      "zone": "north",
+      "position": [
+        486,
+        151,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "anchor",
+      "note": "北区行政楼南侧步行起点。"
+    },
+    {
+      "scene": "16528752",
+      "name": "乌鲁木齐路",
+      "zone": "north",
+      "position": [
+        405,
+        350,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "五食堂、六食堂之间道路。"
+    },
+    {
+      "scene": "16528753",
+      "name": "银川路",
+      "zone": "north",
+      "position": [
+        354,
+        240,
+        1.65
+      ],
+      "yawBase": 0,
+      "confidence": "estimated",
+      "note": "北区宿舍区道路。"
+    },
+    {
+      "scene": "16528754",
+      "name": "兰州路",
+      "zone": "north",
+      "position": [
+        80,
+        250,
+        1.65
+      ],
+      "yawBase": 180,
+      "confidence": "estimated",
+      "note": "北区运动区西侧道路。"
+    }
+  ]
+}

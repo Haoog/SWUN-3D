@@ -329,7 +329,7 @@ def _south_tennis(g):
     transverse service roads.
     """
     _bank(g, SOUTH_TENNIS_XS, SOUTH_TENNIS_YS, "tennis",
-          ("#B56455", "#4D806B", "#77948A"))
+          ("#4D806B", "#A65D52", "#B4786A"))
     g.group("南区网球场 · 橙红挡墙与入口长椅")
     g.box((0, 14.95, 2.42), (59.0, .46, 4.72), "#B45F49")
     g.box((0, 15.21, 4.88), (59.2, .08, .10), "#D0B09A")

@@ -223,32 +223,29 @@ def _tower(g):
 
 def _column_and_braces(g, side, label):
     x = side * PIER_X
+    roof_base = _roof_top(PIER_X) - _roof_depth(PIER_X)
+    shaft_top = roof_base - .26
     g.group(label + "侧金纹饰柱")
     g.poly(_chamfered(x, 0, 1.56, 1.68, .16), -.04, .32, GRANITE_DARK)
     g.poly(_chamfered(x, 0, 1.41, 1.55, .14), .30, 1.12, GRANITE_DARK)
-    g.poly(_chamfered(x, 0, 1.23, 1.33, .16), 1.10, 6.77, GOLD)
-    g.poly(_chamfered(x, 0, 1.42, 1.44, .16), 6.75, 7.17, SILVER_DARK)
+    g.poly(_chamfered(x, 0, 1.23, 1.33, .16), 1.10, shaft_top, GOLD)
+    g.poly(_chamfered(x, 0, 1.42, 1.44, .16), shaft_top - .02, roof_base + .05, SILVER_DARK)
     for front in (-1, 1):
         y = front * .664
-        for i in range(9):
-            z = 1.34 + .60 * i
+        z = 1.34
+        while z < shaft_top - .28:
             g.box((x, y, z), (.88, .024, .062), GOLD_DARK)
             g.box((x, y, z + .065), (.86, .038, .042), GOLD_LIGHT)
+            z += .72
         for dx in (-.45, .45):
-            g.box((x + dx, y, 3.88), (.042, .067, 5.31), GOLD_DARK)
+            g.box((x + dx, y, (1.34 + shaft_top) / 2),
+                  (.042, .067, shaft_top - 1.42), GOLD_DARK)
 
-    g.group(label + "翼钢管斜撑与托板")
-    g.box((x, 0, 7.28), (.72, 1.02, .29), SILVER_DARK)
+    g.group(label + "翼弧梁承托柱帽")
+    g.box((x, 0, roof_base - .16), (1.74, 1.68, .30), SILVER_DARK)
+    g.box((x, 0, roof_base + .035), (2.34, 2.18, .18), SOFFIT)
     for front in (-1, 1):
-        foot = (x, front * .30, 7.35)
-        for distance, depth, radius in (
-            (13.33, 2.12, .152), (16.67, 1.55, .180), (20.30, 1.89, .143),
-        ):
-            tip_x = side * distance
-            underside = _roof_top(tip_x) - _roof_depth(tip_x)
-            end = (tip_x, front * depth, underside - .045)
-            g.beam(foot, end, radius, SILVER, n=8)
-            g.box((end[0], end[1], end[2] + .023), (.50, .43, .12), SILVER_DARK)
+        g.box((x, front * .72, roof_base - .18), (.94, .16, .34), SILVER)
 
 
 def _gatehouse(g, side, label):
@@ -370,8 +367,32 @@ def _forecourt_marker(g):
         g.box((xx, frame_y, 1.52), (.055, .032, 1.31), GRANITE)
 
 
+def _forecourt_furniture(g):
+    """Low traffic-control furniture visible in the gate foreground panoramas."""
+    g.group("校门外红白锥桶与黑黄活动铁马")
+    for i in range(11):
+        x, y = -26.0 + i * 5.2, -25.5 + .28 * sin(i * 1.7)
+        g.box((x, y, .075), (.52, .52, .15), "#343B3C")
+        g.cyl((x, y, .39), .17, .50, "#BD5B45", n=12)
+        g.cyl((x, y, .43), .145, .12, "#E8E3D8", n=12)
+        g.cyl((x, y, .61), .070, .10, "#CE674E", n=10)
+    for side in (-1, 1):
+        for k in range(4):
+            x = side * (13.8 + k * 4.55)
+            y = -23.65
+            for dx in (-1.65, 1.65):
+                g.box((x + dx, y, .69), (.13, .13, 1.24), "#363C3E")
+                g.box((x + dx, y - .16, .09), (.42, .58, .17), "#C9A53C")
+            for z in (.48, 1.04):
+                g.box((x, y - .07, z), (3.52, .10, .16), "#303638")
+            for dx in (-1.08, -.36, .36, 1.08):
+                g.box((x + dx, y - .13, 1.04), (.52, .022, .105), "#D2AE3E")
+                g.box((x + dx, y - .13, .48), (.52, .022, .105), "#D2AE3E")
+
+
 def build(g):
     """Build in the existing Campus.core south-gate slot."""
+    _forecourt_furniture(g)
     _planting(g)
     _tower(g)
     _forecourt_marker(g)

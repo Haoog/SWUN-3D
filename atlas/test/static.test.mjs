@@ -151,3 +151,62 @@ test('preview.mjs 支持拆分资源预览并拦截路径穿越', async t => {
   const blocked = await fetch(origin + '/assets/%2e%2e/index.html');
   assert.equal(blocked.status, 404);
 });
+
+test('测试机位接口受 qa 查询参数保护且自动隐藏界面', async t => {
+  const output = await outputPath(t);
+  await assembleHtml({output, movies:false});
+  const html = await readFile(output, 'utf8');
+  const js = script(html);
+  assert.match(html, /html\[data-qa="1"\] #atlas>:not\(#scene\)/);
+  assert.match(js, /__atlasQA/);
+  assert.match(js, /has\("qa"\)/);
+  assert.match(js, /setQaPose/);
+});
+
+test('720yun 对照机位表覆盖全部 65 个场景且字段完整', async () => {
+  const cameras = JSON.parse(await readFile(new URL('../../references/720yun/cameras.json', import.meta.url), 'utf8'));
+  const index = JSON.parse(await readFile(new URL('../../references/720yun/index.json', import.meta.url), 'utf8'));
+  assert.deepEqual(cameras.directionOrder, [0, 90, 180, 270]);
+  assert.equal(cameras.cameras.length, index.length);
+  const byId = new Map(cameras.cameras.map((camera) => [camera.scene, camera]));
+  assert.equal(byId.size, index.length);
+  const allowed = new Set(['anchor', 'anchor+hotspot', 'estimated']);
+  for (const item of index) {
+    const camera = byId.get(String(item.id));
+    assert.ok(camera, `缺少场景 ${item.id}`);
+    assert.equal(camera.name, item.name);
+    assert.equal(camera.zone, item.zone);
+    assert.ok(Array.isArray(camera.position) && camera.position.length === 3);
+    assert.ok(camera.position.every(Number.isFinite));
+    assert.ok(camera.position[0] > -400 && camera.position[0] < 1100);
+    assert.ok(camera.position[1] > -350 && camera.position[1] < 900);
+    assert.ok(Number.isFinite(camera.yawBase) && camera.yawBase >= 0 && camera.yawBase < 360);
+    assert.ok(allowed.has(camera.confidence), camera.confidence);
+    assert.ok(camera.note.trim().length >= 8);
+  }
+  const monument = byId.get('16365862');
+  assert.equal((monument.yawBase + 180) % 360, 270,
+    '民族团结碑 180° 方向应朝西正对碑身');
+  const lake = byId.get('16401761');
+  assert.ok(lake.position[1] > -100,
+    '梦云湖机位应位于南栈桥桥面而不是南岸道路外侧');
+  assert.equal((lake.yawBase + 180) % 360, 0,
+    '梦云湖 180° 方向应朝北越过湖面');
+});
+
+test('720yun 对照机位不会落入已建建筑体量内部', async () => {
+  const cameras = JSON.parse(await readFile(new URL('../../references/720yun/cameras.json', import.meta.url), 'utf8'));
+  const report = JSON.parse(await readFile(new URL('../../work/report.json', import.meta.url), 'utf8'));
+  const buildings = report.components.filter(({floors=0,width=0,depth=0}) =>
+    floors>0 && width>0 && depth>0);
+  for (const camera of cameras.cameras) {
+    const [x,y]=camera.position;
+    for (const building of buildings) {
+      const [cx,cy]=building.center;
+      const angle=building.orientation ?? 0, c=Math.cos(angle), s=Math.sin(angle);
+      const u=(x-cx)*c+(y-cy)*s, v=-(x-cx)*s+(y-cy)*c;
+      assert.equal(Math.abs(u)<building.width/2 && Math.abs(v)<building.depth/2,false,
+        `${camera.scene} ${camera.name} 的机位落在 ${building.name} 内部`);
+    }
+  }
+});

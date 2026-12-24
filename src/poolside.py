@@ -6,7 +6,7 @@ Both append static geometry to a geo.G. The caller owns ground pads and finish()
 
 from math import ceil, hypot
 
-from geo import material
+from geo import glyph, material
 
 
 POOL_CENTERS = ((42.0, -133.0), (42.0, -162.0))
@@ -267,12 +267,12 @@ def pool(g, *, state="recent"):
 
 GYM_BRICK = "#9B5044"
 GYM_WALL = GYM_BRICK
-GYM_PANEL = "#C6CED0"
+GYM_PANEL = "#D2D1C8"
 GYM_BASE = "#7D5049"
 GYM_ALUMINIUM = "#657477"
 GYM_RECESS = "#344A50"
 GYM_GLASS = ("#385D68", "#456F78", "#547C82")
-GYM_ROOF = "#B9C5C7"
+GYM_ROOF = "#BEC2BD"
 
 
 def _roof_outline(w, d):
@@ -369,6 +369,26 @@ def _gym_front(g, w, d):
               (b - a, depth, head), GYM_WALL)
     g.box(((wall_left + wall_right) / 2, face - depth / 2, (head + 13.96) / 2),
           (wall_right - wall_left, depth, 13.96 - head), GYM_PANEL)
+
+    g.group("南区体育馆 · 北侧石材分格、窗格与馆名")
+    for i in range(1, 12):
+        x = wall_left + (wall_right - wall_left) * i / 12
+        g.box((x, face + .012, (head + 13.96) / 2),
+              (.040, .025, 13.96 - head), "#B4B5AC")
+    for i in range(1, 4):
+        z = head + (13.96 - head) * i / 4
+        g.box(((wall_left + wall_right) / 2, face + .012, z),
+              (wall_right - wall_left, .025, .045), "#B4B5AC")
+    window_xs = (-31.2, -27.0, -4.0, 8.8, 12.8, 20.8, 24.4)
+    for index, x in enumerate(window_xs):
+        for z in (6.15, 12.05):
+            g.box((x, face + .030, z), (.92, .070, .92), "#50656C")
+            g.box((x, face + .045, z), (.68, .085, .68),
+                  "#7897A0" if (index + int(z)) % 2 else "#688891")
+            g.box((x, face + .080, z), (.045, .06, .70), "#B4BBB6")
+            g.box((x, face + .080, z), (.70, .06, .045), "#B4BBB6")
+    _north_wall_text(g, "体育馆", (8.2, face + .070, 10.25), 2.05, "#A83F35", 1.32)
+
     g.box(((wall_left + wall_right) / 2, face + .68, 4.52),
           (wall_right - wall_left - .32, 2.55, .47), "#A8A59A")
     g.box((left + opening / 2, face - .56, (head + sill) / 2),
@@ -391,6 +411,20 @@ def _gym_front(g, w, d):
             g.box((x + dx, face - .357, 1.37), (.043, .05, .37), STAINLESS)
     g.box((left + opening / 2, face + .19, .075), (opening + 2.15, 3.6, .15), GYM_BASE)
     g.box((left + opening / 2, face + .02, .15), (opening + 1.60, 2.9, .30), COPING)
+
+
+def _north_wall_text(g, text, centre, size, color, spacing):
+    """Place raised glyphs on the north elevation facing the stadium."""
+    cx, cy, cz = centre
+    x = cx + (len(text) - 1) * size * spacing / 2
+    for char in text:
+        verts, faces = glyph(char)
+        start = len(g.v)
+        g.v.extend((x - a * size, cy - r * size, cz + b * size)
+                   for a, b, r in verts)
+        g.f.extend(tuple(start + i for i in face) for face in faces)
+        g.c.extend([color.upper()] * len(faces))
+        x -= size * spacing
 
 
 def gym(g, w, d):

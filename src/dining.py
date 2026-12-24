@@ -546,14 +546,52 @@ def _three(g, w, d, f, v):
             width = min(4.30, (half_w - inner_x) * 0.25)
             _glazing(front, u - width / 2, u + width / 2, 4.36, 6.51,
                      0.018, GLASS, divisions=2, trim=0.07)
-    g.group("三食堂 · 白色马赛克外壳与双拱门")
-    _block(g, -half_w * .82, half_w * .82, -half_d - .08, -half_d + .28,
-           .34, 3.25, STONE_LIGHT)
-    for x in (-w * .22, w * .22):
-        g.box((x, -half_d - .20, 1.78), (2.90, .18, 2.62), "#334B50")
-        g.box((x, -half_d - .31, 3.18), (3.35, .82, .16), STONE)
-        g.cyl((x - 1.8, -half_d - .32, .98), .13, 2.12, "#6B4C39", n=8)
-        g.ell((x - 1.8, -half_d - .32, 2.24), (.55, .55, .82), "#5A8148", n=7, rings=4)
+    g.group("北侧浅灰马赛克外壳与尖山墙门厅")
+    shell_top = top - .20
+    _block(g, -half_w * .86, half_w * .86, half_d - .02, half_d + .10,
+           .34, shell_top, "#D4D5CF")
+    # Fine tile joints are baked as single-colour strips so the small mosaic
+    # reads from the road without relying on a texture asset.
+    for x in (-half_w * .86 + (half_w * 1.72) * i / 18 for i in range(1, 18)):
+        g.box((x, half_d + .105, (shell_top + .34) / 2),
+              (.023, .016, shell_top - .34), "#BDC1BD")
+    for z in (.34 + (shell_top - .34) * i / 14 for i in range(1, 14)):
+        g.box((0, half_d + .106, z),
+              (half_w * 1.72, .016, .023), "#BDC1BD")
+
+    portal_x = w * .18
+    portal_half = 2.16
+    portal_z = 4.86
+    front_y = half_d + .115
+    g.box((portal_x, half_d + .13, 1.86), (3.55, .16, 3.10), "#334B50")
+    g.box((portal_x, half_d + .22, 1.86), (3.88, .16, 3.36), "#BA744E")
+    g.box((portal_x, half_d + .32, 1.86), (3.26, .08, 2.86), "#3A555D")
+    for x in (portal_x - 1.00, portal_x, portal_x + 1.00):
+        g.box((x, half_d + .375, 1.79), (.10, .08, 2.72), "#C68158")
+    g.box((portal_x, half_d + .378, 2.65), (3.18, .08, .095), "#C68158")
+    g.box((portal_x, half_d + .378, 1.08), (3.18, .08, .095), "#C68158")
+    g.mesh([
+        (portal_x - portal_half - .30, front_y, portal_z - .05),
+        (portal_x + portal_half + .30, front_y, portal_z - .05),
+        (portal_x, front_y, portal_z + 1.74),
+    ], [(0, 1, 2)], "#D9DAD4")
+    for side in (-1, 1):
+        g.beam((portal_x + side * (portal_half + .30), front_y + .05, portal_z - .05),
+               (portal_x, front_y + .05, portal_z + 1.74), .13, "#C6C9C4", n=6)
+    g.beam((portal_x - portal_half - .30, front_y + .05, portal_z - .05),
+           (portal_x + portal_half + .30, front_y + .05, portal_z - .05),
+           .13, "#BDC2BF", n=6)
+
+    # The north elevation carries the vertical canteen name beside the portal.
+    for i, char in enumerate("星月斋"):
+        g.text(char, (portal_x - 4.75, front_y + .05, 6.20 - i * 1.10),
+               .80, "#AD8D48", pi)
+    g.cyl((-half_w * .68, half_d + .40, 1.02), .15, 2.04, "#6B4C39", n=8)
+    g.ell((-half_w * .68, half_d + .40, 2.72), (.62, .62, .74), "#527946", n=8, rings=4)
+    for i, x in enumerate((-w * .34, -w * .20, -w * .04, w * .18, w * .38)):
+        y = half_d + 2.55 + .22 * sin(i * 1.4)
+        g.cyl((x, y, .07), .49, .14, "#8F9089", n=16)
+        g.ell((x, y, .49), (.46, .46, .43), "#AAA9A0", n=16, rings=8)
 
 
 def _four(g, w, d, f, v):

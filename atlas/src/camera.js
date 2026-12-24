@@ -259,6 +259,26 @@ export class AtlasCamera {
     this.programmatic = false;
   }
 
+  setQaPose({x,y,z=1.65,yaw=0,pitch=0,hfov=100,look=80}) {
+    if (this.room) return false;
+    const yawRad = yaw * Math.PI / 180, pitchRad = pitch * Math.PI / 180;
+    const eye = new Vector3(x,y,z);
+    const target = eye.clone().addScaledVector(direction(yawRad,pitchRad),clamp(look,24,2800));
+    const vertical = 2*Math.atan(Math.tan(clamp(hfov,30,120)*Math.PI/360)/this.aspect)*180/Math.PI;
+    this.mode = 'orbit';
+    this.controls.enabled = false;
+    this.clearKeys();
+    this.motion = null;
+    this.home = false;
+    this.observing = false;
+    this.observationPlace = null;
+    this.apply(orbitPose(target,eye,clamp(vertical,20,110)));
+    this.air.near = .15;
+    this.air.updateProjectionMatrix();
+    this.invalidate();
+    return true;
+  }
+
   fly(to, animate=true) {
     if (this.mode==='fly') this.leaveFlight();
     this.mode = 'orbit';

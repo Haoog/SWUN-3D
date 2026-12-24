@@ -27,6 +27,22 @@ const reportData = JSON.parse(report);
 const atlas = prepareAtlas(scene,reportData,plan,{});
 const nav = createNavigation(atlas);
 
+function meshBounds(entry) {
+  const bytes = Buffer.from(entry.p, 'base64');
+  let [x0,y0,z0,x1,y1,z1] = [Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+  for (const [tx,ty,tz,angle,sx,sy,sz] of entry.t) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    for (let i=0;i<bytes.length;i+=12) {
+      const x=bytes.readFloatLE(i)*sx, y=bytes.readFloatLE(i+4)*sy, z=bytes.readFloatLE(i+8)*sz;
+      const wx=tx+x*c-y*s, wy=ty+x*s+y*c, wz=tz+z;
+      x0=Math.min(x0,wx);x1=Math.max(x1,wx);
+      y0=Math.min(y0,wy);y1=Math.max(y1,wy);
+      z0=Math.min(z0,wz);z1=Math.max(z1,wz);
+    }
+  }
+  return {x0,y0,z0,x1,y1,z1};
+}
+
 test('所有点位都有校内标签和安全步行起点，检索覆盖别名及类别', () => {
   const ids = new Set(atlas.places.map(({id}) => id));
   assert.ok(ids.size>=25);
@@ -330,6 +346,68 @@ test('六组球场按导出命名，入口可过、围网与球网不穿越', {
   assert.equal(searchPlaces(atlas.places,'风雨球场')[0].id,'covered');
 });
 
+test('南区网球场地点锚点与参数化场地中心保持一致', async () => {
+  const athletics = await read('../../src/athletics.py');
+  const center = athletics.match(/^SOUTH_TENNIS_CENTER = \(([-\d.]+), ([-\d.]+)\)/m);
+  assert.ok(center,'缺少 SOUTH_TENNIS_CENTER');
+  const place = atlas.places.find(({id})=>id==='south-tennis');
+  assert.deepEqual(place.anchor.slice(0,2),center.slice(1).map(Number));
+  assert.equal(nav.surfaceAt(place.start.x,place.start.y),place.start.z);
+  assert.ok(Math.hypot(place.start.x-place.anchor[0],place.start.y-place.anchor[1])>12,
+    '南区网球场入口应位于围网外');
+});
+
+test('三食堂白色马赛克北立面、南区网球场红绿面层与腾飞广场立体金带进入导出场景', () => {
+  const shell=scene.meshes.find(({name})=>name==='三食堂 · 北侧浅灰马赛克外壳与尖山墙门厅');
+  assert.ok(shell,'缺少三食堂北立面马赛克外壳');
+  const shellBounds=meshBounds(shell);
+  assert.ok((shellBounds.y0+shellBounds.y1)/2>-142,'三食堂白色立面必须位于临路北侧');
+  assert.ok(shellBounds.z1-shellBounds.z0>5,'三食堂白色立面应覆盖两层高度');
+
+  const tennis=scene.meshes.find(({name})=>name==='南区网球场 · 球场基层与分色面层');
+  assert.ok(tennis,'缺少南区网球场面层');
+  const colors=Buffer.from(tennis.c,'base64');
+  const rgb=new Set();
+  for(let i=0;i<colors.length;i+=3)rgb.add(`${colors[i]},${colors[i+1]},${colors[i+2]}`);
+  assert.ok(rgb.has('77,128,107'),'南区网球场外围应为绿色');
+  assert.ok(rgb.has('166,93,82'),'南区网球场内场应为红色');
+
+  const ribbons=scene.meshes.find(({name})=>name==='腾飞广场 · 多层螺旋金带与叠压收边');
+  assert.ok(ribbons,'缺少腾飞广场多层金带');
+  const ribbonBounds=meshBounds(ribbons);
+  assert.ok(ribbonBounds.z1-ribbonBounds.z0>3,'多层金带应具有上下叠压高度');
+
+  assert.equal(scene.meshes.some(({name})=>name.includes('翼钢管斜撑与托板')),false,
+    '南大门应使用金饰承重柱，不再保留外露V形斜撑');
+  for (const wing of ['西翼','东翼']) {
+    assert.ok(scene.meshes.some(({name})=>name===`南大门 · ${wing}弧梁承托柱帽`),
+      `南大门${wing}承重柱应直接托住弧梁`);
+  }
+
+  const gym=scene.meshes.find(({name})=>name==='体育馆 · 南区体育馆 · 北侧石材分格、窗格与馆名');
+  assert.ok(gym,'南区体育馆北立面应有石材分格与馆名');
+  const gymColors=new Set(Buffer.from(gym.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  assert.ok(gymColors.has('168,63,53'),'体育馆北立面应有红色馆名字牌');
+
+  const canopy=scene.meshes.find(({name})=>name==='南区田径场 · 南区六跨张拉膜屋面');
+  const canopyColors=new Set(Buffer.from(canopy.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  assert.ok(canopyColors.has('124,108,93'),'南区张拉膜屋面应有深色吊顶，远看不再与天空融在一起');
+
+  const openStand=scene.meshes.find(({name})=>name==='南区田径场 · 南区东侧露天看台');
+  const openColors=new Set(Buffer.from(openStand.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  assert.ok(openColors.has('178,86,59') && openColors.has('163,75,51'),'南区东侧看台座椅应为红赭色而不是灰绿色');
+
+  const turf=scene.meshes.find(({name})=>name==='南区田径场 · 足球场条纹草坪');
+  const turfColors=new Set(Buffer.from(turf.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  assert.ok(turfColors.has('63,95,68'),'南区草坪应采用压低饱和度的灰绿基底');
+  assert.equal(turfColors.has('80,133,70'),false,'南区草坪不应回退到高饱和亮绿');
+
+  const railPlanter=scene.meshes.find(({name})=>name==='梦云湖 · 南栈桥红色仿木栏杆');
+  const railColors=new Set(Buffer.from(railPlanter.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  assert.ok(railColors.has('184,123,94') && railColors.has('217,178,74'),
+    '梦云湖栈桥栏杆应带有暖陶色花箱与黄粉花簇');
+});
+
 test('风雨球场沿中线从缓坡进入场内，柱脚和篮球架均挡路',()=>{
   const t=1-Math.PI/2, c=Math.cos(t),s=Math.sin(t);
   const at=(u,v)=>[70.5+c*u-s*v,459+s*u+c*v];
@@ -355,6 +433,12 @@ test('风雨球场保留四片场地、外围围栏和网球场连接道路',()=
   }
   assert.ok(surface && blueTriangles===8,'四片场地应横向导出四块蓝色场地面');
   assert.ok(fence && fence.p.length>0,'风雨球场应有围栏网格');
+  const roof=scene.meshes.find(({name})=>name==='风雨球场 · 暖棕木格栅弧顶');
+  assert.ok(roof,'风雨球场弧顶应改为照片中的暖棕木格栅外观');
+  const roofColors=new Set();
+  const roofBytes=Buffer.from(roof.c,'base64');
+  for(let i=0;i<roofBytes.length;i+=3)roofColors.add(`${roofBytes[i]},${roofBytes[i+1]},${roofBytes[i+2]}`);
+  assert.ok(roofColors.has('168,142,114'),'风雨球场弧顶应为暖棕木色，而不是浅灰金属');
   assert.ok(atlas.paths.some(([a,b])=>
     ((Math.hypot(a[0]-289.4,a[1]-352.5)<.01 && Math.hypot(b[0]-324,b[1]-350)<.01)
       || (Math.hypot(b[0]-289.4,b[1]-352.5)<.01 && Math.hypot(a[0]-324,a[1]-350)<.01))));
@@ -446,6 +530,19 @@ test('真实观察使用低位平视姿态，距离和离地高度有明确边�
   assert.equal(driver.observing,false);
   assert.equal(driver.observationPlace,null);
   assert.equal(driver.home,true);
+});
+
+test('QA 机位接口按角度接收 yaw/pitch 并转换为视向', () => {
+  const driver = Object.assign(Object.create(AtlasCamera.prototype), {
+    aspect:1.6, mode:'orbit', room:null, controls:{enabled:true}, air:{near:.2, updateProjectionMatrix(){}},
+    clearKeys(){}, invalidate(){}, apply(pose){ this.lastPose=pose; },
+  });
+  assert.equal(driver.setQaPose({x:10,y:20,z:1.65,yaw:90,pitch:0,hfov:100,look:80}),true);
+  assert.ok(driver.lastPose.target.x>10 && Math.abs(driver.lastPose.target.y-20)<1e-9,'yaw 90° 面向 +X');
+  driver.setQaPose({x:10,y:20,z:1.65,yaw:0,pitch:0,hfov:100,look:80});
+  assert.ok(Math.abs(driver.lastPose.target.x-10)<1e-9 && driver.lastPose.target.y>20,'yaw 0° 面向 +Y');
+  driver.setQaPose({x:10,y:20,z:1.65,yaw:180,pitch:0,hfov:100,look:80});
+  assert.ok(driver.lastPose.target.y<20,'yaw 180° 面向 -Y');
 });
 
 test('北馆南移后保留正门视角，画面中心与门廊大部分面积避开树木', () => {

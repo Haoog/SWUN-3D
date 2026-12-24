@@ -790,6 +790,30 @@ function createApp(atlas) {
       loading.hidden = true;
       showFirstHint();
     },
+    setQaPose(pose) {
+      if (!available || !camera || camera.room) return false;
+      if (placeDialog.open) placeDialog.close();
+      if (popover) showPopover('');
+      stopTour();
+      cancelInput();
+      observing = false;
+      animated = false;
+      if (!camera.setQaPose(pose)) return false;
+      modeUI();
+      draw(performance.now());
+      return true;
+    },
+    qaInfo() {
+      return {
+        mode: camera?.mode ?? null,
+        position: camera?.air.position.toArray() ?? null,
+        fov: camera?.air.fov ?? null,
+        width,
+        height,
+        trianglesInScene: atlas.trianglesInScene ?? null,
+        places: atlas.places.length,
+      };
+    },
   };
 }
 
@@ -862,6 +886,8 @@ async function loadSceneUrl(url, expected, label='场景') {
 }
 
 async function boot() {
+  const qa = new URLSearchParams(location.search).has('qa');
+  if (qa) document.documentElement.dataset.qa = '1';
   mountIcons(root);
   let app;
   try {
@@ -893,6 +919,13 @@ async function boot() {
     if (scene.status === 'rejected') throw scene.reason;
     await new Promise(requestAnimationFrame);
     app.start(scene.value);
+    if (qa) {
+      window.__atlasQA = {
+        setPose:(pose) => app.setQaPose(pose),
+        info:() => app.qaInfo(),
+      };
+      document.documentElement.dataset.qaReady = '1';
+    }
   } catch (error) {
     console.error(error);
     const noWebGL = /WebGL|context/i.test(error.message);

@@ -16,6 +16,7 @@ LEAVES = [
     ['#456933', '#5E8438', '#709440', '#8FB04B', '#A6C45C'],  # ginkgo spring-green + warm tips
     ['#30533D', '#426B40', '#587E47', '#75964C', '#8DAF54'],  # willow soft green
     ['#38643D', '#527E43', '#6A9442', '#84AD4A', '#A3C25D'],  # bright spring canopy
+    ['#3B2431', '#512C3D', '#683747', '#7A4050', '#8D4B59'],  # purple-leaf plum
 ]
 TRUNKS = ['#54483B', '#61513E', '#6F5B48', '#7B634E']
 WHITEWASH = '#E6E3CE'
@@ -646,6 +647,8 @@ def tree(g, kind, variant):
         pal = LEAVES[4 if variant % 2 else 5]
     elif kind == 'platanus':
         pal = LEAVES[2 if variant % 2 else 0]
+    elif kind == 'redbud':
+        pal = LEAVES[6]
 
     start = len(g.v)
     if kind == 'bush':
@@ -675,6 +678,8 @@ class Nursery:
             variant %= 3
         if kind == 'palm':
             variant %= 2
+        if kind == 'redbud':
+            variant %= 2
         key = (kind, variant)
         if key not in self.cache:
             g = G()
@@ -695,5 +700,6 @@ class Nursery:
             'platanus': '香樟',
             'bush': '花灌木',
             'palm': '棕榈',
+            'redbud': '紫叶李',
         }[kind]
         link(self.coll, name, self.cache[key], (x, y, z), r.random() * tau, (sy, sy, s))

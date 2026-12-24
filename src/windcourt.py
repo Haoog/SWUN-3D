@@ -100,11 +100,11 @@ def _fence(g, a, b, height, *, omit_start=False, omit_end=False):
 
 
 def _roof(g, arch):
-    g.group("浅灰金属弧顶")
+    g.group("暖棕木格栅弧顶")
     left = -HALF_LENGTH
     for center in GLAZING_CENTERS + (HALF_LENGTH + 0.56,):
         right = center - 0.56
-        _curved_panel(g, left, right, arch, "#C9CFCD")
+        _curved_panel(g, left, right, arch, "#A88E72")
         left = center + 0.56
 
     g.group("三道沿拱采光带")
@@ -159,10 +159,10 @@ def _structure(g, arch):
     for i in range(-9, 10):
         y = i * 2.10
         z = _height(y) - 0.255
-        g.box((0, y, z), (2 * HALF_LENGTH - 0.24, 0.092, 0.14), "#9EADAA")
+        g.box((0, y, z), (2 * HALF_LENGTH - 0.24, 0.092, 0.14), "#6F5D4D")
     for x in (a + 0.5 * (b - a) for a, b in zip(FRAMES, FRAMES[1:])):
         for (a, za), (b, zb) in zip(arch, arch[1:]):
-            g.beam((x, a, za - 0.192), (x, b, zb - 0.192), 0.041, TRUSS, n=6)
+            g.beam((x, a, za - 0.192), (x, b, zb - 0.192), 0.041, "#7C6A58", n=6)
 
     g.group("双排悬吊圆盘灯")
     for x in FRAMES:

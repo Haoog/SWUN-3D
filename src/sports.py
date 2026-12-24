@@ -17,8 +17,8 @@ STEEL = "#687A80"
 DARK_STEEL = "#485B63"
 VERGE = "#788665"
 WALK = "#ABA99B"
-TRACK_RED = "#A6655C"
-INFIELD = "#467853"
+TRACK_RED = "#8E524A"
+INFIELD = "#40614A"
 STAND_WHITE = "#E5E1D5"
 NORTH_SMALL_PITCH_SIZE = (32.0, 18.0)  # Playable length and width, in metres.
 NORTH_WIND_COURT_DECK = (57.0, 40.0, 0.315)
@@ -99,8 +99,8 @@ def _track(g):
     g.poly(_oval(INNER_RADIUS - 0.12), 0.062, 0.082, INFIELD)
 
     g.group("八道塑胶跑道")
-    lane_colors = (TRACK_RED, "#A8665E", "#A8665D", "#A9675E",
-                   "#AA6860", "#A9665D", "#AA6860", "#AB695F")
+    lane_colors = (TRACK_RED, "#90534B", "#8F534B", "#91544C",
+                   "#92544C", "#91534B", "#92544C", "#93554D")
     for i, color in enumerate(lane_colors):
         radius = INNER_RADIUS + i * LANE_WIDTH
         _ring(g, _oval(radius), _oval(radius + LANE_WIDTH), TRACK_Z, color)
@@ -216,7 +216,7 @@ def _event_aprons(g, south):
             (end * (HALF_STRAIGHT + radius * cos(t)), radius * sin(t))
             for t in (-start + 2 * start * i / 48 for i in range(49))
         ]
-        g.poly(arc, 0.083, 0.085, "#A4655C")
+        g.poly(arc, 0.083, 0.085, "#8D5149")
     # Retain the two grassy pockets visible at the far bend in each aerial.
     end = -1 if south else 1
     for side in (-1, 1):
@@ -228,9 +228,11 @@ def _event_aprons(g, south):
 def _turf(g):
     g.group("足球场条纹草坪")
     # Small coherent value changes are baked into the mesh palette for the RGB exporters.
+    # The channel videos show worn, grey-green grass rather than vivid lime.
+    # Keep the mowing bands but compress their contrast to a few RGB levels.
     palettes = (
-        ("#3C7643", "#3D7744", "#3E7845", "#3F7946", "#407A47"),
-        ("#508546", "#518647", "#528748", "#538849", "#54894A"),
+        ("#3F5F44", "#406045", "#416146", "#426247", "#436348"),
+        ("#47674A", "#48684B", "#49694C", "#4A6A4D", "#4B6B4E"),
     )
     columns, rows = 4, 29
     for band in range(14):
@@ -494,7 +496,7 @@ def _south_membrane(g):
     g.group("南区六跨张拉膜屋面")
     points = [roof_point(i, j) for i in range(columns + 1) for j in range(depth_steps + 1)]
     count, stride = len(points), depth_steps + 1
-    shell = points + [(x, y, z - 0.075) for x, y, z in points]
+    shell = points + [(x, y, z - 0.11) for x, y, z in points]
     top = [(i * stride + j, i * stride + j + 1,
             (i + 1) * stride + j + 1, (i + 1) * stride + j)
            for i in range(columns) for j in range(depth_steps)]
@@ -504,14 +506,20 @@ def _south_membrane(g):
            + list(reversed(range(1, depth_steps))))
     faces = top + [tuple(i + count for i in reversed(face)) for face in top]
     faces += [(a, b, b + count, a + count) for a, b in zip(rim, rim[1:] + rim[:1])]
-    g.mesh(shell, faces, "#EEE9D9")
+    g.mesh(shell, faces, "#D9D3C2")
+    # The footage looks up at a deep, dark timber/steel soffit; the pale top
+    # alone vanished against the sky at street distance and hid the canopy.
+    soffit = ([(x, y, z - 0.115) for x, y, z in points]
+              + [(x, y, z - 0.155) for x, y, z in points])
+    g.mesh(soffit, top + [tuple(i + count for i in reversed(face)) for face in top],
+           "#7C6C5D")
 
     g.group("南区膜边压索与七道挑檐桁架")
     steel, glint = "#454C50", "#5B6060"
     for edge in (0, depth_steps):
         edge_points = [roof_point(i, edge) for i in range(columns + 1)]
         for a, b in zip(edge_points, edge_points[1:]):
-            g.beam(a, b, 0.065, "#CFCCBC", n=6)
+            g.beam(a, b, 0.085, "#BDB5A2", n=6)
     for i in range(7):
         x = left + span * i / 6
         line = [(x, -y, z - 0.14) for x, y, z in
@@ -730,9 +738,9 @@ def _south_open_stand(g):
                      [(y + 0.35, seat_z + 0.10), (y + 0.67, seat_z + 0.10),
                       (y + 0.75, seat_z + 0.26), (y + 0.70, seat_z + 0.30),
                       (y + 0.60, seat_z + 0.15), (y + 0.35, seat_z + 0.15)],
-                     1, "#648F83" if row < 4 else "#759D90")
+                     1, "#B2563B" if row < 4 else "#A34B33")
             for x in (x0 + 0.40, (x0 + x1) / 2, x1 - 0.40):
-                _rect(g, x - 0.05, x + 0.05, y + 0.51, y + 0.57, seat_z, seat_z + 0.12, "#869087")
+                _rect(g, x - 0.05, x + 0.05, y + 0.51, y + 0.57, seat_z, seat_z + 0.12, "#773F31")
         for x0, x1 in aisles:
             _rect(g, x0, x1, y, y + tread / 2, base, z + rise / 2, "#AAB0A6")
             _rect(g, x0, x1, y + tread / 2, y + tread, base, z + rise - 0.006, "#AAB0A6")

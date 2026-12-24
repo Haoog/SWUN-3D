@@ -41,6 +41,7 @@ p, h1, h2 { margin: 0 }
 }
 #scene, .world-labels, .vignette { position: absolute; inset: 0; width: 100%; height: 100% }
 #scene { display: block; touch-action: none; cursor: grab }
+html[data-qa="1"] #atlas > :not(#scene) { visibility: hidden !important }
 #scene:focus-visible { outline-offset: -3px }
 #scene:active { cursor: grabbing }
 [data-mode="walk"] #scene { cursor: crosshair }

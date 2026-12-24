@@ -198,6 +198,20 @@ def _steel_post(g, foot, top, radius, *, n=20):
     g.c[-len(colors):] = colors
 
 
+def _stone_post(g, foot, top, radius):
+    """Segmented granite support used beneath the ceremonial gold ribbons."""
+    tones = ("#817D74", "#928D82", "#77746C", "#9A958A", "#858178")
+    segments = 7
+    for i in range(segments):
+        a, b = i / segments, (i + 1) / segments
+        p = tuple(foot[k] + (top[k] - foot[k]) * a for k in range(3))
+        q = tuple(foot[k] + (top[k] - foot[k]) * b for k in range(3))
+        center = tuple((p[k] + q[k]) / 2 for k in range(3))
+        taper = radius * (1 - .035 * i)
+        g.cyl(center, taper, max(.08, (q[2] - p[2]) - .035), tones[i % len(tones)], n=16)
+        g.cyl((q[0], q[1], q[2] - .018), taper * 1.09, .045, GOLD_DARK, n=16)
+
+
 def _eagles(g):
     g.group("双鹰 · 不锈钢圆柱与翼片")
     body = (
@@ -249,12 +263,53 @@ def _screen_point(t):
     return x, y, z, height
 
 
+def _ribbon(g, side, x0, x1, y0, y1, z0, z1, height, twist, color, edge):
+    """Closed tapering ribbon with a shallow twist and bright rolled edges."""
+    sections = 30
+    half_thick = .075
+    vertices = []
+    faces, colors = [], []
+    for i in range(sections + 1):
+        t = i / sections
+        x = side * (x0 + (x1 - x0) * t)
+        y = y0 + (y1 - y0) * t + .18 * sin(pi * t)
+        z = z0 + (z1 - z0) * t + .32 * sin(pi * t)
+        angle = twist * (t - .5)
+        ca, sa = cos(angle), sin(angle)
+        for dy, dz in ((-half_thick, -height), (half_thick, -height),
+                       (half_thick, height), (-half_thick, height)):
+            vertices.append((x, y + dy * ca - dz * sa, z + dy * sa + dz * ca))
+    for i in range(sections):
+        for j in range(4):
+            a = i * 4 + j
+            b = i * 4 + (j + 1) % 4
+            faces.append((a, b, b + 4, a + 4))
+            colors.append(edge if j in (0, 2) else
+                          GOLD_LIGHT if j == 1 and i % 5 < 2 else color)
+    faces.append((0, 1, 2, 3))
+    colors.append(edge)
+    end = sections * 4
+    faces.append((end + 3, end + 2, end + 1, end))
+    colors.append(edge)
+    g.mesh(vertices, faces, color)
+    g.c[-len(colors):] = colors
+
+
 def _screens(g):
     g.group("两幅浮雕屏之间的横向银杆")
     x, y, z, height = _screen_point(0)
     for i in range(7):
         level = z + height * (i + .75) / 7.5
         g.beam((-x - .038, y, level), (x + .038, y, level), .031, SILVER_LIGHT, n=8)
+
+    g.group("多层螺旋金带与叠压收边")
+    for side in (-1, 1):
+        for x0, x1, y0, y1, z0, z1, height, twist, color, edge in (
+            (1.38, 8.72, 2.22, -1.42, 2.98, 4.02, 1.08, -.62, GOLD_LIGHT, GOLD_DARK),
+            (1.64, 8.93, 1.96, -1.18, 3.62, 4.66, 1.16, -.28, GOLD, GOLD_LIGHT),
+            (1.92, 8.58, 1.68, -1.02, 4.26, 5.22, .98, .36, "#C2A455", GOLD_DARK),
+        ):
+            _ribbon(g, side, x0, x1, y0, y1, z0, z1, height, twist, color, edge)
 
     for side, label in ((-1, "西"), (1, "东")):
         g.group(label + "侧金色弧形浮雕屏")
@@ -302,7 +357,7 @@ def _screens(g):
             foot = (side * (x + .11 * t), y - .070 * t, DETAIL_Z)
             head = (side * x, y, z + .054)
             g.cyl((foot[0], foot[1], DETAIL_Z + .024), .227, .098, SILVER_DARK, n=16)
-            _steel_post(g, foot, head, .171)
+            _stone_post(g, foot, head, .171)
             for fraction in (.26, .62, .91):
                 p = tuple(a + fraction * (b - a) for a, b in zip(foot, head))
                 g.cyl(p, .185, .063, SILVER_LIGHT, n=16)
