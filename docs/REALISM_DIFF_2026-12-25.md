@@ -72,7 +72,12 @@
   - 正常 URL 下 `window.__atlasQA` 均为 `undefined`，页面无 JS 错误、无 console error、无 4xx/5xx；
   - 手机端 `scrollWidth == innerWidth == 390`，无横向溢出；
   - 资源均 200：`scene.json`、`atlas-details.json`、`sky.jpg`。
-- 线上发布验收：见最终交付记录（GitHub Actions 成功、`https://swun.waynote.ink/` 与 `https://haoog.github.io/SWUN-3D/site/index.html` 均以真实浏览器核对新提交与关键修复区域）。
+- 线上发布验收：
+  - 已合并并推送 `main`，发布提交为 `1e1f7e70e13888b5b09c6b4193e629a5af7458f1`（`feat: 65-scene panorama realism audit and verified model fixes`）。
+  - GitHub Actions 全部成功：`Campus quality checks` run `51645197918`，`pages build and deployment` run `51645196259`。
+  - GitHub Pages 线上资源与本地逐文件 SHA-256 一致：`index.html` `d8791f249066133d601ba94a19a882b40d8819f98eed5fad0b7d64174b40df30`、`scene.json` `880c0bd4a87bc531468b21f8db8760478fbcd38a7bba734a45d6e957556311fb`、`atlas-details.json` `270bfc0d0dd7e592dd3f5858da4b69aafc0cb19a8738a19e31e33a71124d9bb3`、`sky.jpg` `f9d73a728af3cdfe0af0df4153f940267d774070206356868670e720c31bd318`。
+  - `https://swun.waynote.ink/` 返回 200 的 529 B iframe 入口，指向同一 GitHub Pages 站点；自定义域名桌面 1440×900 与手机 390×844 均加载完成。
+  - 单个真实 Chromium 验收：GitHub Pages 正常 URL 不暴露 QA 接口且启动层正常隐藏；`?qa=1` 下南门、三食堂、梦云湖、体育馆、南区运动场、风雨球场、南区网球场 7 个关键机位全部 `setPose ok=true`；桌面和手机无横向溢出；页面、控制台、请求失败和 4xx/5xx 计数均为 0，场景、地图详情、天空和主页面资源均返回 200。已人工查看南门、三食堂、体育馆、运动场、梦云湖、网球场、风雨球场及自定义域名桌面/手机实拍图。
 
 ## 6. 复现命令
 
