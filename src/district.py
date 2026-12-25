@@ -9,6 +9,7 @@ import random
 
 from geo import G, collection, link, make_mesh
 from plan import BOUNDARY, S, inside
+import corridor
 
 
 TUNNEL = (-181, 850, 108, 136)
@@ -317,7 +318,7 @@ def _streets(district):
     # stay at the coordinates in the interpreted site plan.
     # Close the two-metre joints between modeled ramp decks and city streets.
     # Lateral drives at the paired east gates reach the next intersection.
-    for start,finish in ((-179.,-181.),(848.,850.)):
+    for start,finish in ((-179.,-181.),(corridor.EAST_RAMP_END,850.)):
         g=district.roads
         points=[(start,108.),(finish,108.),(finish,136.),(start,136.)]
         g.mesh([(x,y,.04 if x==start else .0244) for x,y in points],

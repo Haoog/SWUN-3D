@@ -3,6 +3,7 @@ from math import ceil, cos, hypot, pi, sin, tau
 from random import Random
 
 from geo import G, circle, collection, link, make_mesh
+import corridor
 
 
 AXIS_Y = 122
@@ -720,9 +721,24 @@ def _portals(c, g, coll):
         for j in range(41):
             g.box((guard_x, 109.11 + j*.644, .55), (.052, .052, 1.01), STEEL)
 
+    g.group('下穿 · 西侧地面引道边石')
+    flat_length = corridor.WEST_RAMP_START - (-179.0)
+    flat_mid = (-179.0 + corridor.WEST_RAMP_START) / 2
+    for bank in (-1, 1):
+        y = AXIS_Y + bank*15.96
+        g.box((flat_mid, y, .004), (flat_length, 2.83, .083), '#BFBEB2')
+        g.box((flat_mid, y + bank*1.35, .050), (flat_length, .115, .066), '#A6A89B')
+        for x in range(-175, int(corridor.WEST_RAMP_START) - 2, 5):
+            g.box((x, y, .046), (.029, 2.7, .014), '#A7A79C')
+
     g.group('下穿 · 平行边道、护墙压顶与缝')
     hedge = _hedge()
-    for x0, x1, z0, z1 in ((-179, 95, .04, -7.1), (563, 848, -7.1, .04)):
+    for x0, x1, z0, z1 in (
+        (corridor.WEST_RAMP_START, corridor.WEST_RAMP_END,
+         corridor.SURFACE_Z, corridor.DEPTH_Z),
+        (corridor.EAST_RAMP_START, corridor.EAST_RAMP_END,
+         corridor.DEPTH_Z, corridor.SURFACE_Z),
+    ):
         length = x1 - x0
         mid = (x0 + x1) / 2
         for bank in (-1, 1):
@@ -732,7 +748,7 @@ def _portals(c, g, coll):
             wall_y = AXIS_Y + bank*13.35
             g.box((mid, wall_y, .984), (length, 1.37, .073), '#C1C3B3')
             g.box((mid, wall_y+bank*.25, 1.039), (length, .80, .105), '#748754')
-            for x in range(x0 + 4, x1 - 2, 5):
+            for x in range(int(x0 + 4), int(x1 - 2), 5):
                 link(coll, '民大路 · 坡道顶绿篱', hedge, (x, wall_y + bank*.25, 1.061))
             for x in range(int(x0 + 4), int(x1), 5):
                 g.box((x, y, .046), (.029, 2.7, .014), '#A7A79C')

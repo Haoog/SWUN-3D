@@ -1,9 +1,9 @@
 {
- "component_count": 151,
- "mesh_objects": 1040,
- "unique_polygons": 984076,
- "total_polygons": 3788352,
- "trees_and_shrubs": 3040,
+ "component_count": 144,
+ "mesh_objects": 1013,
+ "unique_polygons": 930404,
+ "total_polygons": 3715304,
+ "trees_and_shrubs": 3061,
  "components": [
   {
    "zone": "01 · 南门与腾飞广场",
@@ -1537,7 +1537,7 @@
    "kind": "dorm",
    "width": 50,
    "depth": 15,
-   "floors": 8
+   "floors": 5
   },
   {
    "zone": "07 · 北区生活",
@@ -1551,7 +1551,7 @@
    "kind": "dorm",
    "width": 50,
    "depth": 15,
-   "floors": 8
+   "floors": 5
   },
   {
    "zone": "07 · 北区生活",
@@ -1565,7 +1565,7 @@
    "kind": "dorm",
    "width": 31,
    "depth": 15,
-   "floors": 8
+   "floors": 5
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1579,7 +1579,7 @@
    "kind": "residence",
    "width": 63,
    "depth": 15,
-   "floors": 11
+   "floors": 4
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1593,7 +1593,7 @@
    "kind": "residence",
    "width": 42,
    "depth": 15,
-   "floors": 12
+   "floors": 5
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1607,7 +1607,7 @@
    "kind": "residence",
    "width": 54,
    "depth": 15,
-   "floors": 13
+   "floors": 6
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1621,7 +1621,7 @@
    "kind": "residence",
    "width": 49,
    "depth": 15,
-   "floors": 14
+   "floors": 4
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1635,7 +1635,7 @@
    "kind": "residence",
    "width": 44,
    "depth": 15,
-   "floors": 15
+   "floors": 5
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1649,7 +1649,7 @@
    "kind": "residence",
    "width": 42,
    "depth": 15,
-   "floors": 11
+   "floors": 6
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1663,7 +1663,7 @@
    "kind": "residence",
    "width": 40,
    "depth": 15,
-   "floors": 12
+   "floors": 4
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1677,7 +1677,7 @@
    "kind": "residence",
    "width": 47,
    "depth": 15,
-   "floors": 13
+   "floors": 5
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1691,7 +1691,7 @@
    "kind": "residence",
    "width": 48,
    "depth": 15,
-   "floors": 14
+   "floors": 6
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1705,7 +1705,7 @@
    "kind": "residence",
    "width": 64,
    "depth": 15,
-   "floors": 15
+   "floors": 4
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1719,7 +1719,7 @@
    "kind": "residence",
    "width": 53,
    "depth": 15,
-   "floors": 11
+   "floors": 5
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1733,7 +1733,7 @@
    "kind": "residence",
    "width": 58,
    "depth": 15,
-   "floors": 12
+   "floors": 6
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1747,7 +1747,7 @@
    "kind": "residence",
    "width": 37,
    "depth": 15,
-   "floors": 13
+   "floors": 4
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1761,7 +1761,7 @@
    "kind": "residence",
    "width": 46,
    "depth": 15,
-   "floors": 14
+   "floors": 5
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1775,7 +1775,7 @@
    "kind": "residence",
    "width": 43,
    "depth": 15,
-   "floors": 15
+   "floors": 6
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1789,7 +1789,7 @@
    "kind": "residence",
    "width": 52,
    "depth": 15,
-   "floors": 11
+   "floors": 4
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1803,7 +1803,7 @@
    "kind": "residence",
    "width": 43,
    "depth": 15,
-   "floors": 12
+   "floors": 5
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1817,7 +1817,7 @@
    "kind": "residence",
    "width": 48,
    "depth": 15,
-   "floors": 13
+   "floors": 6
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1831,7 +1831,7 @@
    "kind": "residence",
    "width": 71,
    "depth": 15,
-   "floors": 14
+   "floors": 4
   },
   {
    "zone": "09 · 北侧住宅",
@@ -1845,7 +1845,7 @@
    "kind": "residence",
    "width": 75,
    "depth": 15,
-   "floors": 15
+   "floors": 5
   },
   {
    "zone": "01 · 南门与腾飞广场",
@@ -2001,10 +2001,52 @@
    "name": "风雨球场",
    "center": [
     70.5,
-    459.0
+    467.5
    ],
-   "parts": 13,
+   "parts": 14,
    "orientation": -0.5708
+  },
+  {
+   "zone": "06 · 体育设施",
+   "name": "北区排球·羽毛球场馆",
+   "center": [
+    27.0,
+    312.0
+   ],
+   "parts": 4,
+   "orientation": 0,
+   "kind": "landmark",
+   "width": 112.0,
+   "depth": 88.0,
+   "floors": 2
+  },
+  {
+   "zone": "06 · 体育设施",
+   "name": "西北门",
+   "center": [
+    -68.0,
+    151.0
+   ],
+   "parts": 5,
+   "orientation": 0,
+   "kind": "gate",
+   "width": 7.2,
+   "depth": 5.0,
+   "floors": 1
+  },
+  {
+   "zone": "06 · 体育设施",
+   "name": "西北门外幼儿园",
+   "center": [
+    -88.0,
+    177.0
+   ],
+   "parts": 4,
+   "orientation": 0.16,
+   "kind": "kindergarten",
+   "width": 68.0,
+   "depth": 34.0,
+   "floors": 2
   },
   {
    "zone": "06 · 体育设施",
@@ -2029,176 +2071,21 @@
   },
   {
    "zone": "06 · 体育设施",
-   "name": "北区室外篮球场 · 西",
-   "center": [
-    -76.5,
-    167
-   ],
-   "parts": 5,
-   "orientation": 0,
-   "courts": 6,
-   "court_bounds": [
-    -55.94,
-    -15.77,
-    55.94,
-    15.77
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区室外篮球场 · 南",
-   "center": [
-    36,
-    168
-   ],
-   "parts": 5,
-   "orientation": 0,
-   "courts": 5,
-   "court_bounds": [
-    -46.44,
-    -15.77,
-    46.44,
-    15.77
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区室外篮球场 · 中",
-   "center": [
-    36,
-    228
-   ],
-   "parts": 5,
-   "orientation": 0,
-   "courts": 10,
-   "court_bounds": [
-    -46.44,
-    -32.769999999999996,
-    46.44,
-    32.769999999999996
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区网球场 · 中段",
+   "name": "北区室外篮球场",
    "center": [
     37.0,
-    322.0
+    214.0
    ],
    "parts": 5,
-   "orientation": 0,
-   "courts": 2,
+   "orientation": 0.0,
+   "courts": 10,
    "court_bounds": [
-    -15.159999999999998,
-    -15.77,
-    15.159999999999998,
-    15.77
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区网球场 · 风雨球场南侧",
-   "center": [
-    44.0,
-    372.95
+    -44.44,
+    -31.27,
+    44.44,
+    31.27
    ],
-   "parts": 5,
-   "orientation": 0,
-   "courts": 6,
-   "court_bounds": [
-    -22.16,
-    -32.269999999999996,
-    22.16,
-    32.269999999999996
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区小足球场",
-   "center": [
-    0,
-    0
-   ],
-   "parts": 2,
-   "orientation": 0
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区小足球场 · 第1场",
-   "center": [
-    9.0,
-    285.1
-   ],
-   "parts": 4,
-   "orientation": 1.5708,
-   "courts": 1,
-   "court_bounds": [
-    -10.5,
-    -18.05,
-    10.5,
-    18.05
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区小足球场 · 第2场",
-   "center": [
-    33.0,
-    285.1
-   ],
-   "parts": 4,
-   "orientation": 1.5708,
-   "courts": 1,
-   "court_bounds": [
-    -10.5,
-    -18.05,
-    10.5,
-    18.05
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区小足球场 · 第3场",
-   "center": [
-    57.0,
-    285.1
-   ],
-   "parts": 4,
-   "orientation": 1.5708,
-   "courts": 1,
-   "court_bounds": [
-    -10.5,
-    -18.05,
-    10.5,
-    18.05
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区小足球场 · 第4场",
-   "center": [
-    70.0,
-    322.0
-   ],
-   "parts": 4,
-   "orientation": 1.5708,
-   "courts": 1,
-   "court_bounds": [
-    -10.5,
-    -18.05,
-    10.5,
-    18.05
-   ]
-  },
-  {
-   "zone": "06 · 体育设施",
-   "name": "北区小足球场旁单杠区",
-   "center": [
-    0,
-    0
-   ],
-   "parts": 2,
-   "orientation": 0
+   "court_angle": 0.0
   }
  ],
  "footprints": [
@@ -3640,17 +3527,6 @@
   ],
   [
    [
-    -128,
-    191
-   ],
-   [
-    83,
-    191
-   ],
-   7.8
-  ],
-  [
-   [
     536,
     186
    ],
@@ -4799,63 +4675,85 @@
     205
    ],
    [
-    -107,
+    -139,
     190
    ],
    4
   ],
   [
    [
-    -107,
+    -139,
     190
    ],
    [
-    -15,
-    193
+    -136,
+    163
    ],
    4
   ],
   [
    [
-    -15,
-    193
+    -136,
+    163
    ],
    [
-    -14,
-    270
-   ],
-   4
-  ],
-  [
-   [
-    -14,
-    270
-   ],
-   [
-    -11,
-    336
+    -130,
+    153
    ],
    4
   ],
   [
    [
-    -11,
-    336
+    -130,
+    153
    ],
    [
-    11,
-    381
+    -100,
+    151
    ],
    4
   ],
   [
    [
-    11,
-    381
+    -100,
+    151
    ],
    [
-    18,
-    397
+    -78,
+    151
+   ],
+   4
+  ],
+  [
+   [
+    -60,
+    153
+   ],
+   [
+    10,
+    153
+   ],
+   4
+  ],
+  [
+   [
+    10,
+    153
+   ],
+   [
+    86,
+    153
+   ],
+   4
+  ],
+  [
+   [
+    86,
+    153
+   ],
+   [
+    90,
+    160
    ],
    4
   ],
@@ -4898,19 +4796,30 @@
     453
    ],
    [
-    48,
-    503
+    28,
+    492
    ],
    3.5
   ],
   [
    [
-    48,
-    503
+    28,
+    492
    ],
    [
-    87,
-    503
+    55,
+    514
+   ],
+   3.5
+  ],
+  [
+   [
+    55,
+    514
+   ],
+   [
+    78,
+    516
    ],
    3.5
   ],
@@ -8705,18 +8614,18 @@
    ],
    [
     54.29093082395581,
-    433.7558704557631
+    442.2558704557631
    ],
    2.1
   ],
   [
    [
     54.29093082395581,
-    433.7558704557631
+    442.2558704557631
    ],
    [
     57.39766908269761,
-    438.5943286184085
+    447.0943286184085
    ],
    2.1
   ],

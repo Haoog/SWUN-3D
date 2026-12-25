@@ -2,11 +2,10 @@
 
 from math import ceil, cos, hypot, pi, sin, sqrt
 
-from geo import material
 from sports import NORTH_WIND_COURT_DECK, _paint, _profile, _rect
 
 
-CENTER = (70.5, 459.0)
+CENTER = (70.5, 467.5)
 ANGLE = 1.0 - pi / 2
 ROOF_SIZE = (60.10, 43.0)
 DECK_LENGTH, DECK_WIDTH, DECK_Z = NORTH_WIND_COURT_DECK
@@ -14,14 +13,28 @@ HALF_LENGTH, HALF_WIDTH = (value / 2 for value in ROOF_SIZE)
 ROOF_EAVE, ROOF_RISE = 11.80, 5.60
 ROOF_RADIUS = (HALF_WIDTH ** 2 + ROOF_RISE ** 2) / (2 * ROOF_RISE)
 FRAMES = (-26.0, -15.6, -5.2, 5.2, 15.6, 26.0)
-GLAZING_CENTERS = (-20.8, 0.0, 20.8)
 ARCH_STEPS = 24
 WHITE_STEEL = "#DFE4DF"
 TRUSS = "#ACB6B4"
 FLASHING = "#9FAEAC"
-OPAL = "#E3EDEB"
+ROOF_BLUE = "#6C89A8"
+ROOF_SOFFIT = "#765E4D"
+SKYLIGHT_OUTER = "#718BA2"
+SKYLIGHT_INNER = "#DFE7E1"
+SKYLIGHT_FRAME = "#4D5C66"
+COURT_BLUE = "#586D85"
+COURT_RED = "#B65F54"
+COURT_LINE = "#D7DFE1"
+HOOPS = "#2E4665"
 FENCE_WIRE = "#638078"
 FENCE_POST = "#4D6863"
+
+# The overhead image shows six rectangular skylight banks: two banks along the
+# 60 m ridge and three banks down the curved roof. The earlier three continuous
+# strips matched neither the outside roof nor the interior perspective.
+GLAZING_COLUMNS = (-14.15, 14.15)
+GLAZING_ROWS = (-11.7, 0.0, 11.7)
+GLAZING_SIZE = (18.6, 8.0)
 
 # The covered court is a four-court transverse bank. Keep the complete court
 # layout in the parameterized source so the Blender export and the web checker
@@ -56,6 +69,12 @@ def _curved_panel(g, left, right, arch, color, *, top=0.0, bottom=-0.16):
     section = [(y, z + top) for y, z in arch]
     section += [(y, z + bottom) for y, z in reversed(arch)]
     _profile(g, left, right, section, 1, color)
+
+
+def _arch_between(low, high, steps=None):
+    steps = steps or max(2, ceil((high - low) / 2.0))
+    return [(low + (high - low) * i / steps,
+             _height(low + (high - low) * i / steps)) for i in range(steps + 1)]
 
 
 def _wire(g, a, b, width, color):
@@ -99,26 +118,59 @@ def _fence(g, a, b, height, *, omit_start=False, omit_end=False):
                   point(right, hi - (right - offset)), 0.029, FENCE_WIRE)
 
 
-def _roof(g, arch):
-    g.group("暖棕木格栅弧顶")
-    left = -HALF_LENGTH
-    for center in GLAZING_CENTERS + (HALF_LENGTH + 0.56,):
-        right = center - 0.56
-        _curved_panel(g, left, right, arch, "#A88E72")
-        left = center + 0.56
+def _roof_layer(g, arch, *, top, bottom, color):
+    half_x, half_y = GLAZING_SIZE[0] / 2, GLAZING_SIZE[1] / 2
+    x_cuts = sorted({-HALF_LENGTH, HALF_LENGTH,
+                     *(value for column in GLAZING_COLUMNS
+                       for value in (column - half_x, column + half_x))})
+    y_cuts = sorted({-HALF_WIDTH, HALF_WIDTH,
+                     *(value for row in GLAZING_ROWS
+                       for value in (row - half_y, row + half_y))})
+    for x0, x1 in zip(x_cuts, x_cuts[1:]):
+        mid_x = (x0 + x1) / 2
+        glazed_column = any(abs(mid_x - column) < half_x for column in GLAZING_COLUMNS)
+        if not glazed_column:
+            _curved_panel(g, x0, x1, arch, color, top=top, bottom=bottom)
+            continue
+        for y0, y1 in zip(y_cuts, y_cuts[1:]):
+            mid_y = (y0 + y1) / 2
+            if any(abs(mid_y - row) < half_y for row in GLAZING_ROWS):
+                continue
+            _curved_panel(g, x0, x1, _arch_between(y0, y1), color,
+                          top=top, bottom=bottom)
 
-    g.group("三道沿拱采光带")
-    # Native Blender renders the sunlit opal underside. The baked renderers
-    # retain the same pale fall-back colour as the rest of the model.
-    glass = material(OPAL).node_tree.nodes.get("Principled BSDF")
-    glass.inputs["Roughness"].default_value = 0.46
-    glass.inputs["Emission Color"].default_value = (0.64, 0.78, 0.75, 1)
-    glass.inputs["Emission Strength"].default_value = 0.26
-    for x in GLAZING_CENTERS:
-        _curved_panel(g, x - 0.56, x + 0.56, arch, OPAL, top=0.025, bottom=-0.110)
-        for edge in (x - 0.56, x + 0.56):
-            _curved_panel(g, edge - 0.035, edge + 0.035, arch, "#B3BFBC",
-                          top=0.097, bottom=-0.014)
+
+def _roof(g, arch):
+    g.group("蓝灰金属外屋面")
+    _roof_layer(g, arch, top=0.0, bottom=-0.10, color=ROOF_BLUE)
+
+    g.group("深棕金属格栅底面")
+    _roof_layer(g, arch, top=-0.105, bottom=-0.150, color=ROOF_SOFFIT)
+
+    g.group("六格矩形采光窗与窗框")
+    half_x, half_y = GLAZING_SIZE[0] / 2, GLAZING_SIZE[1] / 2
+    for column in GLAZING_COLUMNS:
+        for row in GLAZING_ROWS:
+            left, right = column - half_x, column + half_x
+            low, high = row - half_y, row + half_y
+            section = _arch_between(low, high, 8)
+            _curved_panel(g, left, right, section, SKYLIGHT_INNER,
+                          top=-0.018, bottom=-0.070)
+            _curved_panel(g, left, right, section, SKYLIGHT_OUTER,
+                          top=0.030, bottom=-0.010)
+            for edge in (left, right):
+                _curved_panel(g, edge - 0.085, edge + 0.085, section,
+                              SKYLIGHT_FRAME, top=0.066, bottom=-0.074)
+            for edge in (low, high):
+                g.box((column, edge, _height(edge) + 0.012),
+                      (2 * half_x + 0.17, 0.17, 0.13), SKYLIGHT_FRAME)
+            for i in range(1, 6):
+                edge = left + 2 * half_x * i / 6
+                _curved_panel(g, edge - 0.026, edge + 0.026, section,
+                              SKYLIGHT_FRAME, top=0.074, bottom=0.018)
+            for edge in (low + 2 * half_y / 3, high - 2 * half_y / 3):
+                g.box((column, edge, _height(edge) + 0.052),
+                      (2 * half_x, 0.045, 0.070), SKYLIGHT_FRAME)
 
     g.group("折边及压条")
     for x in (-HALF_LENGTH + 0.07, *FRAMES, HALF_LENGTH - 0.07):
@@ -180,19 +232,19 @@ def _interior(g):
     g.group("北区风雨球场基座")
     _rect(g, -DECK_LENGTH / 2, DECK_LENGTH / 2, -DECK_WIDTH / 2, DECK_WIDTH / 2,
           -0.015, DECK_Z, "#9EA39D")
-    g.group("风雨球场篮球运动面蓝底红边")
+    g.group("风雨球场篮球运动面灰蓝底红边")
     apron_x0, apron_x1, apron_y0, apron_y1 = court_local_bounds()
-    _paint(g, apron_x0, apron_x1, apron_y0, apron_y1, DECK_Z + 0.005, "#AB5F55")
+    _paint(g, apron_x0, apron_x1, apron_y0, apron_y1, DECK_Z + 0.005, COURT_RED)
     for x, y in COURT_CENTERS:
         _paint(g, x - COURT_HALF_WIDTH, x + COURT_HALF_WIDTH,
                y - COURT_HALF_LENGTH, y + COURT_HALF_LENGTH,
-               DECK_Z + 0.010, "#545C97")
-    g.group("风雨球场划线与深蓝篮架")
+               DECK_Z + 0.010, COURT_BLUE)
+    g.group("风雨球场浅色划线、红色禁区与深蓝篮架")
     for x, y in COURT_CENTERS:
-        _basket_lines(g, x, y, "#4D5381", z=DECK_Z + 0.018,
-                      half_width=COURT_HALF_WIDTH)
+        _basket_lines(g, x, y, COURT_LINE, z=DECK_Z + 0.018,
+                      half_width=COURT_HALF_WIDTH, key_paint=COURT_RED)
         for end in (-1, 1):
-            _hoop(g, x, y, end, ground=DECK_Z, steel="#373B63", pad="#4A4F78")
+            _hoop(g, x, y, end, ground=DECK_Z, steel=HOOPS, pad="#3D5877")
 
     g.group("风雨球场拦球围栏与开敞入口")
     for y in (-19.25, 19.25):

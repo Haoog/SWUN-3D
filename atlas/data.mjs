@@ -266,40 +266,6 @@ function prepareCourts(meshes) {
     locations.push({name,center:[(x0+x1)/2,mid],start:[gate,y1+2.1],bounds:[x0,y0,x1,y1],cells});
     surfaces.push(...faces);
   }
-  // Preserve the missing corner of the football enclosure. It is shared
-  // with the two tennis courts and the outdoor exercise bars.
-  const patches=meshes.filter(({name})=>name.includes('北区小足球场蓝底红边'));
-  if (patches.length) {
-    const outline=[[-4.5,266.4],[82,266.4],[82,339.9],[57,339.9],[57,306],[-4.5,306]];
-    const gates=[[45,266.4],[82,285.1],[82,322],[57,322],[-4.5,285.1]];
-    const cells=patches.map(mesh=>{
-      const faces=triangles(mesh).filter(top);
-      surfaces.push(...faces);
-      const ceiling=Math.max(...faces.map(t=>t[2]));
-      const cell=xyBounds(trianglePoints(faces.filter(t=>t[2]===ceiling)));
-      const [l,f,r,b]=cell;
-      for (const s of [-1,1]) barriers.push([(l+r)/2,(f+b)/2+s*16.56,3.15,1.28,0]);
-      return cell;
-    });
-    if (cells.length!==4) throw new Error('北区小足球场导出的场地数不一致。');
-    for (const entry of meshes.filter(({name})=>/L形基层与走道|北区小足球场旁单杠区 · 绿色面层/.test(name))) {
-      surfaces.push(...triangles(entry).filter(top));
-    }
-    barriers.push([-.60,315,4.11,.12,0],[6.80,317.8,4.11,.12,0],[1.4,321.39,2.88,.65,0]);
-    outline.forEach(([x,y],i)=>{
-      const [u,v]=outline[(i+1)%outline.length];
-      const horizontal=y===v;
-      let left=horizontal?Math.min(x,u):Math.min(y,v);
-      const end=horizontal?Math.max(x,u):Math.max(y,v);
-      const gaps=gates.filter(([a,b])=>horizontal?b===y:a===x).map(([a,b])=>horizontal?a:b)
-        .filter(value=>value>left && value<end).sort((a,b)=>a-b);
-      for (const right of [...gaps.map(value=>value-1.15),end]) {
-        barriers.push(horizontal?[(left+right)/2,y,right-left,.08,0]:[x,(left+right)/2,.08,right-left,0]);
-        left=right+2.30;
-      }
-    });
-    locations.push({name:'北区小足球场',center:[45,285.1],start:[45,262.8],bounds:xyBounds(outline),outline,cells});
-  }
   const deck=meshes.find(({name})=>name.includes('北区风雨球场基座'));
   if (deck) {
     const [x,y,,angle]=deck.t[0];
@@ -483,7 +449,7 @@ export function prepareAtlas(scene, report, planSource, digest) {
   const waters = [water('梦云湖',main,triangles(main)),...gardens.waters];
   const bridges = scene.meshes.filter(({name}) => /栈桥.*(?:桥面|岸坡)/.test(name))
     .map((entry) => ({name:entry.name, surface:triangles(entry).filter(top)}));
-  const centralDecks = scene.meshes.filter(({name}) => /圆台(?:石砌台基|同心铺地)|环湖(?:石板)?步道|民族团结碑广场与连接步道|跨区步行空间|平层步行轴|北区风雨球场基座|风雨球场篮球运动面蓝底红边|春晖广场 · 灰白石板铺装|博识楼 · 入口前庭 · 入口灰石铺面/.test(name));
+  const centralDecks = scene.meshes.filter(({name}) => /圆台(?:石砌台基|同心铺地)|环湖(?:石板)?步道|民族团结碑广场与连接步道|跨区步行空间|平层步行轴|北区风雨球场基座|风雨球场篮球运动面(?:灰蓝|蓝)底红边|西北门 · 门房基座与入口前场|春晖广场 · 灰白石板铺装|博识楼 · 入口前庭 · 入口灰石铺面/.test(name));
   const walkSurfaces = [...bridges.flatMap(({surface}) => surface), ...centralDecks.flatMap((entry) => triangles(entry).filter(top))]
     .filter((tri) => Math.min(tri[2],tri[5],tri[8]) > 0.03);
   walkSurfaces.push(...gardens.paths,...courts.surfaces,...stands.surfaces);

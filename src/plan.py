@@ -6,7 +6,7 @@ import math, random
 from math import pi,atan2,sin,cos,hypot,tau
 from geo import G, collection
 from planting import Nursery
-import academics, arts, blocks, dining, eastgate, flanks, housing, northteaching, library, sports, lake, gate, zhiyuan, square, commons, promenade, shiliuzi
+import academics, arts, blocks, dining, eastgate, flanks, housing, northteaching, library, sports, lake, gate, zhiyuan, square, commons, promenade, shiliuzi, corridor
 
 GATE=(605,-182)
 LAKE=(331,-46)
@@ -191,15 +191,15 @@ class Campus:
                     b(7,name+' 回廊','dorm',x-side*3,y+38,35,12,6)
         # The two northern L blocks have their short wings turned into the court.
         for s in (-1,1):
-            b(7,'30栋 · 敬文园北楼','dorm',117+s*25,539,50,15,8,pi/2)
-        b(7,'敬文园北楼横翼','dorm',117,568,31,15,8)
+            b(7,'30栋 · 敬文园北楼','dorm',117+s*25,539,50,15,5,pi/2)
+        b(7,'敬文园北楼横翼','dorm',117,568,31,15,5)
         res=[(176,609,63,-.45),(224,554,42,-.52),(248,599,54,-.42),(277,524,49,-.55),
              (313,481,44,-.52),(350,546,42,-.49),(362,491,40,-.54),(407,553,47,-.49),
              (422,605,48,-.36),(492,589,64,-.37),(487,539,53,-.41),(507,483,58,-.31),
              (409,495,37,-.52),(417,446,46,-.37),(368,442,43,-.52),(471,424,52,-.35),(502,378,43,-.27),
              (530,344,48,0),(603,346,71,0),(694,350,75,0)]
         for j,(x,y,w,a) in enumerate(res):
-            b(9,f'北侧住宅 {j+1:02}号楼','residence',x,y,w,15,11+j%5,a)
+            b(9,f'北侧住宅 {j+1:02}号楼','residence',x,y,w,15,4+j%3,a)
     def road(self,a,b,width=7,mark=True,trees=False,side=2,city=False):
         g=self.street; dx=b[0]-a[0];dy=b[1]-a[1]; length=hypot(dx,dy)
         u=dx/length;v=dy/length
@@ -259,7 +259,16 @@ class Campus:
                     strip(self.street, (x,y-16) if t<605 else (t,mid), (t,mid) if t<605 else (xx,yy-16),1.3,.21,'#678551',.22)
         g.group('民大路 · 下穿通道')
         self.reserve(337,122,1055,28)
-        for x0,x1,z0,z1 in [(-179,95,.04,-7.1),(95,563,-7.1,-7.1),(563,848,-7.1,.04)]:
+        for x0,x1,z0,z1 in [
+            (-179.0,corridor.WEST_RAMP_START,
+             corridor.SURFACE_Z,corridor.SURFACE_Z),
+            (corridor.WEST_RAMP_START,corridor.WEST_RAMP_END,
+             corridor.SURFACE_Z,corridor.DEPTH_Z),
+            (corridor.WEST_RAMP_END,corridor.EAST_RAMP_START,
+             corridor.DEPTH_Z,corridor.DEPTH_Z),
+            (corridor.EAST_RAMP_START,corridor.EAST_RAMP_END,
+             corridor.DEPTH_Z,corridor.SURFACE_Z),
+        ]:
             def ramp(yl,yr,h,thick,col):
                 vv=[(xx,yy,z+h+dh) for dh in (-thick,0) for xx,yy,z in ((x0,yl,z0),(x1,yl,z1),(x1,yr,z1),(x0,yr,z0))]
                 g.mesh(vv,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],col)
@@ -296,7 +305,6 @@ class Campus:
           ((177,139),(177,314),6,False),((248,139),(248,336),6,True),
           ((321,141),(321,315),6,True),((391,138),(391,246),6,False),
           ((392,249),(437,249),6,False),((394,141),(461,141),5,False),
-          ((-128,191),(83,191),4,False),
           ((536,186),(826,186),8,True),((538,314),(753,314),6,False),
           ((541,192),(541,311),7,True),((694,188),(694,317),6,False),
           ((839,159),(805,353),7,True),
@@ -413,6 +421,21 @@ class Campus:
         w,d=windcourt.ROOF_SIZE
         co,si=abs(cos(windcourt.ANGLE)),abs(sin(windcourt.ANGLE))
         self.reserve(*windcourt.CENTER,w*co+d*si+1,w*si+d*co+1)
+        import northhall
+        self.put(6,'北区排球·羽毛球场馆',northhall.CENTER,northhall.build)
+        self.stats[-1].update(kind='landmark',width=northhall.WIDTH,
+                              depth=northhall.DEPTH,floors=2)
+        self.reserve(*northhall.CENTER,northhall.WIDTH+2,northhall.DEPTH+2)
+        import nwgate
+        self.put(6,'西北门',nwgate.GATE_CENTER,nwgate.build)
+        self.stats[-1].update(kind='gate',width=7.2,depth=5.0,floors=1)
+        self.reserve(*nwgate.GATE_CENTER,10.5,8.5)
+        self.put(6,'西北门外幼儿园',nwgate.KINDERGARTEN_CENTER,
+                 nwgate.build_kindergarten,nwgate.KINDERGARTEN_ANGLE)
+        self.stats[-1].update(kind='kindergarten',
+                              width=nwgate.KINDERGARTEN_SIZE[0],
+                              depth=nwgate.KINDERGARTEN_SIZE[1],floors=2)
+        self.reserve(*nwgate.KINDERGARTEN_CENTER,78.0,47.0)
         g.finish()
         import athletics
         athletics.build(self)

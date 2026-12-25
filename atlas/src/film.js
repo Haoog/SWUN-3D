@@ -7,7 +7,7 @@ export const filmFiles = {wide:'./campus.mp4',portrait:'./循光归来-竖屏.mp
 export const stops = [
   [0,'gate'],[6,'plaza'],[9.12,'south-lib'],[12.9,'mingde'],[15.6,'lake'],[24,'island'],[27.2,'monument'],
   [31,'zhiyuan'],[40,'shiliuzi'],[43.7,'north-lib'],[48.3,'theatre'],[49.8,'minda'],[54.55,'shiliuzi'],
-  [66.8,'south-track'],[81.5,'courts'],[83.15,'football'],[84.55,'tennis-north'],[85.8,'north-track'],[90.5,'canteen-6'],
+  [66.8,'south-track'],[81.5,'courts'],[83.15,'north-hall'],[84.55,'covered'],[85.8,'north-track'],[90.5,'canteen-6'],
   [93,'canteen-5'],[94.4,'pond'],[97.55,'north-admin'],[100.7,'north-lib'],[102,'qinyun'],
   [105,'plaza'],[106.45,'ginkgo'],[115.5,'lake'],[118,'island'],[121.4,'mingde'],[124.9,'south-lib'],
   [132.8,'plaza'],[135,'lake'],[139,'island'],[141,'monument'],[143.14,'zhiyuan'],
@@ -16,7 +16,7 @@ export const stops = [
 export const shortStops = [
   [0,'gate'],[5.30,'plaza'],[7.79,'south-lib'],[11,'mingde'],[12.63,'lake'],
   [16,'island'],[18.51,'monument'],[20.98,'zhiyuan'],[25.5,'shiliuzi'],[31.9,'north-admin'],
-  [35,'south-track'],[45.2,'courts'],[46.02,'football'],[47,'north-track'],[48.34,'canteen-5'],[50,'pond'],
+  [35,'south-track'],[45.2,'courts'],[46.02,'north-hall'],[47,'north-track'],[48.34,'canteen-5'],[50,'pond'],
   [51.4,'north-lib'],[53.31,'plaza'],[55.4,'ginkgo'],[59.1,'lake'],[61,'mingde'],
   [62.15,'south-lib'],[65.73,'plaza'],[67.48,'lake'],[69.1,'island'],[70.55,'monument'],
   [71.54,'zhiyuan'],[73.33,'mingde'],[75.26,'north-lib'],[78.3,'minda'],[80,'boxue'],[82.7,'gate'],

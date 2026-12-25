@@ -80,7 +80,7 @@ test('校内独立楼名可检索，屋面命中对应地点，未核实住宅�
     assert.equal(pick(new Ray(new Vector3(x,y,100),new Vector3(0,0,-1))),id);
   }
   for (const feature of atlas.features) {
-    if (feature.kind==='field' || feature.name.startsWith('北侧住宅')) continue;
+    if (feature.kind==='field' || feature.kind==='kindergarten' || feature.name.startsWith('北侧住宅')) continue;
     assert.ok([...parts.values()].some(rows=>rows.some(b=>b[7]===feature.name)),feature.name);
   }
   assert.equal(searchPlaces(atlas.places,'北侧住宅').length,0);
@@ -168,7 +168,9 @@ test('宿舍楼体逐一归属，标记落在屋顶，步行面向同一楼体',
     assert.equal(searchPlaces(atlas.places,name)[0]?.id,p.id,name);
   }
   for (const [old,id] of Object.entries(legacyDormIds)) {
-    assert.ok(!dorms.some(p=>p.id===old) && dorms.some(p=>p.id===id),old);
+    assert.ok(!dorms.some(p=>p.id===old),old);
+    if (id.startsWith('dorm-')) assert.ok(dorms.some(p=>p.id===id),old);
+    else assert.ok(atlas.places.some(p=>p.id===id),old);
   }
   const candidates = dorms.slice(0,6).map((place,i)=>({place,x:80+160*i,y:140,w:112,h:30}));
   assert.equal(placeLabels(candidates,[],1000,320,10).length,3);
@@ -313,7 +315,7 @@ test('北区两座食堂可上台阶并抵达檐下，方柱、墙与楼内保�
 test('六组球场按导出命名，入口可过、围网与球网不穿越', {
   skip: !atlas.courts.length,
 }, () => {
-  assert.deepEqual(atlas.courts.map(({cells})=>cells.length),[6,5,10,2,6,4]);
+  assert.deepEqual(atlas.courts.map(({cells})=>cells.length),[10]);
   for (const court of atlas.courts) {
     const place = atlas.places.find(({name})=>name===court.name);
     assert.ok(place,court.name);
@@ -321,20 +323,6 @@ test('六组球场按导出命名，入口可过、围网与球网不穿越', {
     const [left,,,back] = court.bounds;
     const start = {x,y,z:nav.surfaceAt(x,y)};
     assert.notEqual(start.z,null);
-    if(court.outline) {
-      assert.ok(nav.advance(start,0,8).y>270);
-      for (const [gx,gy,dx,dy] of [[45,266.4,0,1],[82,285.1,-1,0],[82,322,-1,0],[57,322,1,0],[-4.5,285.1,1,0]]) {
-        const x=gx-1.2*dx, y=gy-1.2*dy;
-        const through=nav.advance({x,y,z:nav.surfaceAt(x,y)},dx*2.4,dy*2.4);
-        assert.ok(Math.hypot(through.x-x,through.y-y)>2.39,`gate ${gx},${gy}`);
-      }
-      assert.equal(nav.surfaceAt(8,266.4),null);
-      for (const [l,f,r,b] of court.cells) {
-        assert.equal(nav.surfaceAt((l+r)/2,(f+b)/2-16.56),null);
-        assert.ok(Math.abs(nav.surfaceAt((l+r)/2,(f+b)/2)-.085)<.002);
-      }
-      continue;
-    }
     assert.ok(nav.advance(start,0,-4).y<back);
     assert.equal(nav.surfaceAt(left+2,back),null);
     if (court.name.includes('网球场')) {
@@ -342,7 +330,7 @@ test('六组球场按导出命名，入口可过、围网与球网不穿越', {
       assert.equal(nav.surfaceAt((l+r)/2,(f+b)/2),null);
     }
   }
-  assert.equal(searchPlaces(atlas.places,'风雨球场南侧')[0].id,'tennis-north');
+  assert.equal(searchPlaces(atlas.places,'北区排球场')[0].id,'north-hall');
   assert.equal(searchPlaces(atlas.places,'风雨球场')[0].id,'covered');
 });
 
@@ -410,48 +398,162 @@ test('三食堂白色马赛克北立面、南区网球场红绿面层与腾飞�
 
 test('风雨球场沿中线从缓坡进入场内，柱脚和篮球架均挡路',()=>{
   const t=1-Math.PI/2, c=Math.cos(t),s=Math.sin(t);
-  const at=(u,v)=>[70.5+c*u-s*v,459+s*u+c*v];
+  const at=(u,v)=>[70.5+c*u-s*v,467.5+s*u+c*v];
   for (const q of [[-5.2,-19.25],[-21.45,15.22],[21.45,-15.22],[-23.1,2.3]]) {
     assert.equal(nav.surfaceAt(...at(...q)),null);
   }
   const [x,y]=at(0,-26),entry={x,y,z:nav.surfaceAt(x,y)};
   const top=nav.advance(entry,-s*26,c*26);
-  assert.ok(Math.hypot(top.x-70.5,top.y-459)<.02);
+  assert.ok(Math.hypot(top.x-70.5,top.y-467.5)<.02);
   assert.ok(Math.abs(top.z-.32)<.01);
   assert.ok(nav.surfaceAt(...at(0,-22))>.1);
-  assert.equal(nav.blocksSight([x,y,2],[70.5,459,4]),false);
-  assert.equal(nav.blocksSight([x,y,2],[70.5,459,23]),true);
+  assert.equal(nav.blocksSight([x,y,2],[70.5,467.5,4]),false);
+  assert.equal(nav.blocksSight([x,y,2],[70.5,467.5,23]),true);
 });
 
-test('风雨球场保留四片场地、外围围栏和网球场连接道路',()=>{
-  const surface=scene.meshes.find(({name})=>name.includes('风雨球场 · 风雨球场篮球运动面蓝底红边'));
+test('风雨球场保留四片灰蓝红场地、蓝灰外屋面、深棕底面与六格采光窗',()=>{
+  const surface=scene.meshes.find(({name})=>name.includes('风雨球场 · 风雨球场篮球运动面灰蓝底红边'));
   const fence=scene.meshes.find(({name})=>name.includes('风雨球场拦球围栏与开敞入口'));
   const colors=surface ? Buffer.from(surface.c,'base64') : Buffer.alloc(0);
   let blueTriangles=0;
   for(let i=0;i+2<colors.length;i+=3) {
-    if(colors[i]===0x54 && colors[i+1]===0x5c && colors[i+2]===0x97) blueTriangles++;
+    if(colors[i]===0x58 && colors[i+1]===0x6d && colors[i+2]===0x85) blueTriangles++;
   }
-  assert.ok(surface && blueTriangles===8,'四片场地应横向导出四块蓝色场地面');
+  assert.ok(surface && blueTriangles===8,'四片场地应横向导出四块灰蓝色场地面');
+  const surfaceRgb=new Set();
+  for(let i=0;i+2<colors.length;i+=3)surfaceRgb.add(`${colors[i]},${colors[i+1]},${colors[i+2]}`);
+  assert.ok(surfaceRgb.has('182,95,84'),'场地外圈和边带应为橙红色');
   assert.ok(fence && fence.p.length>0,'风雨球场应有围栏网格');
-  const roof=scene.meshes.find(({name})=>name==='风雨球场 · 暖棕木格栅弧顶');
-  assert.ok(roof,'风雨球场弧顶应改为照片中的暖棕木格栅外观');
-  const roofColors=new Set();
-  const roofBytes=Buffer.from(roof.c,'base64');
-  for(let i=0;i<roofBytes.length;i+=3)roofColors.add(`${roofBytes[i]},${roofBytes[i+1]},${roofBytes[i+2]}`);
-  assert.ok(roofColors.has('168,142,114'),'风雨球场弧顶应为暖棕木色，而不是浅灰金属');
+  const roofColors=(entry)=>new Set(Buffer.from(entry.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  const outer=scene.meshes.find(({name})=>name==='风雨球场 · 蓝灰金属外屋面');
+  assert.ok(outer && roofColors(outer).has('108,137,168'),
+    '从航拍可见的外屋面应为蓝灰金属色');
+  assert.equal(roofColors(outer).has('168,142,114'),false,
+    '不能再把帆布外屋面整体染成暖棕色');
+  const soffit=scene.meshes.find(({name})=>name==='风雨球场 · 深棕金属格栅底面');
+  assert.ok(soffit && roofColors(soffit).has('118,94,77'),
+    '棚内可见的底面应为深棕金属格栅');
+  const skylights=scene.meshes.find(({name})=>name==='风雨球场 · 六格矩形采光窗与窗框');
+  assert.ok(skylights && roofColors(skylights).has('113,139,162') && roofColors(skylights).has('223,231,225'),
+    '六格采光窗应有蓝灰外玻璃与浅色内衬');
+  const markings=scene.meshes.find(({name})=>name==='风雨球场 · 风雨球场浅色划线、红色禁区与深蓝篮架');
+  assert.ok(markings && roofColors(markings).has('182,95,84') && roofColors(markings).has('250,245,233'),
+    '禁区应为橙红色，标线应为浅色');
   assert.ok(atlas.paths.some(([a,b])=>
     ((Math.hypot(a[0]-289.4,a[1]-352.5)<.01 && Math.hypot(b[0]-324,b[1]-350)<.01)
       || (Math.hypot(b[0]-289.4,b[1]-352.5)<.01 && Math.hypot(a[0]-324,a[1]-350)<.01))));
   assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-44,a[1]-408)<.01
     && Math.hypot(b[0]-65,b[1]-410)<.01));
   assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-65,a[1]-410)<.01
-    && Math.hypot(b[0]-54.2909308,b[1]-433.7558705)<.01));
+    && Math.hypot(b[0]-windcourtMouth()[0],b[1]-windcourtMouth()[1])<.01));
   assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-289.4,a[1]-352.5)<.01
     && Math.hypot(b[0]-295,b[1]-371.37)<.01));
   const windcourtFeature=atlas.features.find(({name})=>name==='风雨球场');
   const windcourtMap=drawFeature(windcourtFeature);
   assert.match(windcourtMap,/data-court-count="4"/);
   assert.equal((windcourtMap.match(/class="windcourt-cell"/g)??[]).length,4);
+  assert.equal((windcourtMap.match(/class="windcourt-skylight"/g)??[]).length,6);
+});
+
+function windcourtMouth(){
+  const angle=1-Math.PI/2;
+  return [70.5-Math.sin(angle)*-30,467.5+Math.cos(angle)*-30];
+}
+
+test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网球与小足球场',()=>{
+  const names=reportData.components.map(({name})=>name);
+  assert.equal(names.some(name=>name.startsWith('北区网球场')),false,'不能再保留虚构的北区网球场分组');
+  assert.equal(scene.meshes.some(({name})=>/^北区(?:网球场|小足球场)/.test(name)),false,
+    '旧露天网球与小足球网格不应继续导出');
+  const hall=reportData.components.find(({name})=>name==='北区排球·羽毛球场馆');
+  assert.ok(hall && hall.kind==='landmark','report.json 应包含北区排球·羽毛球场馆地标');
+  assert.deepEqual(hall.center,[27,312]);
+  assert.ok(Math.abs(hall.width-112)<.01 && Math.abs(hall.depth-88)<.01);
+  const parts=['场馆基座与内部场地','蓝灰金属屋面与檐口','成排矩形采光窗与青色采光区','白色钢柱、围网与低墙'];
+  for (const part of parts) {
+    assert.ok(scene.meshes.some(({name})=>name===`北区排球·羽毛球场馆 · ${part}`),part);
+  }
+  const colorsOf=(entry)=>new Set(Buffer.from(entry.c,'base64').reduce((rows,_,i,a)=>i%3?rows:
+    (rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  const roof=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 蓝灰金属屋面与檐口');
+  assert.ok(colorsOf(roof).has('124,157,187'),'屋面应为浅蓝灰金属色');
+  assert.ok(colorsOf(roof).has('214,222,225'),'檐口应为浅灰白收边');
+  const skylights=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 成排矩形采光窗与青色采光区');
+  const skyColors=colorsOf(skylights);
+  assert.ok(skyColors.has('181,165,139') && skyColors.has('75,155,148'),
+    '屋面应有成排米灰采光窗与青色采光区');
+  const floor=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 场馆基座与内部场地');
+  const floorColors=colorsOf(floor);
+  assert.ok(floorColors.has('78,130,144') && floorColors.has('184,115,88'),
+    '西翼排球场地应为蓝灰内场配橙色边带');
+  assert.ok(floorColors.has('66,130,107') && floorColors.has('53,108,90'),
+    '东翼羽毛球场地应为绿色面层');
+  const hallBounds=meshBounds(roof);
+  assert.ok(hallBounds.z0>=8,'屋面不能落到地面');
+  assert.ok(hallBounds.z1-hallBounds.z0<.65,'屋面及檐口应为平顶金属棚');
+  assert.ok(hallBounds.x0>-33 && hallBounds.x1<85 && hallBounds.y0>266 && hallBounds.y1<357,
+    '场馆应落在风雨球场西南、室外篮球场以北的地块内');
+
+  const place=atlas.places.find(({id})=>id==='north-hall');
+  assert.ok(place,'缺少北区排球·羽毛球场馆点位');
+  assert.equal(place.name,'北区排球·羽毛球场馆');
+  assert.equal(searchPlaces(atlas.places,'北区排球场')[0]?.id,'north-hall');
+  assert.equal(searchPlaces(atlas.places,'羽毛球馆')[0]?.id,'north-hall');
+  assert.equal(searchPlaces(atlas.places,'北区小足球场').length,0);
+  assert.equal(atlas.places.some(({id})=>['football','tennis','tennis-north'].includes(id)),false,
+    '旧露天网球与小足球点位应移除');
+  assert.equal(insidePolygon(place.start.x,place.start.y,atlas.boundary),true);
+  assert.notEqual(nav.surfaceAt(place.start.x,place.start.y),null,'场馆入口应站在可步行面层上');
+  assert.equal(nav.surfaceAt(place.anchor[0],place.anchor[1]),null,'场馆中心不应可步行穿越');
+
+  const hallMap=drawFeature(atlas.features.find(({name})=>name==='北区排球·羽毛球场馆'));
+  assert.match(hallMap,/class="northhall-map" data-skylights="38"/);
+  assert.equal((hallMap.match(/class="northhall-skylight"/g)??[]).length,38,'地图应绘制 38 个矩形采光窗');
+  assert.match(hallMap,/#4b9b94/);
+});
+
+test('西北门、保安亭、幼儿园和十片室外篮球场回到现实位置',async()=>{
+  const names=new Set(reportData.components.map(({name})=>name));
+  for(const old of ['北区室外篮球场 · 西','北区室外篮球场 · 南','北区室外篮球场 · 中']){
+    assert.equal(names.has(old),false,`不能再保留虚构或重复拆分的场地：${old}`);
+  }
+  const basketball=reportData.components.find(({name})=>name==='北区室外篮球场');
+  assert.ok(basketball && basketball.courts===10,'北区室外篮球场应为五列两排共十片');
+  assert.deepEqual(basketball.center,[37,214]);
+  const court=atlas.courts.find(({name})=>name==='北区室外篮球场');
+  assert.equal(court?.cells.length,10);
+
+  const gate=scene.meshes.find(({name})=>name==='西北门 · 西北门保安亭 · 墙身与通高玻璃');
+  const boothRoof=scene.meshes.find(({name})=>name==='西北门 · 保安亭 · 门、雨棚与蓝灰四坡顶');
+  const barrier=scene.meshes.find(({name})=>name==='西北门 · 跨民大路双车道伸缩栏杆与门柱');
+  assert.ok(gate && boothRoof && barrier,'西北门必须同时导出保安亭、屋顶和跨路栏杆');
+  const gateBounds=meshBounds(gate);
+  assert.ok(Math.abs((gateBounds.x0+gateBounds.x1)/2+68)<.3);
+  assert.ok(Math.max(gateBounds.z1,meshBounds(boothRoof).z1)>3.4,'保安亭应有完整墙高与屋顶');
+  const barrierBounds=meshBounds(barrier);
+  assert.ok(barrierBounds.x0<-76 && barrierBounds.x1>-77,
+    '栏杆应落在 OSM 西北门门线 X=-76.5');
+  assert.ok(barrierBounds.y0<109 && barrierBounds.y1>134,
+    '栏杆应横跨民大路双向车道');
+
+  const kindergarten=reportData.components.find(({name})=>name==='西北门外幼儿园');
+  assert.ok(kindergarten && kindergarten.floors===2,'门后应是低层幼儿园，而不是篮球场');
+  assert.deepEqual(kindergarten.center,[-88,177]);
+  const gym=scene.meshes.find(({name})=>name==='西北门外幼儿园 · 幼儿园 · 暖红砖低层教学楼');
+  assert.ok(gym && meshBounds(gym).z1<11,'幼儿园应是低层体量');
+
+  assert.ok(searchPlaces(atlas.places,'保安亭')[0]?.id==='northwest-gate');
+  assert.equal(searchPlaces(atlas.places,'北区室外篮球场 · 西').length,0);
+  const road=scene.meshes.find(({name})=>name==='地形 · 民大路 · 下穿通道');
+  const corridor=await read('../../src/corridor.py');
+  const rampStart=Number(corridor.match(/^WEST_RAMP_START = ([-\d.]+)/m)?.[1]);
+  assert.ok(Number.isFinite(rampStart) && rampStart>-76.5,
+    '西侧下坡起点应后移至西北门以东，门前保持地面平层');
+  const roadBounds=meshBounds(road);
+  assert.ok(roadBounds.x0<=-78 && roadBounds.x1>=rampStart,
+    '民大路网格应覆盖门前平地至下坡起点');
+  assert.ok(Math.abs(corridor.match(/^SURFACE_Z = ([-\d.]+)/m)?.[1]-0.04)<1e-9,
+    '西北门所在民大路应已完成下坡前的平地衔接');
 });
 
 test('校外估景保留渲染分组，排除校内地图和碰撞；兼容无远景的数据', () => {

@@ -5,8 +5,8 @@ status: active
 scope: realism
 tags: realism,panorama,qa,blender,regression
 created: 2026-12-24
-updated: 2026-12-24
-prevention: 65 条机位表与梦云湖/碑朝向由 atlas/test/static.test.mjs 校验且禁止落入建筑；setQaPose 以角度输入并有 yaw 断言；南区网球场 POI 锚点与 src/athletics.py 同步测试；三食堂北立面位置、网球场红绿、广场金带、南门柱帽、体育馆馆名、运动场配色、桥栏花箱、风雨球场暖棕弧顶均由 atlas.test.mjs 检查导出网格/材质；每次重导后强制 check_site、patch_windcourt --check、viewer/atlas 测试、拆分站点构建、真实浏览器桌面+手机冒烟与 GitHub Actions。
+updated: 2026-12-25
+prevention: 65 条机位表与梦云湖/碑朝向由 atlas/test/static.test.mjs 校验且禁止落入建筑；setQaPose 以角度输入并有 yaw 断言；南区网球场 POI 锚点与 src/athletics.py 同步测试；三食堂北立面位置、网球场红绿、广场金带、南门柱帽、体育馆馆名、运动场配色、桥栏花箱、风雨球场蓝灰外屋面/深棕格栅底面/六格采光窗（见 MEM-REALISM-006 更正）均由 atlas.test.mjs 检查导出网格/材质；每次重导后强制 check_site、patch_windcourt --check、viewer/atlas 测试、拆分站点构建、真实浏览器桌面+手机冒烟与 GitHub Actions。
 related_files: src/dining.py src/athletics.py src/square.py src/gate.py src/lake.py src/library.py src/surfaces.py src/sports.py src/poolside.py src/windcourt.py src/planting.py src/plan.py atlas/src/camera.js atlas/src/places.js atlas/src/render.js tools/realism/capture_views.py tools/realism/compose_comparisons.py references/720yun/cameras.json references/720yun/README.md docs/REALISM_DIFF_2026-12-25.md
 related_tests: atlas/test/atlas.test.mjs atlas/test/static.test.mjs src/check_site.py tools/scene/patch_windcourt.py
 ---
@@ -28,3 +28,7 @@ realism
 ## 防止再次发生
 
 65 条机位表与梦云湖/碑朝向由 atlas/test/static.test.mjs 校验且禁止落入建筑；setQaPose 以角度输入并有 yaw 断言；南区网球场 POI 锚点与 src/athletics.py 同步测试；三食堂北立面位置、网球场红绿、广场金带、南门柱帽、体育馆馆名、运动场配色、桥栏花箱、风雨球场暖棕弧顶均由 atlas.test.mjs 检查导出网格/材质；每次重导后强制 check_site、patch_windcourt --check、viewer/atlas 测试、拆分站点构建、真实浏览器桌面+手机冒烟与 GitHub Actions。
+
+## 2026-12-25 更正
+
+本条目中“风雨球场暖棕木格栅弧顶”的结论已被 `MEM-REALISM-006` 与 `docs/REALISM_CORRECTION_2026-12-25.md` 取代：暖棕色只属于棚内格栅底面，外屋面为蓝灰金属平屋面 + 6 格矩形采光窗；北区网球场/小足球场与 21 片篮球场布局也已按最新卫星与 POI 更正为 L 形排球·羽毛球场馆与 10 片室外篮球场。其余关于机位、QA 隔离、导出结构回归的经验继续有效。

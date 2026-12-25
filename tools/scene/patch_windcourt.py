@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SCENE = ROOT / "work" / "scene.gz"
 REPORT = ROOT / "work" / "report.json"
-CENTER = (70.5, 459.0)
+CENTER = (70.5, 467.5)
 ANGLE = 1.0 - math.pi / 2
 COURT_CENTERS = (-21.45, -7.15, 7.15, 21.45)
 FENCE_BASE = 0.315
@@ -154,12 +154,12 @@ def unit_box_mesh(name: str, rgb: tuple[int, int, int], segments: list[tuple[tup
 def patch_windcourt(scene: dict) -> None:
     meshes = scene["meshes"]
     by_name = {entry["name"]: entry for entry in meshes}
-    surface = by_name["风雨球场 · 风雨球场篮球运动面蓝底红边"]
-    markings = by_name["风雨球场 · 风雨球场划线与深蓝篮架"]
+    surface = by_name["风雨球场 · 风雨球场篮球运动面灰蓝底红边"]
+    markings = by_name["风雨球场 · 风雨球场浅色划线、红色禁区与深蓝篮架"]
 
-    surface_triangles = rectangle(-28.35, 28.35, -17.78, 17.78, colour("#AB5F55"), FENCE_BASE + .005)
+    surface_triangles = rectangle(-28.35, 28.35, -17.78, 17.78, colour("#B65F54"), FENCE_BASE + .005)
     for x in COURT_CENTERS:
-        surface_triangles.extend(rectangle(x - 6.90, x + 6.90, -14.23, 14.23, colour("#545C97"), FENCE_BASE + .010))
+        surface_triangles.extend(rectangle(x - 6.90, x + 6.90, -14.23, 14.23, colour("#586D85"), FENCE_BASE + .010))
     surface_mesh = mesh_from_triangles("surface", surface_triangles, [point_transform(*CENTER)])
     surface["p"] = surface_mesh["p"]
     surface["c"] = surface_mesh["c"]
@@ -232,7 +232,9 @@ def check(scene: dict, report: dict) -> None:
         raise SystemExit(f"缺少场景校正网格：{', '.join(sorted(missing))}")
 
     required_realism_meshes = {
-        "风雨球场 · 三道沿拱采光带",
+        "风雨球场 · 蓝灰金属外屋面",
+        "风雨球场 · 深棕金属格栅底面",
+        "风雨球场 · 六格矩形采光窗与窗框",
         "风雨球场 · 白色圆管V形柱与边梁",
         "北区田径场 · 北区蓝橙蓝分区座席与白栏杆",
         "春晖广场 · 深灰回纹石板铺装",
@@ -246,38 +248,45 @@ def check(scene: dict, report: dict) -> None:
 
     by_name = {entry["name"]: entry for entry in scene["meshes"]}
     expected_transform = point_transform(*CENTER)
-    for mesh_name in ("风雨球场 · 风雨球场篮球运动面蓝底红边",
-                      "风雨球场 · 风雨球场划线与深蓝篮架",
+    for mesh_name in ("风雨球场 · 风雨球场篮球运动面灰蓝底红边",
+                      "风雨球场 · 风雨球场浅色划线、红色禁区与深蓝篮架",
                       "风雨球场 · 风雨球场拦球围栏与开敞入口"):
         transforms = by_name[mesh_name]["t"]
         if len(transforms) != 1 or any(abs(a - b) > 1e-5 for a, b in zip(transforms[0], expected_transform)):
             raise SystemExit(f"{mesh_name}没有使用同一中心坐标和旋转角")
 
     windcourt_surface_colors = mesh_colors(
-        by_name["风雨球场 · 风雨球场篮球运动面蓝底红边"])
-    if not {colour("#AB5F55"), colour("#545C97")} <= windcourt_surface_colors:
-        raise SystemExit("风雨球场未同时保留红边和蓝芯材质")
+        by_name["风雨球场 · 风雨球场篮球运动面灰蓝底红边"])
+    if not {colour("#B65F54"), colour("#586D85")} <= windcourt_surface_colors:
+        raise SystemExit("风雨球场未同时保留橙红边和灰蓝芯材质")
 
-    for index in range(1, 5):
-        prefix = f"北区小足球场 · 第{index}场 · 北区小足球场蓝底红边"
-        entry = next((item for item in scene["meshes"] if item["name"] == prefix), None)
-        if entry is None or not {colour("#A95F56"), colour("#555D9A")} <= mesh_colors(entry):
-            raise SystemExit(f"北区小足球场第{index}场未同时保留红边和蓝芯材质")
-        goal_prefix = f"北区小足球场 · 第{index}场 · 北区小足球场球门"
-        goals = [item for item in scene["meshes"] if item["name"].startswith(goal_prefix)]
-        if len(goals) != 2 or any(colour("#FAF5E9") not in mesh_colors(goal) for goal in goals):
-            raise SystemExit(f"北区小足球场第{index}场未保留两座白色球门")
+    hall_roof = by_name.get("北区排球·羽毛球场馆 · 蓝灰金属屋面与檐口")
+    if hall_roof is None or not {colour("#7C9DBB"), colour("#D6DEE1")} <= mesh_colors(hall_roof):
+        raise SystemExit("北区排球·羽毛球场馆缺少 L 形蓝灰金属屋面与白色檐口")
+    hall_skylights = by_name.get("北区排球·羽毛球场馆 · 成排矩形采光窗与青色采光区")
+    if hall_skylights is None or not {colour("#B5A58B"), colour("#4B9B94"), colour("#566773")} <= mesh_colors(hall_skylights):
+        raise SystemExit("北区排球·羽毛球场馆缺少成排矩形采光窗与青色采光区")
+    hall_courts = by_name.get("北区排球·羽毛球场馆 · 场馆基座与内部场地")
+    if hall_courts is None or not {colour("#4E8290"), colour("#42826B"), colour("#E4EBE4")} <= mesh_colors(hall_courts):
+        raise SystemExit("北区排球·羽毛球场馆缺少排球与羽毛球场地面层")
+    hall_columns = by_name.get("北区排球·羽毛球场馆 · 白色钢柱、围网与低墙")
+    if hall_columns is None or colour("#DDE3E3") not in mesh_colors(hall_columns):
+        raise SystemExit("北区排球·羽毛球场馆缺少白色钢柱与围网")
+    if any(item["name"].startswith(("北区小足球场", "北区网球场")) for item in scene["meshes"]):
+        raise SystemExit("仍旧保留已被 L 形采光顶棚场馆取代的网球场/小足球场网格")
+    if not any(item["name"] == "北区排球·羽毛球场馆" for item in report["components"]):
+        raise SystemExit("report 缺少北区排球·羽毛球场馆组件")
 
-    basketball_colors = {
-        "北区室外篮球场 · 西": ("#55816B",),
-        "北区室外篮球场 · 南": ("#507D65",),
-        "北区室外篮球场 · 中": ("#4D7B62",),
-    }
-    for name, green_colors in basketball_colors.items():
-        entry = by_name.get(name + " · 球场基层与分色面层")
-        expected = {colour("#A36559"), *(colour(value) for value in green_colors)}
-        if entry is None or not expected <= mesh_colors(entry):
-            raise SystemExit(f"{name}未同时保留红边和绿色芯面")
+    basketball = next((item for item in report["components"]
+                       if item["name"] == "北区室外篮球场"), None)
+    if basketball is None or basketball.get("courts") != 10:
+        raise SystemExit("北区室外篮球场必须保持五列两排共十片")
+    for old in ("北区室外篮球场 · 西", "北区室外篮球场 · 南", "北区室外篮球场 · 中"):
+        if old in {item["name"] for item in report["components"]}:
+            raise SystemExit(f"仍保留按旧布局拆分的篮球场：{old}")
+    entry = by_name.get("北区室外篮球场 · 球场基层与分色面层")
+    if entry is None or not {colour("#A36559"), colour("#4C7A63")} <= mesh_colors(entry):
+        raise SystemExit("北区室外篮球场未同时保留红边和绿色芯面")
 
     stand_colors = mesh_colors(by_name["北区田径场 · 北区蓝橙蓝分区座席与白栏杆"])
     if not {colour("#527EAB"), colour("#BF8051")} <= stand_colors:
@@ -287,13 +296,13 @@ def check(scene: dict, report: dict) -> None:
     if colour("#783A32") not in pavilion_colors:
         raise SystemExit("映月潭亭顶未保留暗红屋面材质")
 
-    surface = next(entry for entry in scene["meshes"] if entry["name"] == "风雨球场 · 风雨球场篮球运动面蓝底红边")
+    surface = next(entry for entry in scene["meshes"] if entry["name"] == "风雨球场 · 风雨球场篮球运动面灰蓝底红边")
     surface_colors = base64.b64decode(surface["c"])
-    blue = bytes(colour("#545C97"))
+    blue = bytes(colour("#586D85"))
     blue_count = sum(1 for i in range(0, len(surface_colors), 3) if surface_colors[i:i + 3] == blue)
     if blue_count != 8:
         raise SystemExit(f"风雨球场蓝色场地面数量不符合四片布局（{blue_count}）")
-    markings = next(entry for entry in scene["meshes"] if entry["name"] == "风雨球场 · 风雨球场划线与深蓝篮架")
+    markings = next(entry for entry in scene["meshes"] if entry["name"] == "风雨球场 · 风雨球场浅色划线、红色禁区与深蓝篮架")
     marking_tris = decode_mesh(markings)
     xs = [vertex[0] for tri, _ in marking_tris for vertex in (tri[0:3], tri[3:6], tri[6:9])]
     if not xs or min(xs) > -20.0 or max(xs) < 20.0 or len(marking_tris) > 30000:

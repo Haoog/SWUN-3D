@@ -4,7 +4,7 @@ from math import ceil, cos, hypot, pi, sin, tau
 
 from geo import G
 from planting import Nursery
-from sports import NORTH_SMALL_PITCH_SIZE, WHITE, _arc, _paint, _rect, build_north_small_pitch
+from sports import WHITE, _arc, _paint, _rect
 from windcourt import ENTRY_TOE, world as windcourt_xy
 
 
@@ -17,32 +17,21 @@ PAVING = "#A6A99C"
 WALK_WARM = "#AFA99A"
 COURT_RED = "#A36559"
 OUTDOOR_GREEN = "#397355"
-FOOTBALL_LOWER_Y = 285.1
-FOOTBALL_CENTERS = ((9.0, FOOTBALL_LOWER_Y), (33.0, FOOTBALL_LOWER_Y),
-                    (57.0, FOOTBALL_LOWER_Y), (70.0, 322.0))
-FOOTBALL_EDGES = ((-4.5, 266.4), (82.0, 266.4), (82.0, 339.9),
-                  (57.0, 339.9), (57.0, 306.0), (-4.5, 306.0))
-FOOTBALL_GATES = ((45.0, 266.4), (82.0, FOOTBALL_LOWER_Y), (82.0, 322.0),
-                  (57.0, 322.0), (-4.5, FOOTBALL_LOWER_Y))
 # Keep the tennis bank in the clear south-life forecourt. This clears the
 # transverse service roads and the nearby dining envelopes.
 SOUTH_TENNIS_CENTER = (134.0, -190.0)
 SOUTH_TENNIS_XS = (-24.0, -8.0, 8.0, 24.0)
 SOUTH_TENNIS_YS = (0.0,)
 
-# Each bank has its own entrances and keeps off the transverse campus walk at Y=191.
-# The outdoor basketball cells and rim centres are also used by training animation.
+# The north outdoor basketball precinct is one 5 x 2 bank containing ten
+# courts. Its 11-degree rotation follows the OSM and overhead outline; the
+# former western and southern banks were subdivisions of this same real field.
+OUTDOOR_BASKET_CENTER = (37.0, 214.0)
+OUTDOOR_BASKET_ANGLE = 0.0
 BANKS = (
-    ("北区室外篮球场 · 西", (-76.5, 167), (-47.5, -28.5, -9.5, 9.5, 28.5, 47.5),
-     (0,), "basket", (COURT_RED, "#55816B", "#4A715D")),
-    ("北区室外篮球场 · 南", (36, 168), (-38, -19, 0, 19, 38), (0,),
-     "basket", (COURT_RED, "#507D65", "#446F56")),
-    ("北区室外篮球场 · 中", (36, 228), (-38, -19, 0, 19, 38), (-17, 17),
-     "basket", (COURT_RED, "#4D7B62", "#426B54")),
-    ("北区网球场 · 中段", (37.0, 322.0), (-8.0, 8.0), (0,),
-     "tennis", ("#778F89", "#58736C", "#81948D")),
-    ("北区网球场 · 风雨球场南侧", (44.0, 372.95), (-15, 0, 15), (-16.5, 16.5),
-     "tennis", ("#666E8F", "#535B7C", "#6D7692")),
+    ("北区室外篮球场", OUTDOOR_BASKET_CENTER,
+     (-36.0, -18.0, 0.0, 18.0, 36.0), (-15.5, 15.5),
+     "basket", (COURT_RED, "#4C7A63", "#426A55")),
 )
 
 
@@ -51,8 +40,9 @@ def _bounds(xs, ys, game):
     return min(xs) - padding, max(xs) + padding, min(ys) - 15.65, max(ys) + 15.65
 
 
-def _basket_lines(g, x, y, key, z=PAINT, *, half_width=7.5):
+def _basket_lines(g, x, y, key, z=PAINT, *, half_width=7.5, key_paint=None):
     w, length, radius = half_width, 14.0, min(6.75, half_width * .90)
+    key_paint = key_paint or key
     _paint(g, x - w, x + w, y - 0.045, y + 0.045, z)
     for u in (-w, w):
         _paint(g, x + u - 0.045, x + u + 0.045, y - length, y + length, z)
@@ -60,7 +50,7 @@ def _basket_lines(g, x, y, key, z=PAINT, *, half_width=7.5):
         by = y + end * length
         fy = y + end * 8.20
         y0, y1 = sorted((by, fy))
-        _paint(g, x - 2.45, x + 2.45, y0, y1, z - 0.004, key)
+        _paint(g, x - 2.45, x + 2.45, y0, y1, z - 0.004, key_paint)
         _paint(g, x - w, x + w, by - 0.045, by + 0.045, z + 0.001)
         _paint(g, x - 2.45, x + 2.45, fy - 0.045, fy + 0.045, z + 0.001)
         for u in (-2.45, 2.45):
@@ -270,57 +260,6 @@ def _bench(g, x, y, z, angle=0):
               (2.12, 0.131, 0.080), "#95785B", angle)
 
 
-def _football_apron(g):
-    g.group("L形基层与走道")
-    g.poly(FOOTBALL_EDGES, -0.016, 0.050, "#929993")
-    g.group("围网与五处入口")
-    edges = FOOTBALL_EDGES + (FOOTBALL_EDGES[0],)
-    for start, stop in zip(edges, edges[1:]):
-        dx, dy = stop[0] - start[0], stop[1] - start[1]
-        length = hypot(dx, dy)
-        ux, uy = dx / length, dy / length
-        gates = sorted((x - start[0]) * ux + (y - start[1]) * uy
-                       for x, y in FOOTBALL_GATES
-                       if min(start[0], stop[0]) <= x <= max(start[0], stop[0])
-                       and min(start[1], stop[1]) <= y <= max(start[1], stop[1]))
-        left = 0
-        for right, after in [(d - 1.15, d + 1.15) for d in gates] + [(length, length)]:
-            a = (start[0] + left * ux, start[1] + left * uy)
-            b = (start[0] + right * ux, start[1] + right * uy)
-            _fence(g, a, b, 2.45 if dy else 3.10, omit_start=(left == 0))
-            left = after
-
-
-def _fitness(g):
-    g.group("绿色面层")
-    _rect(g, -8.0, 12.8, 307.2, 325.1, -0.015, 0.044, "#658B67")
-    g.group("单双杠")
-    for x, y, heights in ((-2.6, 315.0, (2.20, 1.80)), (4.8, 317.8, (2.05, 1.65))):
-        for i, height in enumerate(heights):
-            x0 = x + 2 * i
-            g.beam((x0, y, height), (x0 + 2, y, height), 0.031, "#ADBAB1", n=8)
-        for i, height in enumerate((heights[0], max(heights), heights[1])):
-            g.beam((x + 2 * i, y, 0.04), (x + 2 * i, y, height + 0.07), 0.057, OUTDOOR_GREEN, n=8)
-    for y in (321.1, 321.68):
-        g.beam((0.0, y, 1.52), (2.8, y, 1.52), 0.034, "#ADBAB1", n=8)
-        for x in (0.14, 2.66):
-            g.cyl((x, y, 0.76), 0.052, 1.48, OUTDOOR_GREEN, n=8)
-
-
-def _north_small_pitches(c):
-    c.put(6, "北区小足球场", (0, 0), _football_apron)
-    c.reserve(38.75, 286.2, 87.0, 40.1)
-    c.reserve(69.5, 322.9, 25.5, 34.4)
-    length, width = NORTH_SMALL_PITCH_SIZE
-    half_width, half_length = width / 2 + 1.50, length / 2 + 2.05
-    for i, center in enumerate(FOOTBALL_CENTERS, 1):
-        c.put(6, f"北区小足球场 · 第{i}场", center, build_north_small_pitch, pi / 2)
-        # check_site interprets these bounds as XY offsets from center.
-        c.stats[-1].update(courts=1, court_bounds=[-half_width, -half_length, half_width, half_length])
-    c.put(6, "北区小足球场旁单杠区", (0, 0), _fitness)
-    c.reserve(2.4, 316.15, 21.6, 18.7)
-
-
 def _south_tennis(g):
     """Four red/green courts in the south-life sports forecourt.
 
@@ -405,21 +344,6 @@ def _landings(c):
            -0.012, 0.035, PAVING)
     c.reserve(117.5, 366.0, 47.0, 14.5)
 
-    g.group("北区球场入口平层步行轴")
-    for a, b, width in (
-        ((45.5, 260.65), (45.0, 266.4), 2.25),
-        ((82.0, FOOTBALL_LOWER_Y), (86.1, FOOTBALL_LOWER_Y), 2.25),
-        ((82.0, 322.0), (86.1, 322.0), 2.25),
-        ((-13.31, FOOTBALL_LOWER_Y), (-4.5, FOOTBALL_LOWER_Y), 2.25),
-        ((-11.9, 316.15), (-7.7, 316.15), 2.25),
-        ((12.8, 322.0), (21.96, 322.0), 2.25),
-        ((52.04, 322.0), (57.0, 322.0), 2.25),
-    ):
-        _strip(g, a, b, width, PAVING, z=0.041)
-        c.reserve((a[0] + b[0]) / 2, (a[1] + b[1]) / 2,
-                  abs(a[0] - b[0]) + width + 0.5, abs(a[1] - b[1]) + width + 0.5)
-    _joined_strip(g, (54.7, 323.125), (54.7, 338.3), (51.5, 340.81), 2.12)
-    c.reserve(53.25, 332.1, 6.4, 21.5)
     windcourt_mid = windcourt_xy(0, -30.0)
     _joined_strip(g, (65.0, 410.0), windcourt_mid, ENTRY_TOE, 2.90)
     # Keep both bends in the authored path graph. The visible strip existed
@@ -434,8 +358,7 @@ def _landings(c):
     c.reserve(59.5, 424.4, 15.8, 32.0)
 
     g.group("树带与外侧候场座凳")
-    for x, y, h in ((-8.6, 276, 3.8), (-8.1, 299, 4.2),
-                    (16.5, 334.5, 4.6), (111.3, 355.2, 5.3), (122.5, 355.0, 5.6)):
+    for x, y, h in ((111.3, 355.2, 5.3), (122.5, 355.0, 5.6)):
         bed(x, y, 3.4, 3.8, ((x, y, h, "broad"), (x + 0.68, y + 0.91, 0.62, "bush")))
     for x, y, h in ((220.0, 371.3, 4.3), (233.8, 390.1, 4.9),
                     (246.0, 409.2, 4.2), (259.3, 430.0, 5.0)):
@@ -456,9 +379,11 @@ def build(c):
                        court_bounds=[-31.04, -15.65, 31.04, 15.65])
     c.reserve(*SOUTH_TENNIS_CENTER, 63.08, 31.30)
     for name, center, xs, ys, game, colors in BANKS:
-        c.put(6, name, center, lambda g: _bank(g, xs, ys, game, colors))
+        angle = OUTDOOR_BASKET_ANGLE if name == "北区室外篮球场" else 0
+        c.put(6, name, center, lambda g: _bank(g, xs, ys, game, colors), angle)
         x0, x1, y0, y1 = _bounds(xs, ys, game)
-        c.stats[-1].update(courts=len(xs)*len(ys), court_bounds=[x0-.12,y0-.12,x1+.12,y1+.12])
+        c.stats[-1].update(courts=len(xs)*len(ys),
+                           court_bounds=[x0-.12,y0-.12,x1+.12,y1+.12],
+                           court_angle=angle)
         c.reserve(*center, x1 - x0 + 0.50, y1 - y0 + 0.50)
-    _north_small_pitches(c)
     _landings(c)
