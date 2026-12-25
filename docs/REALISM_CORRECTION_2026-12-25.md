@@ -45,7 +45,7 @@
 - 门禁：`py_compile src/*.py tools/scene/patch_windcourt.py` 通过；`python3 src/check_site.py` **150 envelopes, 524 path segments, 0 warnings**；`python3 tools/scene/patch_windcourt.py --check` 通过；`npm --prefix viewer test` 3/3；`node --test atlas/test/*.test.mjs` **93/93**。
 - 校验和：`scene.json` SHA-256 `e3880b744e418d4da594f62dda8112720209a0009f2a636d95aeed54b3b02af6`；`index.html` `c537be49d68818e88b2ade6fa82e224c013966544aa9d5a437863c09b18b85df`；`atlas-details.json` `9763b58d27b1577dad4cb6f93426f6812886ae0f1c0e8b6265e6a8d189c1793b`；`sky.jpg` `f9d73a728af3cdfe0af0df4153f940267d774070206356868670e720c31bd318`。
 - 本地真实浏览器（单个无头 Chromium，`http://127.0.0.1:47433/?qa=1`）：`wind_over`、`wind_top`、`wind_userlike`、`north_sports_over`、`wind_close_sw`、`wind_interior`、`northhall_over`、`northhall_sw`、`northhall_se`、`northhall_roof`、`north_zone_over`、`nwgate_over`、`nwgate_persp`、`nwgate_street`、`nwgate_inside` 共 15 个机位全部 `setPose ok=true`；`pageerror=[]`、`console error=[]`、4xx/5xx `[]`。人工复核确认：L 形场馆蓝灰屋面、38 个采光窗与青色区、4 片排球/15 片羽毛球布局可见；风雨球场蓝灰平屋面、6 格采光窗、棚内深棕格栅与灰蓝红边场地一致；西北门保安亭、道闸、幼儿园与平层道路就位，门前不再有假球场；紧邻球场楼体为 4–6 层。
-- 线上发布：见文末“发布记录”（由发布后实际结果补写）。
+- 线上发布与真实域名验收：见下文“发布记录”。
 
 ## 5. 复现命令
 
@@ -65,3 +65,13 @@ node --test atlas/test/*.test.mjs
 node atlas/build.mjs --no-movies --split-assets --output site/index.html
 node tools/memory/check.mjs
 ```
+
+## 6. 发布记录
+
+- 功能提交：`e436aa1561e6a280594042bb50da6daa8330c25c`（`fix: align wind court, northwest gate and north covered courts with campus reality`），已合并推送到 `main`。
+- GitHub Actions 全部成功：`Campus quality checks` run `51731867024`；`pages build and deployment` run `51731865939`。
+- 线上资源与本地逐文件 SHA-256 一致（`https://haoog.github.io/SWUN-3D/site/`）：`index.html` `c537be49d68818e88b2ade6fa82e224c013966544aa9d5a437863c09b18b85df`、`scene.json` `e3880b744e418d4da594f62dda8112720209a0009f2a636d95aeed54b3b02af6`、`atlas-details.json` `9763b58d27b1577dad4cb6f93426f6812886ae0f1c0e8b6265e6a8d189c1793b`、`sky.jpg` `f9d73a728af3cdfe0af0df4153f940267d774070206356868670e720c31bd318`；`https://swun.waynote.ink/` 返回 200 的 529 B iframe 入口，指向同一 GitHub Pages 站点（入口自 2026-12-22 未变）。
+- 真实浏览器验收（单个无头 Chromium）：
+  - GitHub Pages 正常 URL：标题“漫游民大 · 西南民族大学航空港校区”，`window.__atlasQA === undefined`，启动层隐藏，WebGL Canvas 1440×900，`scrollWidth == innerWidth == 1440`。
+  - GitHub Pages `?qa=1`：南门、三食堂、梦云湖、南区运动场、风雨球场棚内/棚外、北区排球·羽毛球场馆俯视/斜视、北区总览、西北门街景/俯视共 **11 个机位**全部 `setPose ok=true`；线上截图人工复核，L 形场馆蓝灰屋面/38 窗/青色区、风雨球场蓝灰外屋面与棚内场地、西北门保安亭与平层道路均与本地一致。
+  - `https://swun.waynote.ink/` 桌面 1440×900 与手机 390×844：iframe 加载完成、无 QA 接口泄露、启动层隐藏、无横向溢出（`scrollWidth == innerWidth == 390`）；页面错误、控制台错误、请求失败、4xx/5xx 均为 0，`scene.json`、`atlas-details.json`、`sky.jpg` 均返回 200。
