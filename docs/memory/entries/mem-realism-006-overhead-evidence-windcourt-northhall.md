@@ -1,17 +1,19 @@
 ---
 id: MEM-REALISM-006
 type: postmortem
-status: active
+status: superseded
 scope: realism
 tags: realism,satellite,osm,amap,windcourt,north-gate,evidence,blender,map
 created: 2026-12-25
-updated: 2026-12-25
+updated: 2026-12-26
 prevention: 建筑外壳与内表面必须分开取证并分别建网格；场地数量/边界/入口用 OSM + 最新卫星 + POI 交叉核对，旧全景只作历史参考；北区排球·羽毛球场馆 L 轮廓直接参与 check_site 碰撞检查，禁止旧北区网球/小足球网格导出；atlas.test.mjs 锁定 10 片室外篮球场、风雨球场蓝灰外屋面+深棕格栅底面+6 格采光窗、西北门/保安亭/幼儿园/平层道路、north-hall 组件及地图 38 窗；组件几何相对组件原点，地图要素相对地标中心。
 related_files: src/windcourt.py src/northhall.py src/nwgate.py src/corridor.py src/athletics.py src/plan.py src/check_site.py atlas/src/places.js atlas/src/map.js atlas/src/film.js atlas/data.mjs atlas/test/atlas.test.mjs tools/scene/patch_windcourt.py references/720yun/cameras.json docs/REALISM_CORRECTION_2026-12-25.md docs/REALISM_DIFF_2026-12-25.md
 related_tests: atlas/test/atlas.test.mjs src/check_site.py tools/scene/patch_windcourt.py
 ---
 
 # 屋顶内外表面与北区场馆总图必须用最新卫星加 POI 交叉核对
+
+> **状态：superseded（2026-12-26）**：本条中“风雨球场蓝灰金属平屋面+6 格采光窗、10 片室外篮球场（中心 37,214）、西北门保安亭/门柱道闸、幼儿园、north-hall 38/28 天窗”等结论已被 Wave 3 最新卫星复核与用户裁决推翻，已由 [MEM-REALISM-007](entries/mem-realism-007-北区空间真相与全校材质-树木-路网修正.md) 取代。以下正文仅作历史记录保留，不再作为验收依据；仍有效的通用原则（外壳与内表面分开取证、组件几何相对组件原点、地图要素相对地标中心）已并入 MEM-REALISM-007。
 
 ## 事件或模式
 

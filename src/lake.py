@@ -8,14 +8,14 @@ from math import asin, atan2, ceil, cos, hypot, pi, radians, sin, tau
 from random import Random
 
 
-WATER = "#529596"
+WATER = "#3B5443"
 WATER_Z = 0.11
 GRASS = "#89AA65"
 STONE = "#CFCDC2"
 TRIM = "#C0BBAE"
-WOOD = "#A5543E"
-WOOD_LIGHT = "#B26147"
-WOOD_DARK = "#894737"
+WOOD = "#7E352A"
+WOOD_LIGHT = "#934034"
+WOOD_DARK = "#62281F"
 PLATFORM_RADIUS = 9.45
 PLATFORM_TOP = 1.01
 DECK_TOP = 0.99
@@ -718,13 +718,13 @@ def _monument(g):
     for i, (a, b) in enumerate(zip(shaft_levels, shaft_levels[1:])):
         half_a, half_b = shaft_half(a), shaft_half(b)
         _ring(g, _square(x, y, half_b), _square(x, y, half_a), b, a,
-              ("#77736A", "#7C786F", "#757168", "#807C72")[i % 4])
+              ("#969186", "#9E998F", "#8D887F", "#969186")[i % 4])
         if i:
             _ring(g, _square(x, y, half_a + 0.004), _square(x, y, half_a + 0.004),
-                  a + 0.004, a - 0.004, "#69665F")
+                  a + 0.004, a - 0.004, "#625F58")
     cap = _square(x, y, 1.00)
     g.mesh([(*pt, shaft_top) for pt in cap] + [(x, y, MONUMENT_TOP)],
-           [(i, (i + 1) % len(cap), len(cap)) for i in range(len(cap))], "#817D72")
+           [(i, (i + 1) % len(cap), len(cap)) for i in range(len(cap))], "#969186")
     g.cyl((x, y, MONUMENT_TOP + 0.21), 0.014, 0.42, "#A5A398", n=6)
 
     g.group("民族团结碑座嵌板与描金竖铭")
@@ -773,6 +773,262 @@ def _fountain(g):
             g.cyl((x + dx, y + dy, WATER_Z + 0.031), 0.042, 0.095, TRIM, n=6)
 
 
+LAKE_ORIGIN = (331.0, -46.0)
+
+
+def _seg_d(x, y, a, b):
+    ux, uy = b[0] - a[0], b[1] - a[1]
+    l2 = ux * ux + uy * uy
+    t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((x - a[0]) * ux + (y - a[1]) * uy) / l2))
+    return hypot(x - (a[0] + t * ux), y - (a[1] + t * uy))
+
+
+def _obb_corners(cx, cy, w, d, ang):
+    ca, sa = cos(ang), sin(ang)
+    return [(cx + i * w * .5 * ca - j * d * .5 * sa, cy + i * w * .5 * sa + j * d * .5 * ca)
+            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+
+
+def _orient2(a, b, c):
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def _seg_hit(a, b, c, d):
+    return (_orient2(a, b, c) * _orient2(a, b, d) <= 1e-9 and
+            _orient2(c, d, a) * _orient2(c, d, b) <= 1e-9)
+
+
+def _seg_seg_dist(a, b, c, d):
+    if _seg_hit(a, b, c, d):
+        return 0.0
+    return min(_seg_d(a[0], a[1], c, d), _seg_d(b[0], b[1], c, d),
+               _seg_d(c[0], c[1], a, b), _seg_d(d[0], d[1], a, b))
+
+
+def _pt_in_rect(x, y, rect):
+    return rect[0] <= x <= rect[2] and rect[1] <= y <= rect[3]
+
+
+def _obb_rect_dist(cx, cy, w, d, ang, rect):
+    corners = _obb_corners(cx, cy, w, d, ang)
+    for px, py in corners:
+        if _pt_in_rect(px, py, rect):
+            return 0.0
+    for rx, ry in ((rect[0], rect[1]), (rect[2], rect[1]), (rect[2], rect[3]), (rect[0], rect[3])):
+        # Check rect corner inside OBB via local transform.
+        ca, sa = cos(ang), sin(ang)
+        dx, dy = rx - cx, ry - cy
+        lx, ly = dx * ca + dy * sa, -dx * sa + dy * ca
+        if abs(lx) <= w * .5 and abs(ly) <= d * .5:
+            return 0.0
+    redges = [((rect[0], rect[1]), (rect[2], rect[1])), ((rect[2], rect[1]), (rect[2], rect[3])),
+              ((rect[2], rect[3]), (rect[0], rect[3])), ((rect[0], rect[3]), (rect[0], rect[1]))]
+    best = 1e9
+    for i in range(4):
+        a0, a1 = corners[i], corners[(i + 1) % 4]
+        for b0, b1 in redges:
+            best = min(best, _seg_seg_dist(a0, a1, b0, b1))
+    return best
+
+
+def _obb_seg_dist(cx, cy, w, d, ang, a, b):
+    ca, sa = cos(ang), sin(ang)
+    # Transform segment into OBB local frame.
+    pts = []
+    for px, py in (a, b):
+        dx, dy = px - cx, py - cy
+        pts.append((dx * ca + dy * sa, -dx * sa + dy * ca))
+    hw, hd = w * .5, d * .5
+    # Sample endpoints + 16 interior points plus edge/corner exact distances.
+    best = min(hypot(max(0.0, abs(px) - hw), max(0.0, abs(py) - hd)) for px, py in pts)
+    for i in range(17):
+        t = i / 16.0
+        px = pts[0][0] + (pts[1][0] - pts[0][0]) * t
+        py = pts[0][1] + (pts[1][1] - pts[0][1]) * t
+        best = min(best, hypot(max(0.0, abs(px) - hw), max(0.0, abs(py) - hd)))
+        if abs(px) <= hw and abs(py) <= hd:
+            return 0.0
+    corners_local = [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]
+    for i in range(4):
+        c0, c1 = corners_local[i], corners_local[(i + 1) % 4]
+        if _seg_hit(c0, c1, pts[0], pts[1]):
+            return 0.0
+        # corner to segment in local frame
+        ux, uy = pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]
+        l2 = ux * ux + uy * uy
+        for qx, qy in (c0, c1):
+            t = 0.0 if l2 < 1e-12 else max(0.0, min(1.0, ((qx - pts[0][0]) * ux + (qy - pts[0][1]) * uy) / l2))
+            best = min(best, hypot(qx - (pts[0][0] + t * ux), qy - (pts[0][1] + t * uy)))
+    return best
+
+
+def _clip_poly_y(poly, y_min):
+    """Sutherland-Hodgman clip to half-plane y >= y_min."""
+    if not poly:
+        return []
+    out = []
+    for i, cur in enumerate(poly):
+        prv = poly[i - 1]
+        cur_in = cur[1] >= y_min - 1e-9
+        prv_in = prv[1] >= y_min - 1e-9
+        if cur_in != prv_in:
+            t = (y_min - prv[1]) / (cur[1] - prv[1])
+            out.append((prv[0] + (cur[0] - prv[0]) * t, y_min))
+        if cur_in:
+            out.append(cur)
+    return out
+
+
+def _wing_band(r_in, r_out, lat_min, max_deg=52.0, steps=12):
+    """Simple (non-self-intersecting) fan wing in (along, lateral) coords."""
+    a_max = radians(max_deg)
+    tan_max = sin(a_max) / cos(a_max)
+    a_out0 = asin(min(.99, lat_min / r_out))
+    outer = []
+    for i in range(steps + 1):
+        a = a_out0 + (a_max - a_out0) * i / steps
+        outer.append((r_out * cos(a), r_out * sin(a)))
+    p_left = (lat_min / tan_max, lat_min)
+    if r_in <= 1e-6:
+        return [p_left] + outer
+    a_in0 = asin(min(.99, lat_min / r_in))
+    inner = []
+    for i in range(steps + 1):
+        a = a_in0 + (a_max - a_in0) * i / steps
+        inner.append((r_in * cos(a), r_in * sin(a)))
+    return outer + list(reversed(inner))
+
+
+def _bridgehead_flowerbed(g, center, angle, rng):
+    w, d, h = 3.6, 1.2, .45
+    ca, sa = cos(angle), sin(angle)
+    def world_xy(lx, ly):
+        return (center[0] + lx * ca - ly * sa, center[1] + lx * sa + ly * ca)
+    # Four stone curb walls + dark soil + foliage/bloom clusters.
+    for lx, ly, sw, sd in ((0, d/2 - .07, w, .14), (0, -d/2 + .07, w, .14),
+                           (w/2 - .07, 0, .14, d - .28), (-w/2 + .07, 0, .14, d - .28)):
+        px, py = world_xy(lx, ly)
+        g.box((px, py, h * .5), (sw, sd, h), '#C8C2B4', angle)
+    g.box((center[0], center[1], .18), (w - .26, d - .26, .34), '#4E3C31', angle)
+    blooms = ('#D96F8C', '#D96F8C', '#D96F8C', '#D96F8C', '#D96F8C', '#D96F8C', '#D96F8C', '#D96F8C',
+              '#E6BE48', '#E6BE48', '#E6BE48', '#E6BE48', '#E6BE48', '#E6BE48', '#E6BE48',
+              '#D05858', '#D05858', '#D05858', '#D05858', '#D05858')
+    for i in range(20):
+        lx = -1.38 + (i % 10) * .307 + rng.uniform(-.04, .04)
+        ly = (-.23 if i < 10 else .23) + rng.uniform(-.05, .05)
+        px, py = world_xy(lx, ly)
+        g.ell((px, py, .39), (.21, .20, .14), '#3D613B', n=6, rings=3)
+        g.ell((px, py, .47 + rng.uniform(-.02, .03)), (.13, .12, .09), blooms[i], n=6, rings=3)
+
+
+def south_bridgehead_plan():
+    """Pure-geometry layout of bridgehead beds/fans for offline validation."""
+    rim = _shoreline()
+    bridges = _bridges(rim)
+    b = bridges[0]
+    stations = [s for s in b.stations(.8) if b.shore - .4 <= s <= b.end + .3]
+    bpts = [(b.point(s)[0], b.point(s)[1]) for s in stations]
+    walk = _path_loop(rim, 0)
+    # Inner & outer pairs from report 3.6 converted to local coords.
+    inner_world = ((320.96, -109.83), (328.34, -110.87))
+    outer_world = ((322.51, -113.08), (329.89, -114.12))
+    approach_a = (-4.8, -71.0)   # world (326.2,-117) - LAKE_ORIGIN
+    approach_b = (-4.8, -67.6)
+    # 金杏大道 y=-117, asphalt width 9m -> Y [-121.5, -112.5].
+    # Stored in bridge-local coordinates (world minus LAKE_ORIGIN (331, -46)).
+    avenue_asphalt = (
+        90.0 - LAKE_ORIGIN[0], -121.5 - LAKE_ORIGIN[1],
+        669.0 - LAKE_ORIGIN[0], -112.5 - LAKE_ORIGIN[1],
+    )
+
+    def nearest_station_ang(cx, cy):
+        best_s = min(stations, key=lambda s: hypot(b.point(s)[0] - cx, b.point(s)[1] - cy))
+        return b.yaw(best_s)
+
+    def bed_ok(cx, cy, ang):
+        if _obb_rect_dist(cx, cy, 3.6, 1.2, ang, avenue_asphalt) < .55:
+            return False
+        for i in range(len(bpts) - 1):
+            if _obb_seg_dist(cx, cy, 3.6, 1.2, ang, bpts[i], bpts[i + 1]) < b.width * .5 + .25:
+                return False
+        for i in range(0, len(walk), 2):
+            a, c = walk[i], walk[(i + 1) % len(walk)]
+            if _obb_seg_dist(cx, cy, 3.6, 1.2, ang, a, c) < PATH_WIDTH * .5 + .35:
+                return False
+        if _obb_seg_dist(cx, cy, 3.6, 1.2, ang, approach_a, approach_b) < 2.0 + .25:
+            return False
+        return True
+
+    beds = []
+    for pair, label in ((inner_world, 'inner'), (outer_world, 'outer')):
+        for wx, wy in pair:
+            found = None
+            # Inner pair gets a tiny northward nudge (<0.9m) to stay off the avenue asphalt;
+            # outer pair is kept at report coordinates and dropped if on asphalt.
+            nudges = (0.0, .45, .85, 1.2) if label == 'inner' else (0.0,)
+            for dy in nudges:
+                cx, cy = wx - LAKE_ORIGIN[0], wy + dy - LAKE_ORIGIN[1]
+                ang = nearest_station_ang(cx, cy)
+                if bed_ok(cx, cy, ang):
+                    found = {'label': label, 'local': (cx, cy), 'angle': ang, 'kept': True, 'nudge_y': dy}
+                    break
+            if found is None:
+                cx, cy = wx - LAKE_ORIGIN[0], wy - LAKE_ORIGIN[1]
+                beds.append({'label': label, 'local': (cx, cy),
+                             'angle': nearest_station_ang(cx, cy), 'kept': False, 'nudge_y': 0.0})
+            else:
+                beds.append(found)
+    return {'beds': beds, 'bridge_yaw_grade': b.yaw(b.grade_end), 'bridge_yaw_end': b.yaw(b.end)}
+
+
+def _south_bridgehead(g, rng):
+    plan = south_bridgehead_plan()
+    # 1. Inner-bank fan paving wings flanking the bridge walkway. The report's outer
+    # fan centre (326.2,-114.5) lies on the y=-117 avenue carriageway/sidewalk band, so
+    # only the inner bank fan is built and its throat is clipped off asphalt (Y=-112.5).
+    avenue_curb_y = (-112.2) - LAKE_ORIGIN[1]   # world y >= -112.2, 0.3m north of asphalt
+    fans = (((-7.8, -58.1), plan['bridge_yaw_grade']),)
+    for center, axis_ang in fans:
+        g.group("梦云湖南栈桥 · 扇形桥头铺装")
+        for side_sign in (-1, 1):
+            base = _wing_band(0.0, 8.2, 2.05, 52.0, steps=12)
+            # Transform to local xy then clip against avenue curb before drawing.
+            ca, sa = cos(axis_ang), sin(axis_ang)
+            def to_xy(poly):
+                out = []
+                for along, lat in poly:
+                    l = lat * side_sign
+                    out.append((center[0] + along * ca - l * sa, center[1] + along * sa + l * ca))
+                return out
+            base_xy = _clip_poly_y(to_xy(base), avenue_curb_y)
+            if len(base_xy) >= 3:
+                g.poly(base_xy, .022, .052, '#C5C0B5')
+            ring_poly = _wing_band(7.15, 8.2, 2.05, 52.0, steps=12)
+            ring_xy = _clip_poly_y(to_xy(ring_poly), avenue_curb_y)
+            if len(ring_xy) >= 3:
+                g.poly(ring_xy, .052, .054, '#A65747')
+            # Three radial accent bands per wing.
+            for deg in (26.0, 36.0, 46.0):
+                a = radians(deg)
+                r0 = max(2.05 / sin(a), 2.4)
+                r1 = 7.12
+                hw = .11
+                quad = [(r0 * cos(a) - hw * sin(a), r0 * sin(a) + hw * cos(a)),
+                        (r1 * cos(a) - hw * sin(a), r1 * sin(a) + hw * cos(a)),
+                        (r1 * cos(a) + hw * sin(a), r1 * sin(a) - hw * cos(a)),
+                        (r0 * cos(a) + hw * sin(a), r0 * sin(a) - hw * cos(a))]
+                qxy = _clip_poly_y(to_xy(quad), avenue_curb_y)
+                if len(qxy) >= 3:
+                    g.poly(qxy, .052, .054, '#A65747')
+
+    # 2. Rectangular landing flowerbeds (inner pair guaranteed, outer pair path-filtered).
+    g.group("梦云湖南栈桥 · 桥头长方形花坛")
+    bed_rng = Random(16401761)
+    for item in plan['beds']:
+        if item['kept']:
+            _bridgehead_flowerbed(g, item['local'], item['angle'], bed_rng)
+
+
 def build(g):
     """构建同一坐标系下可独立编辑的湖区模型。"""
     rng = Random(231)
@@ -785,3 +1041,4 @@ def build(g):
     _monument(g)
     _path_lamps(g, rim)
     _fountain(g)
+    _south_bridgehead(g, rng)

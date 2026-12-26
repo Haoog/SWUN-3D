@@ -1,54 +1,87 @@
-"""Open-sided north wind court. Geometry uses local axes with the ridge along X."""
+"""Open-sided north wind court (风雨球场).
+
+Local axes: the ridge runs along X and the barrel arch spans Y. The exterior
+is a warm cream metal vault; six transverse glazed strips follow the arch from
+eave to eave, so the same six lines read both from the satellite and from the
+panorama under the roof. All geometry is emitted in local coordinates; the
+component origin and rotation come from CENTER and ANGLE.
+"""
 
 from math import ceil, cos, hypot, pi, sin, sqrt
 
-from sports import NORTH_WIND_COURT_DECK, _paint, _profile, _rect
+from sports import _paint, _profile, _rect
 
 
-CENTER = (70.5, 467.5)
-ANGLE = 1.0 - pi / 2
-ROOF_SIZE = (60.10, 43.0)
-DECK_LENGTH, DECK_WIDTH, DECK_Z = NORTH_WIND_COURT_DECK
-HALF_LENGTH, HALF_WIDTH = (value / 2 for value in ROOF_SIZE)
-ROOF_EAVE, ROOF_RISE = 11.80, 5.60
+CENTER = (69.2, 476.7)
+ANGLE = -0.5778
+ROOF_SIZE = (68.1, 41.7)
+WIDTH, DEPTH = ROOF_SIZE
+HALF_LENGTH, HALF_WIDTH = WIDTH / 2, DEPTH / 2
+
+# The deck is defined here so this module stays importable without sports.
+DECK_LENGTH, DECK_WIDTH, DECK_Z = 62.0, 38.0, 0.30
+
+ROOF_EAVE, ROOF_RISE = 11.0, 5.0
 ROOF_RADIUS = (HALF_WIDTH ** 2 + ROOF_RISE ** 2) / (2 * ROOF_RISE)
-FRAMES = (-26.0, -15.6, -5.2, 5.2, 15.6, 26.0)
-ARCH_STEPS = 24
+ARCH_STEPS = 26
+
+FRAMES = (-25.0, -15.0, -5.0, 5.0, 15.0, 25.0)
+STRIP_X = FRAMES
+STRIP_WIDTH = 1.9
+STRIP_HALF = STRIP_WIDTH / 2
+
+FENCE_X = DECK_LENGTH / 2 - 0.3
+FENCE_Y = DECK_WIDTH / 2 - 0.5
+SUPPORT_Y = FENCE_Y
+FENCE_HEIGHT = 1.4
+GATE_HALF = 2.35
+
+ROOF_CREAM = "#DECAB0"
+SOFFIT = "#5E4B42"
+STRIP_INNER = "#E5EBE4"
+STRIP_OUTER = "#AEBAB2"
+STRIP_FRAME = "#6D7770"
 WHITE_STEEL = "#DFE4DF"
 TRUSS = "#ACB6B4"
 FLASHING = "#9FAEAC"
-ROOF_BLUE = "#6C89A8"
-ROOF_SOFFIT = "#765E4D"
-SKYLIGHT_OUTER = "#718BA2"
-SKYLIGHT_INNER = "#DFE7E1"
-SKYLIGHT_FRAME = "#4D5C66"
-COURT_BLUE = "#586D85"
-COURT_RED = "#B65F54"
+PURLIN = "#6F5D4D"
+COURT_BLUE = "#536575"
+COURT_RED = "#AE5A4A"
 COURT_LINE = "#D7DFE1"
 HOOPS = "#2E4665"
-FENCE_WIRE = "#638078"
+FENCE_WIRE = "#5C6B52"
 FENCE_POST = "#4D6863"
+BENCH = "#2D2927"
+DECK_BASE = "#9EA39D"
+RAMP = "#AAAEA4"
 
-# The overhead image shows six rectangular skylight banks: two banks along the
-# 60 m ridge and three banks down the curved roof. The earlier three continuous
-# strips matched neither the outside roof nor the interior perspective.
-GLAZING_COLUMNS = (-14.15, 14.15)
-GLAZING_ROWS = (-11.7, 0.0, 11.7)
-GLAZING_SIZE = (18.6, 8.0)
-
-# The covered court is a four-court transverse bank. Keep the complete court
-# layout in the parameterized source so the Blender export and the web checker
-# share one coordinate system. The 13.80 m playable width leaves a 1.50 m
-# service strip at both long edges of the 40 m deck.
-COURT_PITCH = 14.30
+# Four courts across the deck. The 13.0 m playable width leaves a 1.6 m red
+# seam between neighbours and a red apron around the whole bank.
+COURT_PITCH = 14.6
 COURT_CENTERS = tuple((COURT_PITCH * (i - 1.5), 0.0) for i in range(4))
-COURT_HALF_WIDTH = 6.90
-COURT_HALF_LENGTH = 14.23
+COURT_HALF_WIDTH = 6.5
+COURT_HALF_LENGTH = 14.0
+
+GROUPS = (
+    "奶油金属外屋面",
+    "深棕金属格栅底面",
+    "六道横向采光带与窗框",
+    "白色圆管V形柱与边梁",
+    "六榀弧形主桁架",
+    "屋面次梁与密排檩条",
+    "双排悬吊圆盘灯",
+    "北区风雨球场基座",
+    "风雨球场篮球运动面灰蓝底红边",
+    "风雨球场浅色划线、红色禁区与深蓝篮架",
+    "风雨球场拦球围栏与开敞入口",
+    "深色长凳",
+    "风雨球场入口平层步行轴",
+)
 
 
 def court_local_bounds():
-    """Return the authored red apron and blue court bounds in local axes."""
-    return (-28.35, 28.35, -17.78, 17.78)
+    """Return the authored red apron bounds in local axes."""
+    return (-29.2, 29.2, -17.5, 17.5)
 
 
 def world(x, y):
@@ -56,9 +89,9 @@ def world(x, y):
             CENTER[1] + x * sin(ANGLE) + y * cos(ANGLE))
 
 
-RAMP_TOE_Y = -24.25
-ENTRY_START = world(0, -26.0)
-ENTRY_TOE = world(0, RAMP_TOE_Y)
+RAMP_HALF = 1.45
+ENTRY_START = world(0.0, FENCE_Y)
+ENTRY_TOE = world(0.0, HALF_WIDTH + 6.5)
 
 
 def _height(y):
@@ -75,6 +108,15 @@ def _arch_between(low, high, steps=None):
     steps = steps or max(2, ceil((high - low) / 2.0))
     return [(low + (high - low) * i / steps,
              _height(low + (high - low) * i / steps)) for i in range(steps + 1)]
+
+
+def _solid_bands():
+    """Roof bands in X between the six transverse skylight strips."""
+    cuts = [-HALF_LENGTH]
+    for x in STRIP_X:
+        cuts += [x - STRIP_HALF, x + STRIP_HALF]
+    cuts.append(HALF_LENGTH)
+    return list(zip(cuts[::2], cuts[1::2]))
 
 
 def _wire(g, a, b, width, color):
@@ -118,80 +160,41 @@ def _fence(g, a, b, height, *, omit_start=False, omit_end=False):
                   point(right, hi - (right - offset)), 0.029, FENCE_WIRE)
 
 
-def _roof_layer(g, arch, *, top, bottom, color):
-    half_x, half_y = GLAZING_SIZE[0] / 2, GLAZING_SIZE[1] / 2
-    x_cuts = sorted({-HALF_LENGTH, HALF_LENGTH,
-                     *(value for column in GLAZING_COLUMNS
-                       for value in (column - half_x, column + half_x))})
-    y_cuts = sorted({-HALF_WIDTH, HALF_WIDTH,
-                     *(value for row in GLAZING_ROWS
-                       for value in (row - half_y, row + half_y))})
-    for x0, x1 in zip(x_cuts, x_cuts[1:]):
-        mid_x = (x0 + x1) / 2
-        glazed_column = any(abs(mid_x - column) < half_x for column in GLAZING_COLUMNS)
-        if not glazed_column:
-            _curved_panel(g, x0, x1, arch, color, top=top, bottom=bottom)
-            continue
-        for y0, y1 in zip(y_cuts, y_cuts[1:]):
-            mid_y = (y0 + y1) / 2
-            if any(abs(mid_y - row) < half_y for row in GLAZING_ROWS):
-                continue
-            _curved_panel(g, x0, x1, _arch_between(y0, y1), color,
-                          top=top, bottom=bottom)
-
-
 def _roof(g, arch):
-    g.group("蓝灰金属外屋面")
-    _roof_layer(g, arch, top=0.0, bottom=-0.10, color=ROOF_BLUE)
+    g.group("奶油金属外屋面")
+    for x0, x1 in _solid_bands():
+        _curved_panel(g, x0, x1, arch, ROOF_CREAM, top=0.0, bottom=-0.10)
 
     g.group("深棕金属格栅底面")
-    _roof_layer(g, arch, top=-0.105, bottom=-0.150, color=ROOF_SOFFIT)
+    for x0, x1 in _solid_bands():
+        _curved_panel(g, x0, x1, arch, SOFFIT, top=-0.105, bottom=-0.150)
 
-    g.group("六格矩形采光窗与窗框")
-    half_x, half_y = GLAZING_SIZE[0] / 2, GLAZING_SIZE[1] / 2
-    for column in GLAZING_COLUMNS:
-        for row in GLAZING_ROWS:
-            left, right = column - half_x, column + half_x
-            low, high = row - half_y, row + half_y
-            section = _arch_between(low, high, 8)
-            _curved_panel(g, left, right, section, SKYLIGHT_INNER,
-                          top=-0.018, bottom=-0.070)
-            _curved_panel(g, left, right, section, SKYLIGHT_OUTER,
-                          top=0.030, bottom=-0.010)
-            for edge in (left, right):
-                _curved_panel(g, edge - 0.085, edge + 0.085, section,
-                              SKYLIGHT_FRAME, top=0.066, bottom=-0.074)
-            for edge in (low, high):
-                g.box((column, edge, _height(edge) + 0.012),
-                      (2 * half_x + 0.17, 0.17, 0.13), SKYLIGHT_FRAME)
-            for i in range(1, 6):
-                edge = left + 2 * half_x * i / 6
-                _curved_panel(g, edge - 0.026, edge + 0.026, section,
-                              SKYLIGHT_FRAME, top=0.074, bottom=0.018)
-            for edge in (low + 2 * half_y / 3, high - 2 * half_y / 3):
-                g.box((column, edge, _height(edge) + 0.052),
-                      (2 * half_x, 0.045, 0.070), SKYLIGHT_FRAME)
-
-    g.group("折边及压条")
-    for x in (-HALF_LENGTH + 0.07, *FRAMES, HALF_LENGTH - 0.07):
-        _curved_panel(g, x - 0.05, x + 0.05, arch, FLASHING, top=0.078, bottom=-0.016)
-    for side in (-1, 1):
-        g.box((0, side * (HALF_WIDTH - 0.04), ROOF_EAVE - 0.13),
-              (2 * HALF_LENGTH, 0.19, 0.24), "#BCC7C3")
+    g.group("六道横向采光带与窗框")
+    for x in STRIP_X:
+        left, right = x - STRIP_HALF, x + STRIP_HALF
+        _curved_panel(g, left, right, arch, STRIP_INNER, top=-0.018, bottom=-0.070)
+        _curved_panel(g, left, right, arch, STRIP_OUTER, top=0.030, bottom=-0.010)
+        for edge in (left, right):
+            _curved_panel(g, edge - 0.085, edge + 0.085, arch,
+                          STRIP_FRAME, top=0.066, bottom=-0.074)
+        # Cross mullions every arch step read as a glazed ladder from below.
+        for y, z in arch[1:-1]:
+            g.box((x, y, z + 0.052), (STRIP_WIDTH, 0.045, 0.070), STRIP_FRAME)
+        for y in (-HALF_WIDTH, HALF_WIDTH):
+            g.box((x, y, _height(y) + 0.012), (STRIP_WIDTH + 0.17, 0.17, 0.13), STRIP_FRAME)
 
 
 def _structure(g, arch):
-    support_y = 19.25
-    support_top = _height(support_y) - 0.82
+    support_top = _height(SUPPORT_Y) - 0.82
     g.group("白色圆管V形柱与边梁")
     for side in (-1, 1):
-        y = side * support_y
-        g.box((0, y, support_top), (57.3, 0.35, 0.38), WHITE_STEEL)
+        y = side * SUPPORT_Y
+        g.box((0, y, support_top), (2 * HALF_LENGTH - 2.4, 0.35, 0.38), WHITE_STEEL)
         for x in FRAMES:
             g.cyl((x, y, DECK_Z + 0.07), 0.44, 0.14, "#B0B7B1", n=12)
             foot = (x, y, DECK_Z + 0.14)
-            for offset in (-1.92, 1.92):
-                g.beam(foot, (x + offset, y, support_top), 0.245, WHITE_STEEL, n=12)
+            for offset in (-1.2, 1.2):
+                g.beam(foot, (x + offset, y, support_top), 0.15, WHITE_STEEL, n=12)
             g.cyl((x, y, DECK_Z + 0.26), 0.29, 0.30, WHITE_STEEL, n=12)
 
     g.group("六榀弧形主桁架")
@@ -204,14 +207,16 @@ def _structure(g, arch):
             a, b = (upper, lower) if i % 2 == 0 else (lower, upper)
             g.beam(a[i], b[i + 1], 0.034, TRUSS, n=6)
         for side in (-1, 1):
-            y = side * support_y
+            y = side * SUPPORT_Y
             g.beam((x, y, support_top - 0.10), (x, y, _height(y) - 0.24), 0.145, TRUSS, n=8)
 
     g.group("屋面次梁与密排檩条")
-    for i in range(-9, 10):
-        y = i * 2.10
+    bands = _solid_bands()
+    for i in range(-14, 15):
+        y = i * 1.40
         z = _height(y) - 0.255
-        g.box((0, y, z), (2 * HALF_LENGTH - 0.24, 0.092, 0.14), "#6F5D4D")
+        for x0, x1 in bands:
+            g.box(((x0 + x1) / 2, y, z), (x1 - x0 - 0.06, 0.092, 0.14), PURLIN)
     for x in (a + 0.5 * (b - a) for a, b in zip(FRAMES, FRAMES[1:])):
         for (a, za), (b, zb) in zip(arch, arch[1:]):
             g.beam((x, a, za - 0.192), (x, b, zb - 0.192), 0.041, "#7C6A58", n=6)
@@ -231,7 +236,8 @@ def _interior(g):
 
     g.group("北区风雨球场基座")
     _rect(g, -DECK_LENGTH / 2, DECK_LENGTH / 2, -DECK_WIDTH / 2, DECK_WIDTH / 2,
-          -0.015, DECK_Z, "#9EA39D")
+          -0.015, DECK_Z, DECK_BASE)
+
     g.group("风雨球场篮球运动面灰蓝底红边")
     apron_x0, apron_x1, apron_y0, apron_y1 = court_local_bounds()
     _paint(g, apron_x0, apron_x1, apron_y0, apron_y1, DECK_Z + 0.005, COURT_RED)
@@ -239,6 +245,7 @@ def _interior(g):
         _paint(g, x - COURT_HALF_WIDTH, x + COURT_HALF_WIDTH,
                y - COURT_HALF_LENGTH, y + COURT_HALF_LENGTH,
                DECK_Z + 0.010, COURT_BLUE)
+
     g.group("风雨球场浅色划线、红色禁区与深蓝篮架")
     for x, y in COURT_CENTERS:
         _basket_lines(g, x, y, COURT_LINE, z=DECK_Z + 0.018,
@@ -247,24 +254,28 @@ def _interior(g):
             _hoop(g, x, y, end, ground=DECK_Z, steel=HOOPS, pad="#3D5877")
 
     g.group("风雨球场拦球围栏与开敞入口")
-    for y in (-19.25, 19.25):
-        _fence(g, (-28.20, y), (-2.35, y), 3.25)
-        _fence(g, (2.35, y), (28.20, y), 3.25)
-    for x in (-28.20, 28.20):
-        _fence(g, (x, -19.25), (x, 19.25), 2.65)
+    # The north-east long side and both short ends stay open; the south-west
+    # side facing the table-tennis hall keeps a continuous run.
+    _fence(g, (-FENCE_X, FENCE_Y), (-GATE_HALF, FENCE_Y), FENCE_HEIGHT)
+    _fence(g, (GATE_HALF, FENCE_Y), (FENCE_X, FENCE_Y), FENCE_HEIGHT)
+    _fence(g, (-FENCE_X, -FENCE_Y), (FENCE_X, -FENCE_Y), FENCE_HEIGHT)
+    for x in (-FENCE_X, FENCE_X):
+        _fence(g, (x, -FENCE_Y), (x, -GATE_HALF), FENCE_HEIGHT, omit_start=True)
+        _fence(g, (x, GATE_HALF), (x, FENCE_Y), FENCE_HEIGHT, omit_end=True)
 
-    g.group("两组木长凳")
-    for side in (-1, 1):
-        for y in (-2.3, 0, 2.3):
-            _bench(g, side * 23.1, y, DECK_Z, pi / 2)
+    g.group("深色长凳")
+    for x in (-14.6, 14.6):
+        for y in (-16.5, 16.5):
+            _bench(g, x, y, DECK_Z, 0.0, length=4.5, color=BENCH)
 
     g.group("风雨球场入口平层步行轴")
-    x, y = 1.45, -DECK_WIDTH / 2
-    outline = [(-x, RAMP_TOE_Y), (x, RAMP_TOE_Y), (x, y), (-x, y)]
+    x = RAMP_HALF
+    y0, y1 = DECK_WIDTH / 2, HALF_WIDTH + 6.5
+    outline = [(-x, y1), (x, y1), (x, y0), (-x, y0)]
     vertices = [(u, v, -0.014) for u, v in outline]
     vertices.extend((u, v, z) for (u, v), z in zip(outline, (0.041, 0.041, DECK_Z, DECK_Z)))
     g.mesh(vertices, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4),
-                      (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], "#AAAEA4")
+                      (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], RAMP)
 
 
 def build(g):

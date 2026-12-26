@@ -5,33 +5,40 @@ from math import ceil, cos, hypot, pi, sin, tau
 from geo import G
 from planting import Nursery
 from sports import WHITE, _arc, _paint, _rect
-from windcourt import ENTRY_TOE, world as windcourt_xy
 
 
 BASE = 0.063
 SURFACE = 0.074
 PAINT = 0.081
-WIRE = "#638078"
-POST = "#4D6863"
+WIRE = "#2E3C35"
+POST = "#33463D"
 PAVING = "#A6A99C"
 WALK_WARM = "#AFA99A"
-COURT_RED = "#A36559"
-OUTDOOR_GREEN = "#397355"
+COURT_RED = "#C4362A"
+OUTDOOR_GREEN = "#284A3B"
 # Keep the tennis bank in the clear south-life forecourt. This clears the
 # transverse service roads and the nearby dining envelopes.
 SOUTH_TENNIS_CENTER = (134.0, -190.0)
 SOUTH_TENNIS_XS = (-24.0, -8.0, 8.0, 24.0)
 SOUTH_TENNIS_YS = (0.0,)
 
-# The north outdoor basketball precinct is one 5 x 2 bank containing ten
-# courts. Its 11-degree rotation follows the OSM and overhead outline; the
-# former western and southern banks were subdivisions of this same real field.
-OUTDOOR_BASKET_CENTER = (37.0, 214.0)
+# 5 x 3 = 15 courts, long axis along Y, col pitch 18 m and row pitch 31 m.
+# Local bounds map to the satellite fence rectangle X[-8.5,86.5], Y[162,262].
+OUTDOOR_BASKET_CENTER = (39.5, 212.5)
 OUTDOOR_BASKET_ANGLE = 0.0
+OUTDOOR_BASKET_XS = (-36.0, -18.0, 0.0, 18.0, 36.0)
+OUTDOOR_BASKET_YS = (-31.0, 0.0, 31.0)
+OUTDOOR_BASKET_BOUNDS = (-48.0, 47.0, -50.5, 49.5)
+# Fence openings (world) verified in verified_roads.json.
+OUTDOOR_BASKET_SIDE_OPENING_YS = (197.0, 228.0)
+OUTDOOR_BASKET_SOUTH_OPENING_X = 39.5
+OUTDOOR_BASKET_GATE_HALF = 2.0
+OUTDOOR_FENCE_HEIGHT = 5.8
+OUTDOOR_FENCE_TOP = "#46544C"
 BANKS = (
     ("北区室外篮球场", OUTDOOR_BASKET_CENTER,
-     (-36.0, -18.0, 0.0, 18.0, 36.0), (-15.5, 15.5),
-     "basket", (COURT_RED, "#4C7A63", "#426A55")),
+     OUTDOOR_BASKET_XS, OUTDOOR_BASKET_YS,
+     "basket", ("#C4362A", "#2E875B", "#297A51")),
 )
 
 
@@ -69,7 +76,7 @@ def _basket_lines(g, x, y, key, z=PAINT, *, half_width=7.5, key_paint=None):
     _arc(g, x, y, 1.8, 0, tau, 0.09, z + 0.002, 44)
 
 
-def _hoop(g, x, y, end, ground=BASE, *, steel=OUTDOOR_GREEN, pad="#49745E"):
+def _hoop(g, x, y, end, ground=BASE, *, steel=OUTDOOR_GREEN, pad="#355E49"):
     # The cantilever starts behind the baseline and meets the rear of the board.
     stand = y + end * 15.22
     elbow = y + end * 14.57
@@ -161,7 +168,7 @@ def _wire(g, a, b, width, color):
     g.mesh(verts, [(0, 1, 2, 3)], color)
 
 
-def _fence(g, a, b, height, *, omit_start=False, omit_end=False):
+def _fence(g, a, b, height, *, omit_start=False, omit_end=False, top_color=None):
     length = hypot(b[0] - a[0], b[1] - a[1])
     if length < 0.12:
         return
@@ -177,6 +184,8 @@ def _fence(g, a, b, height, *, omit_start=False, omit_end=False):
         g.beam(pt(u, BASE - 0.013), pt(u, BASE + height), 0.047, POST, n=8)
     for z in (lo, hi):
         g.beam(pt(0, z), pt(length, z), 0.026, POST, n=8)
+    if top_color is not None:
+        g.beam(pt(0, BASE + height), pt(length, BASE + height), 0.055, top_color, n=4)
     # Clip both families of diagonals to the rectangle. The knit is intentionally
     # coarser than close-up wire mesh so it stays readable in the flyover.
     span = hi - lo
@@ -191,6 +200,25 @@ def _fence(g, a, b, height, *, omit_start=False, omit_end=False):
                       pt(right, level + sign * (right - offset)), 0.029, WIRE)
 
 
+def _fenced_edge(g, a, b, opening_centers, height, half_gap, top_color):
+    length = hypot(b[0] - a[0], b[1] - a[1])
+    cuts = sorted(max(half_gap, min(length - half_gap, d)) for d in opening_centers)
+    intervals = []
+    cursor = 0.0
+    for center in cuts:
+        start, stop = center - half_gap, center + half_gap
+        if start - cursor > 0.15:
+            intervals.append((cursor, start))
+        cursor = max(cursor, stop)
+    if length - cursor > 0.15:
+        intervals.append((cursor, length))
+    dx, dy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+    for s0, s1 in intervals:
+        p0 = (a[0] + dx * s0, a[1] + dy * s0)
+        p1 = (a[0] + dx * s1, a[1] + dy * s1)
+        _fence(g, p0, p1, height, top_color=top_color)
+
+
 def _sign(g, x, y, title, angle=0):
     for u in (-1, 1):
         gx, gy = x + u * 0.97 * cos(angle), y + u * 0.97 * sin(angle)
@@ -200,26 +228,33 @@ def _sign(g, x, y, title, angle=0):
            0.32, WHITE, angle)
 
 
-def _bank(g, xs, ys, game, colors):
-    surround, court, accent = colors
-    x0, x1, y0, y1 = _bounds(xs, ys, game)
+def _bank(g, xs, ys, game, colors, bounds=None):
+    x0, x1, y0, y1 = bounds if bounds is not None else _bounds(xs, ys, game)
     basketball = game == "basket"
     g.group("球场基层与分色面层")
-    _rect(g, x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, -0.018, BASE, surround)
-    for x in xs:
-        for y in ys:
-            w, d = (7.58, 14.10) if basketball else (6.28, 12.55)
-            _paint(g, x - w, x + w, y - d, y + d, SURFACE, court)
-    divider = "#B4786A" if basketball else accent
-    for x in ((a + b) / 2 for a, b in zip(xs, xs[1:])):
-        _paint(g, x - 0.046, x + 0.046, y0 + 0.12, y1 - 0.12, BASE + 0.004, divider)
-    if len(ys) == 2:
-        _paint(g, x0 + 0.14, x1 - 0.14, -0.18, 0.18, BASE + 0.004, divider)
+    if basketball:
+        red, court, outer = colors
+        fx, fy = (x0 + x1) / 2, (y0 + y1) / 2
+        _rect(g, x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, -0.018, BASE, outer)
+        _paint(g, fx - 45.5, fx + 45.5, fy - 47.5, fy + 47.5, BASE + 0.004, red)
+        for x in xs:
+            for y in ys:
+                _paint(g, x - 7.5, x + 7.5, y - 14.0, y + 14.0, SURFACE, court)
+    else:
+        surround, court, accent = colors
+        _rect(g, x0 - 0.12, x1 + 0.12, y0 - 0.12, y1 + 0.12, -0.018, BASE, surround)
+        for x in xs:
+            for y in ys:
+                _paint(g, x - 6.28, x + 6.28, y - 12.55, y + 12.55, SURFACE, court)
+        for x in ((a + b) / 2 for a, b in zip(xs, xs[1:])):
+            _paint(g, x - 0.046, x + 0.046, y0 + 0.12, y1 - 0.12, BASE + 0.004, accent)
+        for y in ((a + b) / 2 for a, b in zip(ys, ys[1:])):
+            _paint(g, x0 + 0.14, x1 - 0.14, y - 0.18, y + 0.18, BASE + 0.004, accent)
     g.group("标准球场划线")
     for x in xs:
         for y in ys:
             if basketball:
-                _basket_lines(g, x, y, accent)
+                _basket_lines(g, x, y, red)
             else:
                 _tennis_lines(g, x, y)
 
@@ -233,31 +268,50 @@ def _bank(g, xs, ys, game, colors):
                 _tennis_net(g, x, y)
 
     g.group("拦球围网与开敞入口")
-    high = 3.25 if basketball else 3.40
-    side = 2.18 if basketball else 2.90
-    end_gaps = [(a + b) / 2 for a, b in zip(xs, xs[1:])]
-    gaps = (end_gaps[len(end_gaps) // 2],)
-    for y in (y0, y1):
-        left = x0
-        for entry in gaps:
-            _fence(g, (left, y), (entry - 1.15, y), high)
-            left = entry + 1.15
-        _fence(g, (left, y), (x1, y), high)
-    for x in (x0, x1):
-        _fence(g, (x, y0), (x, -1.40), side, omit_start=True)
-        _fence(g, (x, 1.40), (x, y1), side, omit_end=True)
+    if basketball:
+        side_dist = [wy - OUTDOOR_BASKET_CENTER[1] - y0
+                     for wy in OUTDOOR_BASKET_SIDE_OPENING_YS]
+        for x in (x0, x1):
+            _fenced_edge(g, (x, y0), (x, y1), side_dist,
+                         OUTDOOR_FENCE_HEIGHT, OUTDOOR_BASKET_GATE_HALF,
+                         OUTDOOR_FENCE_TOP)
+        south_dist = [OUTDOOR_BASKET_SOUTH_OPENING_X - OUTDOOR_BASKET_CENTER[0] - x0]
+        _fenced_edge(g, (x0, y0), (x1, y0), south_dist,
+                     OUTDOOR_FENCE_HEIGHT, OUTDOOR_BASKET_GATE_HALF,
+                     OUTDOOR_FENCE_TOP)
+        _fence(g, (x0, y1), (x1, y1), OUTDOOR_FENCE_HEIGHT,
+               top_color=OUTDOOR_FENCE_TOP)
 
-    g.group("入口场名牌")
-    _sign(g, gaps[0] - 2.65, y0 - 0.04, "篮球场" if basketball else "网球场")
+        g.group("入口场名牌")
+        _sign(g, south_dist[0] + x0 - 4.8, y0 - 0.04, "篮球场")
+    else:
+        high, side = 3.40, 2.90
+        end_gaps = [(a + b) / 2 for a, b in zip(xs, xs[1:])]
+        gaps = (end_gaps[len(end_gaps) // 2],)
+        for y in (y0, y1):
+            left = x0
+            for entry in gaps:
+                _fence(g, (left, y), (entry - 1.15, y), high)
+                left = entry + 1.15
+            _fence(g, (left, y), (x1, y), high)
+        row_gaps = [(a + b) / 2 for a, b in zip(ys, ys[1:])]
+        edges = [y0, *(value for gap in row_gaps for value in (gap - 1.40, gap + 1.40)), y1]
+        runs = list(zip(edges[::2], edges[1::2]))
+        for x in (x0, x1):
+            for index, (a, b) in enumerate(runs):
+                _fence(g, (x, a), (x, b), side,
+                       omit_start=index == 0, omit_end=index == len(runs) - 1)
+        g.group("入口场名牌")
+        _sign(g, gaps[0] - 2.65, y0 - 0.04, "网球场")
 
 
-def _bench(g, x, y, z, angle=0):
-    for u in (-0.72, 0.72):
+def _bench(g, x, y, z, angle=0, *, length=2.12, color="#95785B"):
+    for u in (-length * 0.34, length * 0.34):
         dx, dy = u * cos(angle), u * sin(angle)
         g.box((x + dx, y + dy, z + 0.19), (0.12, 0.39, 0.38), POST, angle)
     for v in (-0.15, 0, 0.15):
         g.box((x - v * sin(angle), y + v * cos(angle), z + 0.414),
-              (2.12, 0.131, 0.080), "#95785B", angle)
+              (length, 0.131, 0.080), color, angle)
 
 
 def _south_tennis(g):
@@ -268,12 +322,10 @@ def _south_tennis(g):
     transverse service roads.
     """
     _bank(g, SOUTH_TENNIS_XS, SOUTH_TENNIS_YS, "tennis",
-          ("#4D806B", "#A65D52", "#B4786A"))
-    g.group("南区网球场 · 橙红挡墙与入口长椅")
-    g.box((0, 14.95, 2.42), (59.0, .46, 4.72), "#B45F49")
-    g.box((0, 15.21, 4.88), (59.2, .08, .10), "#D0B09A")
-    for x in (-25.0, -8.4, 8.4, 25.0):
-        g.beam((x, 15.10, .20), (x, 15.10, 5.42), .036, "#4B5D5B", n=6)
+          ("#586C42", "#B24735", "#BD4D39"))
+    g.group("南区网球场 · 红棕挡墙与入口长椅")
+    g.box((5.0, 16.15, 2.10), (38.0, .46, 4.20), "#B5503D")
+    g.box((5.0, 16.15, 4.25), (38.3, .62, .18), "#D8D2C4")
     for x in (-24.0, 0.0, 24.0):
         _bench(g, x, -15.95, BASE, pi / 2)
 
@@ -313,7 +365,7 @@ def _landings(c):
 
     g.group("南区看台后廊与两端入口铺地")
     _rect(g, -75.15, -66.62, -52, 51, -0.014, 0.039, PAVING)
-    _rect(g, 63.25, 65.36, -47, 47, -0.014, 0.040, WALK_WARM)
+    _rect(g, 68.2, 69.8, -47, 47, -0.014, 0.040, WALK_WARM)
     _strip(g, (-72.1, -51.9), (-72.1, -73.0), 2.55, WALK_WARM)
     _strip(g, (-47.6, -73.0), (-55.0, -77.0), 2.55, WALK_WARM)
     _strip(g, (64.3, -46.9), (64.3, -66.2), 2.08, WALK_WARM)
@@ -322,7 +374,7 @@ def _landings(c):
     _strip(g, (0.0, -99.45), (0.0, -92.35), 6.4)
     _strip(g, (0.0, 92.35), (0.0, 92.93), 6.4)
     _strip(g, (-1.2, -175.5), (-1.2, -116.4), 2.15)
-    c.reserve(57.75, 0, 16.50, 128.0)
+    c.reserve(59.5, 0, 21.0, 136.0)
     c.reserve(-71.0, -0.5, 9.0, 104.0)
     c.reserve(-72.1, -62.5, 3.6, 22.0)
     c.reserve(-51.3, -75.0, 9.0, 6.0)
@@ -344,18 +396,8 @@ def _landings(c):
            -0.012, 0.035, PAVING)
     c.reserve(117.5, 366.0, 47.0, 14.5)
 
-    windcourt_mid = windcourt_xy(0, -30.0)
-    _joined_strip(g, (65.0, 410.0), windcourt_mid, ENTRY_TOE, 2.90)
-    # Keep both bends in the authored path graph. The visible strip existed
-    # before the report recorded it, which made the map and walking audit stop
-    # at the tennis courts.
-    c.paths.extend([
-        ((65.0, 410.0), windcourt_mid, 2.10),
-        (windcourt_mid, ENTRY_TOE, 2.10),
-    ])
-    _strip(g, (44.0, 408.0), (65.0, 410.0), 3.20, PAVING, z=0.041)
-    c.paths.append(((44.0, 408.0), (65.0, 410.0), 3.20))
-    c.reserve(59.5, 424.4, 15.8, 32.0)
+    # Wind-court approaches are handled by northroads P18-P23 only; the old
+    # isolated (78,528)->ENTRY_TOE spur crossed unbuilt lawn/skirt space.
 
     g.group("树带与外侧候场座凳")
     for x, y, h in ((111.3, 355.2, 5.3), (122.5, 355.0, 5.6)):
@@ -375,13 +417,16 @@ def _landings(c):
 def build(c):
     """Replace the legacy outdoor court loops. Call after facilities, before landscape."""
     c.put(6, "南区网球场", SOUTH_TENNIS_CENTER, _south_tennis)
-    c.stats[-1].update(kind="field", width=63.08, depth=31.30, floors=0, courts=4,
+    c.stats[-1].update(kind="field", width=63.08, depth=32.90, floors=0, courts=4,
                        court_bounds=[-31.04, -15.65, 31.04, 15.65])
-    c.reserve(*SOUTH_TENNIS_CENTER, 63.08, 31.30)
+    c.reserve(*SOUTH_TENNIS_CENTER, 63.08, 33.60)
     for name, center, xs, ys, game, colors in BANKS:
         angle = OUTDOOR_BASKET_ANGLE if name == "北区室外篮球场" else 0
-        c.put(6, name, center, lambda g: _bank(g, xs, ys, game, colors), angle)
-        x0, x1, y0, y1 = _bounds(xs, ys, game)
+        bounds = OUTDOOR_BASKET_BOUNDS if name == "北区室外篮球场" else None
+        c.put(6, name, center,
+              lambda g, xs=xs, ys=ys, game=game, colors=colors, bounds=bounds:
+              _bank(g, xs, ys, game, colors, bounds), angle)
+        x0, x1, y0, y1 = bounds if bounds is not None else _bounds(xs, ys, game)
         c.stats[-1].update(courts=len(xs)*len(ys),
                            court_bounds=[x0-.12,y0-.12,x1+.12,y1+.12],
                            court_angle=angle)

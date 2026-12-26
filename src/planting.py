@@ -8,17 +8,19 @@ import random
 from mathutils import Vector
 from geo import G, ball, link, make_mesh
 
-# Restrained late-spring / early-summer campus palette (dark interior -> warm tips)
+# 720 summer-green campus palette: deep interior -> main -> mid/olive -> sunlit tip.
+# Every green entry keeps G > .98R and G > 1.1B for atmosphere.js classify().
 LEAVES = [
-    ['#2A543B', '#3A6E42', '#4D8348', '#689A4B', '#82AD58'],  # broad / mixed green
-    ['#315737', '#4B723B', '#64883E', '#7FA04A', '#97B158'],  # warm olive-green
-    ['#21493B', '#2E6047', '#417447', '#548750', '#6B9658'],  # deep evergreen / palm
-    ['#456933', '#5E8438', '#709440', '#8FB04B', '#A6C45C'],  # ginkgo spring-green + warm tips
-    ['#30533D', '#426B40', '#587E47', '#75964C', '#8DAF54'],  # willow soft green
-    ['#38643D', '#527E43', '#6A9442', '#84AD4A', '#A3C25D'],  # bright spring canopy
-    ['#3B2431', '#512C3D', '#683747', '#7A4050', '#8D4B59'],  # purple-leaf plum
+    ['#1E3B2B', '#2B5138', '#3C6642', '#6E8C4C', '#526D3C'],  # 0 unified 5-tone broad/camphor board
+    ['#1E3B2B', '#2B5138', '#3C6642', '#6E8C4C', '#526D3C'],  # 1 warm olive slot in pal[4]
+    ['#1E3B2B', '#2B5138', '#3C6642', '#6E8C4C', '#526D3C'],  # 2 camphor evergreen board
+    ['#25442E', '#3C633B', '#567D42', '#76964E'],  # 3 ginkgo summer green (web handles autumn)
+    ['#2A4C35', '#426B41', '#5E8448', '#5E8448', '#426B41'],  # 4 willow
+    ['#1E3B2B', '#2B5138', '#3C6642', '#6E8C4C', '#526D3C'],  # 5 broad variant slot
+    ['#4A2735', '#4A2735', '#633647', '#633647', '#4A2735'],  # 6 purple-leaf plum A
+    ['#633647', '#633647', '#4A2735', '#633647', '#633647'],  # 7 purple-leaf plum B
 ]
-TRUNKS = ['#54483B', '#61513E', '#6F5B48', '#7B634E']
+TRUNKS = ['#54483B', '#61513E']
 WHITEWASH = '#E6E3CE'
 PALM_BARK = '#75664C'
 
@@ -201,15 +203,16 @@ def _lobe(g, pos, radii, color, rand, n=7, rings=4, rough=0.16, flat_bot=0.80,
     g.mesh(pts, fs, color)
 
 
-def _closed_spray(g, top, out_dir, drop_h, spread, width, color, rand, with_offshoot=False):
+def _closed_spray(g, top, out_dir, drop_h, spread, width, color, rand, with_offshoot=False, steps=5, min_bottom=None):
     """Closed bowed/tapered drooping willow spray with irregular profile and optional offshoot tail."""
     ux, uy = out_dir
     pts = []
     radii = []
-    steps = 5
     wobble_x = rand.uniform(-0.18, 0.18)
     wobble_y = rand.uniform(-0.18, 0.18)
     bow = rand.uniform(0.8, 1.35)
+    if min_bottom is not None:
+        drop_h = min(drop_h, max(.5, top[2] - min_bottom))
     for k in range(steps):
         t = k / (steps - 1)
         # Bowed arch outward near top, then hang and sway gently
@@ -317,11 +320,11 @@ def _build_bush(g, pal, r):
         g,
         (0.0, 0.0, 0.08),
         (0.42, 0.40, 0.36),
-        pal[1],
+        pal[0],
         r,
         n=6,
         rings=4,
-        rough=0.14,
+        rough=0.10,
         flat_bot=0.95,
     )
     n_outer = 5
@@ -337,11 +340,11 @@ def _build_bush(g, pal, r):
             g,
             (dist * cos(u), dist * sin(u), cz),
             (rx, ry, rz),
-            pal[1 + (j % 3)],
+            pal[1 + (j % 2)],
             r,
             n=6,
             rings=4,
-            rough=0.17,
+            rough=0.11,
             flat_bot=0.92,
         )
     # Upper asymmetric crown cap reaching ~1.0m
@@ -349,11 +352,11 @@ def _build_bush(g, pal, r):
         g,
         (r.uniform(-0.08, 0.08), r.uniform(-0.08, 0.08), 0.56),
         (r.uniform(0.42, 0.50), r.uniform(0.38, 0.48), 0.46),
-        pal[3],
+        pal[2],
         r,
         n=7,
         rings=4,
-        rough=0.15,
+        rough=0.10,
         flat_bot=0.75,
     )
 
@@ -405,7 +408,7 @@ def _build_palm(g, r):
             for sub_idx, da in enumerate((-0.26, 0.0, 0.26)):
                 sub_len = frond_len * (1.0 if sub_idx == 1 else 0.88)
                 sub_drop = drop * (1.0 if sub_idx == 1 else 1.08)
-                col = palm_pal[min(4, shade_idx + (1 if sub_idx == 1 else 0))]
+                col = palm_pal[min(2, shade_idx + (1 if sub_idx == 1 else 0))]
                 _closed_palm_blade(
                     g,
                     (ox, oy, oz),
@@ -420,66 +423,58 @@ def _build_palm(g, r):
         ang_off += 0.55
 
 
-def _build_ginkgo(g, pal, r, trunk_col):
-    # An upright leader with ascending forked scaffolds. The inner fans join
-    # across tiers, while the outer sprays leave windows below their tips.
-    lean_x, lean_y = r.uniform(-.39, .39), r.uniform(-.34, .34)
+def _build_ginkgo(g, pal, r, trunk_col, lod='std'):
+    if lod == 'lite':
+        _build_lite_tree(g, pal, r, trunk_col, kind='ginkgo')
+        return
+    # Narrow ovate summer-green crown. First scaffold forks at 3.5-4.2m,
+    # local crown radius stays near 2.8-3.2m at the 9.9m reference height.
+    ww = r.uniform(1.12, 1.32)
+    lean_x, lean_y = r.uniform(-.30, .30), r.uniform(-.26, .26)
     stem = [
-        (0, 0, -.25), (0, 0, .02), (lean_x*.14, lean_y*.17, 1.17),
-        (lean_x*.38, lean_y*.50, 2.95), (lean_x*.66, lean_y*.73, 5.0),
-        (lean_x*.88, lean_y*.89, 7.05), (lean_x, lean_y, 9.27),
+        (0, 0, -.25), (lean_x*.08, lean_y*.08, ww),
+        (lean_x*.32, lean_y*.36, 3.75), (lean_x*.60, lean_y*.64, 5.65),
+        (lean_x*.86, lean_y*.86, 7.45), (lean_x, lean_y, 9.25),
     ]
-    _loft_tube(g, stem, [.31, .285, .235, .186, .138, .086, .031],
-               [trunk_col, WHITEWASH, trunk_col, trunk_col, trunk_col, trunk_col],
-               sides=7)
+    _loft_tube(g, stem, [.28, .235, .182, .132, .082, .032],
+               [WHITEWASH, trunk_col, trunk_col, trunk_col, trunk_col], sides=6)
 
     azimuth = r.uniform(0, tau)
-    shape = r.uniform(.91, 1.10)
+    shift = r.randrange(10)
+    shape = r.uniform(.94, 1.06)
     tiers = (
-        (2.78, 3, 2.43, 2.02, .93),
-        (4.33, 3, 2.34, 1.90, .88),
-        (5.93, 3, 1.85, 1.79, .82),
-        (7.38, 2, 1.24, 1.35, .69),
+        (3.80, 3, 1.95, 1.28, .90),
+        (5.22, 3, 1.68, 1.18, .85),
+        (6.62, 2, 1.30, 1.04, .76),
+        (7.86, 2, .94, .90, .64),
     )
     for tier, (attach, count, reach, rise, size) in enumerate(tiers):
         for j in range(count):
-            a = azimuth + tau * j / count + r.uniform(-.35, .35)
+            a = azimuth + tau * j / count + r.uniform(-.26, .26)
             dx, dy = cos(a), sin(a)
-            h = attach + r.uniform(-.26, .28)
-            x, y = lean_x*h/8.3, lean_y*h/8.0
-            span = reach * shape * r.uniform(.81, 1.12)
-            lift = rise * r.uniform(.86, 1.14)
-            knee = (x + dx*span*.55, y + dy*span*.55, h + lift*.48)
+            h = attach + r.uniform(-.22, .24)
+            x, y = lean_x * h / 8.6, lean_y * h / 8.6
+            span = reach * shape * r.uniform(.90, 1.08)
+            lift = rise * r.uniform(.90, 1.10)
+            knee = (x + dx*span*.55, y + dy*span*.55, h + lift*.46)
             tip = (x + dx*span, y + dy*span, h + lift)
             _loft_tube(g, [(x, y, h), knee, tip],
-                       [.117 - tier*.018, .068 - tier*.009, .026], trunk_col, sides=5)
+                       [.095 - tier*.015, .056 - tier*.008, .024], trunk_col, sides=4)
+            col = pal[1] if (j * 3 + tier * 7 + shift) % 10 < 7 else pal[2]
+            lz = max(tip[2] + .08, 3.45 + size*.62*.86*1.3)
+            _lobe(g, (tip[0], tip[1], lz), (size*1.12, size*.84, size*.62), col, r,
+                  n=6, rings=3, rough=.09, flat_bot=.86, heading=a, rise=.30)
+        azimuth += 1.12 + r.uniform(-.20, .20)
 
-            shade = 2 + (tier + j) % 2
-            # Long upturned fans on both sides of the fork, rooted in the
-            # wood. Shallow vertical radii keep the branch pattern legible.
-            _lobe(g, tip, (size*1.06, size*.73, size*.61), pal[shade], r,
-                  n=7, rings=4, rough=.17, heading=a, rise=.34)
-            b = a + (-1 if (tier + j) % 2 else 1) * r.uniform(.62, 1.13)
-            wing = (knee[0] + cos(b)*span*.43, knee[1] + sin(b)*span*.43,
-                    knee[2] + lift*.37)
-            _loft_tube(g, [knee, wing], [.043 - tier*.006, .018], trunk_col, sides=4)
-            _lobe(g, wing, (size*.95, size*.73, size*.55), pal[shade-1], r,
-                  n=6, rings=3, rough=.16, heading=b, rise=.31)
-
-            # Overlap the inner foliage only. The ends remain staggered in
-            # height and azimuth, with visible gaps when viewed from below.
-            if tier != 0 or j % 2 == 0:
-                _lobe(g, (knee[0], knee[1], knee[2] + .49),
-                      (size*.93, size*.80, size*.60), pal[2], r,
-                      n=6, rings=3, rough=.15, heading=a, rise=.34)
-        azimuth += 1.06 + r.uniform(-.28, .28)
-
-    _lobe(g, (lean_x, lean_y, 9.14), (.89, .77, 1.0), pal[3], r,
-          n=7, rings=4, rough=.15, heading=azimuth, rise=.32)
+    for k, (ox, oy, oz) in enumerate(((-.42, .18, 5.75), (.40, -.22, 7.05))):
+        _lobe(g, (ox, oy, oz), (1.06, .96, .84), pal[0], r,
+              n=6, rings=3, rough=.09, flat_bot=.88, heading=azimuth + k)
+    for k, (ox, oy, oz) in enumerate(((0.0, 0.0, 9.05), (.36, -.28, 8.72))):
+        _lobe(g, (lean_x + ox, lean_y + oy, oz), (.62, .56, .54), pal[3], r,
+              n=6, rings=3, rough=.09, flat_bot=.90, heading=azimuth + k*.8, rise=.22)
 
 
 def _build_willow(g, pal, r, trunk_col):
-    # Wide umbrella structure + central leader + bowed drooping sprays with offshoot tails
     lean_x = r.uniform(-0.32, 0.32)
     lean_y = r.uniform(-0.26, 0.26)
     trunk_pts = [
@@ -490,16 +485,15 @@ def _build_willow(g, pal, r, trunk_col):
         (lean_x * 0.82, lean_y * 0.81, 6.45),
         (lean_x * 0.80, lean_y * 0.80, 7.60),
     ]
-    _loft_tube(g, trunk_pts, [0.26, 0.21, 0.17, 0.12, 0.085, 0.05], trunk_col, sides=7)
+    _loft_tube(g, trunk_pts, [0.26, 0.21, 0.17, 0.12, 0.085, 0.05], trunk_col, sides=6)
 
-    # Bow the limbs outward and down under the foliage curtain.
     n_limbs = 8
     ang0 = r.uniform(0, tau)
     for j in range(n_limbs):
         a = ang0 + tau * j / n_limbs + r.uniform(-0.22, 0.22)
         ca, sa = cos(a), sin(a)
         reach = r.uniform(2.05, 2.67)
-        z_start = r.uniform(3.8, 4.9)
+        z_start = r.uniform(4.1, 5.1)
         z_mid = z_start + r.uniform(1.6, 2.3)
         z_end = z_mid + r.uniform(-.16, .59)
         p0 = (lean_x * 0.72, lean_y * 0.72, z_start)
@@ -508,7 +502,7 @@ def _build_willow(g, pal, r, trunk_col):
         _loft_tube(g, [p0, p1, p2], [0.095, 0.068, 0.036], trunk_col, sides=5)
 
         # Upper umbrella foliage lobe anchoring the sprays (dampened adjacent hue shift)
-        lrad = r.uniform(1.15, 1.50)
+        lrad = r.uniform(1.25, 1.60)
         lcx, lcy, lcz = p2[0] * 0.92, p2[1] * 0.92, p2[2] + 0.35
         _lobe(
             g,
@@ -517,138 +511,216 @@ def _build_willow(g, pal, r, trunk_col):
             pal[1 + (j % 2)],
             r,
             n=6,
-            rings=4,
-            rough=0.16,
-            flat_bot=0.72,
+            rings=3,
+            rough=0.09,
+            flat_bot=0.78,
             heading=a,
-            rise=-.20,
+            rise=-.12,
         )
 
-        # 3–4 closed drooping sprays per limb, seeded deep inside lobe with irregular curtain
-        n_sprays = 3 if j % 2 == 0 else 4
+        # 2-3 bowed drooping sprays per limb with canopy bottom >= 3.2m.
+        n_sprays = 2
         for s_idx in range(n_sprays):
-            su = a + (s_idx - (n_sprays - 1)*.5)*.43 + r.uniform(-.18, .18)
+            su = a + (s_idx - (n_sprays - 1) * .5) * .46 + r.uniform(-.16, .16)
             rad_off = r.uniform(.32, .74) * lrad
             sx = lcx + cos(su) * rad_off
             sy = lcy + sin(su) * rad_off
-            sz = lcz + r.uniform(-0.15, 0.12)
-            # Keep spray tips clearly above ground (z >= 1.10m) with wide length variation
-            max_drop = max(1.5, sz - r.uniform(1.10, 2.55))
-            drop_h = min(max_drop, r.uniform(1.72, 4.35))
+            sz = lcz + r.uniform(-0.12, 0.12)
+            drop_h = r.uniform(1.6, 3.4)
             _closed_spray(
                 g,
                 (sx, sy, sz),
                 (cos(su), sin(su)),
                 drop_h=drop_h,
-                spread=r.uniform(.26, .67),
-                width=r.uniform(.18, .31),
-                color=pal[r.randint(1, 3)],
+                spread=r.uniform(.28, .62),
+                width=r.uniform(.20, .34),
+                color=pal[1 + (j + s_idx) % 3],
                 rand=r,
-                with_offshoot=((j + s_idx) % 3 == 0),
+                with_offshoot=False,
+                steps=4,
+                min_bottom=3.55,
             )
 
-    # Central upper crown dome reaching ~9.9m
+    # Dark inner dome + softer mid crown reaching ~9.9m
     _lobe(
         g,
-        (lean_x * 0.8, lean_y * 0.8, 8.25),
-        (2.05, 1.92, 1.55),
-        pal[2],
+        (lean_x * 0.8, lean_y * 0.8, 8.15),
+        (2.25, 2.05, 1.45),
+        pal[1],
         r,
-        n=8,
-        rings=5,
-        rough=0.16,
+        n=7,
+        rings=4,
+        rough=0.10,
+        flat_bot=.86,
     )
 
 
-def _build_broadleaf(g, kind, pal, r, trunk_col):
-    # `platanus` (香樟): broad dense evergreen irregular dome with whitewashed lower trunk
-    # `broad` (阔叶乔木): varied open round asymmetric crown
+def _build_broadleaf(g, kind, pal, r, trunk_col, lod='std'):
+    if lod == 'lite':
+        _build_lite_tree(g, pal, r, trunk_col, kind=kind)
+        return
     is_camphor = kind == 'platanus'
+    is_plum = kind == 'redbud'
+    ww = r.uniform(1.12, 1.34)
     lean_x = r.uniform(-0.35, 0.35)
     lean_y = r.uniform(-0.28, 0.28)
 
     if is_camphor:
         trunk_pts = [
             (0.0, 0.0, -0.25),
-            (lean_x * 0.06, lean_y * 0.06, 0.02),
-            (lean_x * 0.22, lean_y * 0.22, 1.35),  # whitewash band on same surface
-            (lean_x * 0.45, lean_y * 0.45, 3.05),
-            (lean_x * 0.78, lean_y * 0.72, 5.65),
-            (lean_x * 0.85, lean_y * 0.78, 7.20),
+            (lean_x * 0.12, lean_y * 0.12, ww),
+            (lean_x * 0.40, lean_y * 0.40, 3.05),
+            (lean_x * 0.70, lean_y * 0.64, 5.45),
+            (lean_x * 0.84, lean_y * 0.78, 7.05),
         ]
-        trunk_radii = [0.31, 0.276, 0.221, 0.166, 0.107, 0.059]
-        trunk_cols = [WHITEWASH, WHITEWASH, trunk_col, trunk_col, trunk_col]
-        _loft_tube(g, trunk_pts, trunk_radii, trunk_cols, sides=7)
-        n_limbs = 10
-        rad_base = 2.14
+        trunk_radii = [0.29, 0.235, 0.175, 0.112, 0.058]
     else:
         trunk_pts = [
             (0.0, 0.0, -0.25),
-            (lean_x * 0.20, lean_y * 0.20, 1.80),
-            (lean_x * 0.50, lean_y * 0.46, 3.80),
-            (lean_x * 0.82, lean_y * 0.75, 6.20),
-            (lean_x * 0.86, lean_y * 0.79, 7.15),
+            (lean_x * 0.14, lean_y * 0.14, ww),
+            (lean_x * 0.44, lean_y * 0.44, 3.10),
+            (lean_x * 0.72, lean_y * 0.68, 5.35),
+            (lean_x * 0.85, lean_y * 0.80, 6.95),
         ]
-        trunk_radii = [0.268, 0.20, 0.155, 0.095, 0.052]
-        _loft_tube(g, trunk_pts, trunk_radii, trunk_col, sides=6)
-        n_limbs = 9
-        rad_base = 1.96
+        trunk_radii = [0.25, 0.205, 0.152, 0.098, 0.052]
+    _loft_tube(g, trunk_pts, trunk_radii, [WHITEWASH, trunk_col, trunk_col, trunk_col], sides=6)
+
+    n_limbs = 7 if is_plum else (8 if (is_camphor and r.random() < .65) or (not is_camphor and r.random() < .45) else 7)
+    rad_base = 1.66 if is_camphor else (1.38 if is_plum else 1.58)
 
     ang0 = r.uniform(0, tau)
-    spread = r.uniform(.89, 1.07)
+    shift = r.randrange(10)
+    spread = r.uniform(.92, 1.05)
     for j in range(n_limbs):
         t = j / max(1, n_limbs - 1)
         a = ang0 + tau * j / 2.618 + r.uniform(-0.41, 0.41)
         ca, sa = cos(a), sin(a)
-        z_attach = 2.65 + 3.15 * t
-        z_tip = 4.72 + 3.37 * t + r.uniform(-0.30, 0.28)
-        reach = rad_base * spread * (1.0 - 0.37 * (t ** 2.2)) * r.uniform(0.84, 1.12)
-        # Interpolate stem XY at z_attach so every branch joint sits inside the trunk
+        z_attach = 3.02 + 1.42 * t
+        z_tip = 4.88 + 2.52 * t + r.uniform(-0.16, 0.18)
+        reach = rad_base * spread * (1.0 - 0.26 * (t ** 2.0)) * r.uniform(0.88, 1.10)
         ax = lean_x * 0.78 * min(1.0, max(0.25, (z_attach - 1.35) / 4.30))
         ay = lean_y * 0.72 * min(1.0, max(0.25, (z_attach - 1.35) / 4.30))
         p0 = (ax, ay, z_attach)
         p1 = (ax + ca * reach * 0.53, ay + sa * reach * 0.53, z_attach + (z_tip-z_attach)*.62)
         p2 = (ax + ca * reach, ay + sa * reach, z_tip)
-        _loft_tube(g, [p0, p1, p2], [0.108 * (1.0 - 0.40 * t), 0.063, 0.027], trunk_col, sides=5)
+        _loft_tube(g, [p0, p1, p2], [0.098 * (1.0 - 0.38 * t), 0.056, 0.025], trunk_col, sides=4)
 
-        # Flatter branchwise masses overlap on the inside and taper to
-        # smaller lobes at the perimeter. Keep the lower branches visible.
-        lrad = r.uniform(1.17, 1.46) if is_camphor else r.uniform(.98, 1.28)
-        shade = 1 + int(t > .28) + int(t > .78)
+        # One large flat umbrella lobe per limb; 70% pal[1] / 30% pal[2].
+        rx = r.uniform(1.88, 2.14) if not is_plum else r.uniform(1.55, 1.85)
+        ry = r.uniform(1.58, 1.84) if not is_plum else r.uniform(1.35, 1.62)
+        rz = r.uniform(1.02, 1.28) if not is_plum else r.uniform(.88, 1.05)
+        lz = max(z_tip + .22, 3.48 + rz * .88 * 1.3)
+        col = pal[1] if (j + shift) % 10 < 7 else pal[2]
         _lobe(
             g,
-            (p2[0] - ca*.28, p2[1] - sa*.28, p2[2] + .10),
-            (lrad * 1.28, lrad * 1.02, lrad * .75),
-            pal[shade],
+            (p2[0] - ca*.18, p2[1] - sa*.18, lz),
+            (rx, ry, rz),
+            col,
             r,
-            n=8 if is_camphor else 7, rings=4, rough=.17,
-            heading=a, rise=.18, flat_bot=.91,
+            n=7, rings=4, rough=r.uniform(.08, .10),
+            heading=a, rise=.12, flat_bot=.88,
         )
-        side_a = a + (1 if j % 2 == 0 else -1) * r.uniform(.83, 1.62)
-        dx, dy = cos(side_a), sin(side_a)
-        lobe_tip = (p2[0] + dx*lrad*.64, p2[1] + dy*lrad*.64,
-                    p2[2] + lrad*r.uniform(.35, .56))
-        _lobe(g, lobe_tip, (lrad*.72, lrad*.62, lrad*.57),
-              pal[min(3, shade + (j % 3 == 1))], r, n=6, rings=3,
-              rough=.18, heading=side_a, rise=.25)
 
-    for j, (offset, height, width) in enumerate(((-.62, 7.95, 1.44), (.62, 8.51, 1.37))):
-        _lobe(g, (lean_x*.8 + cos(ang0)*offset, lean_y*.75 + sin(ang0)*offset, height),
-              (width, width*.90, 1.01), pal[2+j], r,
-              n=8, rings=4, rough=.15, heading=ang0)
+    # Two inner core big lobes in pal[0] plus one lower backlit lobe in pal[0].
+    core_specs = (
+        (ang0 + .8, .46, 6.05, (2.30, 1.96, 1.30), 7, 4),
+        (ang0 + 3.9, .42, 6.72, (2.24, 1.92, 1.28), 7, 4),
+        (ang0 + 2.3, 1.28, 4.86, (2.12, 1.80, 1.04), 6, 3),
+    )
+    for a, dist, z, radii, nn, rings in core_specs:
+        lz = max(z, 3.45 + radii[2] * .86 * 1.3)
+        _lobe(g, (lean_x*.6 + cos(a)*dist, lean_y*.6 + sin(a)*dist, lz),
+              radii, pal[0], r, n=nn, rings=rings, rough=.09,
+              flat_bot=.86, heading=a, rise=.08)
+
+    # Three staggered outer silhouette infill lobes (n=6, rings=3).
+    for j, a_off in enumerate((.35, 2.42, 4.58)):
+        a = ang0 + a_off + r.uniform(-.18, .18)
+        rr = r.uniform(2.05, 2.38) * spread
+        z = r.uniform(5.35, 6.95)
+        rx, ry, rz = (2.20, 1.86, 1.02) if not is_plum else (1.28, 1.12, .82)
+        lz = max(z, 3.45 + rz * .87 * 1.3)
+        col = pal[4] if (j + shift) % 3 != 0 else pal[2]
+        _lobe(g, (cos(a)*rr, sin(a)*rr, lz), (rx, ry, rz), col, r,
+              n=6, rings=3, rough=.09, flat_bot=.87, heading=a, rise=.10)
+
+    # Only the small sunlit crown tips use pal[3].
+    for j, (off, height) in enumerate(((-.48, 8.72), (.52, 8.95))):
+        a = ang0 + j * 2.6
+        _lobe(g, (lean_x*.85 + cos(a)*abs(off), lean_y*.8 + sin(a)*abs(off), height),
+              (1.68, 1.45, .78) if not is_plum else (1.05, .92, .62), pal[3], r,
+              n=6, rings=3, rough=.09, flat_bot=.90, heading=ang0, rise=.12)
 
 
-def tree(g, kind, variant):
-    r = random.Random(35 * variant + 3222 + len(kind))
-    pal = LEAVES[variant % 6]
+def _build_lite_tree(g, pal, r, trunk_col, kind='broad'):
+    # 1 trunk (3 segments, 5 sides) + 3 fork stubs + 7 flat n=6/rings=3 lobes.
+    # Exact count: 17 + 3*7 + 7*18 = 164 polygons, 36 + 3*16 + 7*24 = 252 triangles.
+    ww = r.uniform(1.12, 1.34)
+    lx, ly = r.uniform(-.22, .22), r.uniform(-.18, .18)
+    _loft_tube(
+        g,
+        [(0.0, 0.0, -0.25), (lx*.15, ly*.15, ww), (lx*.42, ly*.42, 3.35), (lx*.68, ly*.68, 5.85)],
+        [0.24, 0.195, 0.135, 0.062],
+        [WHITEWASH, trunk_col, trunk_col],
+        sides=5,
+    )
     if kind == 'ginkgo':
-        pal = LEAVES[3 if variant % 2 else 5]
+        ring_h = (5.15, 5.55, 5.95, 6.35, 6.75, 7.15)
+        ring_r = (1.42, 1.50, 1.40, 1.26, 1.12, .96)
+        lobe_r = (1.42, 1.22, .98)
+        top_z, top_r = 8.35, (1.28, 1.12, .95)
     elif kind == 'willow':
-        pal = LEAVES[4 if variant % 2 else 5]
+        ring_h = (4.95, 5.15, 5.45, 5.85, 6.25, 6.65)
+        ring_r = (1.82, 1.95, 1.90, 1.72, 1.52, 1.30)
+        lobe_r = (1.95, 1.72, 1.05)
+        top_z, top_r = 8.05, (1.95, 1.75, 1.08)
+    else:
+        ring_h = (4.98, 5.22, 5.62, 6.02, 6.48, 6.92)
+        ring_r = (1.72, 1.88, 1.92, 1.80, 1.56, 1.28)
+        lobe_r = (2.02, 1.74, 1.08)
+        top_z, top_r = 8.10, (1.88, 1.64, 1.10)
+
+    a0 = r.uniform(0, tau)
+    lobe_sites = []
+    for j in range(6):
+        a = a0 + tau * j / 6.0 + r.uniform(-.16, .16)
+        rr = ring_r[j] * r.uniform(.94, 1.06)
+        x, y = cos(a) * rr, sin(a) * rr
+        z = ring_h[j] + r.uniform(-.10, .10)
+        lobe_sites.append((x, y, z, lobe_r, a))
+
+    for j in (0, 2, 4):
+        x, y, z, _, _ = lobe_sites[j]
+        zb = 4.35 + j * .22
+        _loft_tube(g, [(lx*.45, ly*.45, zb), (x*.86, y*.86, z - .30)],
+                   [.082, .032], trunk_col, sides=5)
+
+    for j, (x, y, z, lr, a) in enumerate(lobe_sites):
+        col = pal[0] if j in (0, 3) else (pal[1] if j in (1, 2, 5) else pal[2])
+        lz = max(z, 3.45 + lr[2] * .87 * 1.3)
+        _lobe(g, (x, y, lz), lr, col, r, n=6, rings=3,
+              rough=.09, flat_bot=.87, heading=a, rise=.06)
+    _lobe(g, (lx*.75, ly*.75, top_z), top_r, pal[1], r,
+          n=6, rings=3, rough=.09, flat_bot=.90, heading=a0, rise=.05)
+
+
+def tree(g, kind, variant, lod='std'):
+    base_variant = variant % 100 if lod == 'lite' else variant
+    r = random.Random(35 * base_variant + 3222 + len(kind) + (7919 if lod == 'lite' else 0))
+    if kind == 'ginkgo':
+        pal = LEAVES[3]
+    elif kind == 'willow':
+        pal = LEAVES[4]
     elif kind == 'platanus':
-        pal = LEAVES[2 if variant % 2 else 0]
+        pal = LEAVES[2 if base_variant % 2 else 0]
     elif kind == 'redbud':
-        pal = LEAVES[6]
+        pal = LEAVES[6 + (base_variant % 2)]
+    elif kind == 'bush':
+        pal = LEAVES[0 if base_variant % 2 == 0 else 5]
+    elif kind == 'palm':
+        pal = LEAVES[2]
+    else:
+        pal = LEAVES[base_variant % 3]
 
     start = len(g.v)
     if kind == 'bush':
@@ -656,12 +728,26 @@ def tree(g, kind, variant):
     elif kind == 'palm':
         _build_palm(g, r)
     elif kind == 'ginkgo':
-        _build_ginkgo(g, pal, r, TRUNKS[variant % 4])
+        _build_ginkgo(g, pal, r, TRUNKS[base_variant % len(TRUNKS)], lod)
     elif kind == 'willow':
-        _build_willow(g, pal, r, TRUNKS[variant % 4])
+        if lod == 'lite':
+            _build_lite_tree(g, pal, r, TRUNKS[base_variant % len(TRUNKS)], kind='willow')
+        else:
+            _build_willow(g, pal, r, TRUNKS[base_variant % len(TRUNKS)])
     else:
-        _build_broadleaf(g, kind, pal, r, TRUNKS[variant % 4])
+        _build_broadleaf(g, kind, pal, r, TRUNKS[base_variant % len(TRUNKS)], lod)
     _normalize_height(g, 1.0 if kind == 'bush' else 9.9, start)
+
+
+_KIND_NAMES = {
+    'willow': '垂柳',
+    'broad': '阔叶乔木',
+    'ginkgo': '银杏',
+    'platanus': '香樟',
+    'bush': '花灌木',
+    'palm': '棕榈',
+    'redbud': '紫叶李',
+}
 
 
 class Nursery:
@@ -669,37 +755,93 @@ class Nursery:
         self.coll = coll
         self.rng = random.Random(1951)
         self.cache = {}
+        self.mesh_info = {}
         self.n = 0
 
-    def plant(self, x, y, h, kind='broad', z=.01):
+    def _base_variant(self, kind):
         r = self.rng
         variant = r.randrange(6)
         if kind == 'willow':
             variant %= 3
-        if kind == 'palm':
+        elif kind == 'ginkgo':
+            variant %= 4
+        elif kind == 'palm':
             variant %= 2
-        if kind == 'redbud':
+        elif kind == 'redbud':
             variant %= 2
-        key = (kind, variant)
+        return variant
+
+    def mesh_for(self, kind, base_variant=0, lod='std'):
+        if kind in ('palm', 'bush'):
+            lod = 'std'
+        base_variant = int(base_variant) % 6
+        variant_id = 100 + base_variant if lod == 'lite' else base_variant
+        key = (kind, variant_id, lod)
         if key not in self.cache:
             g = G()
-            tree(g, kind, variant)
-            me = make_mesh('苗圃_%s_%d' % key, g.v, g.f, g.c)
+            tree(g, kind, variant_id, lod)
+            me = make_mesh('苗圃_%s_%d' % (kind, variant_id), g.v, g.f, g.c)
             if len(me.polygons):
                 me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
                 me.update()
             _apply_film_bump(me)
             self.cache[key] = me
+            leaf_ids = {i for fi, face in enumerate(g.f) if g.c[fi] in _LEAF_HEXES for i in face}
+            min_leaf_z = min((g.v[i][2] for i in leaf_ids), default=0.0)
+            crown_r = max((hypot_xy(p[0], p[1]) for p in g.v if p[2] > 2.2), default=0.5)
+            self.mesh_info[me.name] = {
+                'polys': len(g.f),
+                'tris': sum(max(0, len(face) - 2) for face in g.f),
+                'min_leaf_z': min_leaf_z,
+                'crown_r': crown_r,
+                'lod': lod,
+            }
+        return self.cache[key]
+
+    def info(self, mesh):
+        info = self.mesh_info.get(mesh.name)
+        if info is None:
+            info = {
+                'polys': len(mesh.polygons),
+                'crown_r': max((hypot_xy(v.co.x, v.co.y) for v in mesh.vertices if v.co.z > 2.2), default=3.5),
+            }
+        return info
+
+    def convert_lod(self, obj, lod='lite'):
+        parts = obj.data.name.split('_')
+        if len(parts) < 3 or parts[0] != '苗圃':
+            return False
+        kind = parts[1]
+        try:
+            var_id = int(parts[2].split('.')[0])
+        except ValueError:
+            var_id = 0
+        base_variant = var_id % 100 if var_id >= 100 else var_id
+        me = self.mesh_for(kind, base_variant, lod)
+        if me == obj.data:
+            return False
+        old_info = self.info(obj.data)
+        new_info = self.info(me)
+        world_r = old_info['crown_r'] * max(abs(obj.scale.x), abs(obj.scale.y))
+        xy = world_r / max(.05, new_info['crown_r'])
+        obj.data = me
+        obj.scale.x = xy
+        obj.scale.y = xy
+        return True
+
+    def plant(self, x, y, h, kind='broad', z=.01, lod='std', spread=None):
+        r = self.rng
+        eff_lod = lod if kind in ('broad', 'platanus', 'ginkgo', 'willow', 'redbud') else 'std'
+        base_variant = self._base_variant(kind)
+        me = self.mesh_for(kind, base_variant, eff_lod)
         self.n += 1
         s = h / (1. if kind == 'bush' else 9.9)
-        sy = s * r.uniform(.84, 1.06)
-        name = {
-            'willow': '垂柳',
-            'broad': '阔叶乔木',
-            'ginkgo': '银杏',
-            'platanus': '香樟',
-            'bush': '花灌木',
-            'palm': '棕榈',
-            'redbud': '紫叶李',
-        }[kind]
-        link(self.coll, name, self.cache[key], (x, y, z), r.random() * tau, (sy, sy, s))
+        if spread is not None:
+            xy = spread / max(.05, self.info(me)['crown_r'])
+        else:
+            xy = s * r.uniform(.88, 1.06)
+        return link(self.coll, _KIND_NAMES[kind], me, (x, y, z), r.random() * tau, (xy, xy, s))
+
+
+def hypot_xy(x, y):
+    return (x * x + y * y) ** 0.5

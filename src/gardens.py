@@ -40,8 +40,8 @@ POND_FOUNTAIN = (445.6, 221.4)
 POND_PAVING = ('#A39787', '#9F9384', '#A99D8D', '#A59B8D', '#AA9E8F')
 POND_JOINT = '#847B70'
 POND_GRANITE = '#C0AC89'
-POND_WOOD = '#774438'
-POND_WOOD_DARK = '#69382E'
+POND_WOOD = '#7E352A'
+POND_WOOD_DARK = '#5E2820'
 
 EAST_BRIDGE = (
     (799, -154.2, PATH_Z), (803.5, -156.0, .24),
@@ -407,12 +407,12 @@ def _pond_pavilion(g, world, angle):
     corners = ((-1,-1), (1,-1), (1,1), (-1,1))
     g.group('映月潭 · 折桥亭石柱与座栏')
     for u, v in corners:
-        g.box(world(u*column,v*column,1.176), (.30,.30,2.352), POND_GRANITE, angle)
-        g.box(world(u*column,v*column,.035), (.356,.356,.072), '#B5A488', angle)
-        g.box(world(u*column,v*column,2.27), (.337,.337,.084), '#B5A488', angle)
+        g.box(world(u*column,v*column,1.176), (.30,.30,2.352), '#5E3E2E', angle)
+        g.box(world(u*column,v*column,.035), (.356,.356,.072), '#A9A398', angle)
+        g.box(world(u*column,v*column,2.27), (.337,.337,.084), '#A9A398', angle)
     for (u, v), (s, t) in _ring_pairs(corners):
         a, b = (world(u*column,v*column,2.27), world(s*column,t*column,2.27))
-        _pond_timber(g, a,b, .135,.18,'#5A3A2C')
+        _pond_timber(g, a,b, .135,.18,'#5E3E2E')
     # Two solid bench backs enclose the north and west bays. East and south
     # remain open into the two bridge legs.
     for uv in (((column,column),(-column,column)), ((-column,column),(-column,-column))):
@@ -427,23 +427,23 @@ def _pond_pavilion(g, world, angle):
         for v in (1.11,1.25,1.39):
             g.box(seat(.17,v,.45), (2.36,.122,.068), POND_WOOD, heading)
 
-    g.group('映月潭 · 折桥亭暗红金属屋面')
-    roof_color = ('#783A32', '#803F35', '#74372F', '#793B33')
+    g.group('映月潭 · 折桥亭深灰褐瓦屋面')
+    roof_color = ('#4E4A45', '#524D48', '#494540', '#4E4A45')
     eaves = [world(u*eave_half,v*eave_half,soffit+.075) for u,v in corners]
     underside = [world(u*eave_half,v*eave_half,soffit) for u,v in corners]
     peak = world(0,0,soffit+.075+eave_half*tan(radians(30)))
-    g.mesh(underside, ((3,2,1,0),), '#5B4337')
+    g.mesh(underside, ((3,2,1,0),), '#3B3631')
     for i in range(4):
         a,b = eaves[i],eaves[(i+1)%4]
         g.mesh((a,b,peak), ((0,1,2),), roof_color[i])
-        g.mesh((underside[i],underside[(i+1)%4],b,a), ((0,1,2,3),), '#60312C')
-        g.beam(a,peak,.023,'#65302B',n=6)
+        g.mesh((underside[i],underside[(i+1)%4],b,a), ((0,1,2,3),), '#423D38')
+        g.beam(a,peak,.023,'#3D3834',n=6)
         edge_mid = _mix(a,b,.5)
         for t in (.14,.32,.5,.68,.86):
             start = Vector(_mix(a,b,t))
             end = start + (Vector(peak)-Vector(edge_mid)) * (1 - abs(2*t-1) - .027)
             offset = Vector((0,0,.008))
-            g.beam(start+offset,end+offset,.010,'#69322C',n=4)
+            g.beam(start+offset,end+offset,.010,'#45403B',n=4)
 
 
 def _pond_bridge_legs(world):
@@ -556,7 +556,7 @@ def _pond_south_bank(g, rim, rng):
     g.group('映月潭 · 南岸石景')
     for x,y,z,w,d,h in ((458.3,208.0,-.11,1.20,.54,.32), (458.7,207.5,.01,.62,.48,.23),
                         (474.15,214.2,-.075,1.38,.59,.27), (475.08,214.72,-.06,.70,.54,.34)):
-        g.ell((x,y,z), (w/2,d/2,h/2), rng.choice(('#A6A69C','#ABA79B','#BAB4A4')), n=7, rings=3)
+        g.ell((x,y,z), (w/2,d/2,h/2), '#8B8A80', n=7, rings=3)
     # Low unlettered marker tucked into the east-side pocket.
     g.ell((475.36,213.9,.23), (.59,.27,.38), '#B6B0A0', n=7, rings=3)
 
@@ -641,7 +641,7 @@ def _rock_and_reeds(g, rim, level, paths, rng):
             if any(_distance(p, a, b) < w / 2 + 1.05 for a, b, w in paths):
                 continue
             h = rng.uniform(.15, .42)
-            g.ell((*p, level + .12), (h * 1.5, h, h*.70), rng.choice(STONE), 7, 3)
+            g.ell((*p, level + .12), (h * 1.5, h, h*.70), '#8B8A80', 7, 3)
             if rng.random() < .33:
                 for _ in range(rng.randint(5, 9)):
                     a, height = rng.uniform(0, tau), rng.uniform(.32, .85)
@@ -715,14 +715,9 @@ POND_TREES = (
     (464, 292, 7.7, 'ginkgo'), (456, 289, 6.2, 'broad'),
     (465, 282, 5.9, 'willow'), (448, 274, 7.4, 'willow'),
     (439, 268, 6.7, 'willow'), (420, 264, 9.1, 'broad'),
-    (417, 251, 8.3, 'platanus'), (431, 247, 6.3, 'willow'),
+    (417, 258, 8.3, 'platanus'), (436, 257, 6.8, 'willow'),
     (432, 239, 5.3, 'willow'), (411, 241, 8.1, 'broad'),
-    (402, 231, 8.6, 'broad'), (424, 209, 5.3, 'willow'),
-    (409, 213, 1.1, 'bush'), (417, 208, 1.3, 'bush'),
-    (406, 237, 1.1, 'bush'), (419, 243, 1.15, 'bush'),
-    (436, 242, 1.2, 'bush'), (449, 231.5, 1.22, 'bush'),
-    (432, 271, .95, 'bush'), (449, 282, .9, 'bush'),
-    (485, 268, 1.02, 'bush'), (488, 210, 1.02, 'bush'),
+    (397, 233, 8.6, 'broad'), (424, 209, 5.3, 'willow'),
 )
 # Staggered willow and evergreen stands, with clear approaches and south steps.
 POND_GROVE = (
@@ -737,7 +732,7 @@ POND_GROVE = (
     (466.7,283.5,12.3,'platanus'), (459.8,281.3,10.3,'willow'),
     (451.9,280.1,11.6,'platanus'), (442.2,274.5,11.4,'platanus'),
     (435.0,264.4,10.7,'willow'), (432.2,255.4,12.7,'platanus'),
-    (424.1,251.4,12.2,'platanus'), (419.6,244.7,10.7,'platanus'),
+    (424.0,257.5,12.2,'platanus'), (419.6,244.7,10.7,'platanus'),
     (422.1,234.7,10.4,'willow'), (414.6,233.5,11.8,'platanus'),
     (407.7,227.5,11.5,'willow'), (409.5,219.3,10.2,'platanus'),
     (408.2,241.7,9.4,'platanus'), (413.3,243.5,10.5,'platanus'),
@@ -803,8 +798,7 @@ def _pond_grove(c, original_trees, rim):
             walk,crown = clearances(p)
             if walk < .72 or crown < height*.25:
                 continue
-            nursery.plant(x,y,height,kind)
-            obj = nursery.coll.objects[-1]
+            obj = nursery.plant(x,y,height,kind)
             fit(obj,obj.scale.z,obj.scale.x,walk,crown)
             positions.append(p)
     finally:

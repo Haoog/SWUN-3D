@@ -343,7 +343,11 @@ def _streets(district):
     road(((-181,122),(-540,122),(-895,122),(-1280,115),(-1531,103)), 24, trees=True)
     road(((-1531,103),(-1690,90),(-2140,36),(-2520,-11)), 14, trees=True)
     road(((850,122),(2260,122),(2510,104)), 24, trees=True)
-    road(((-262,-670),(-265,-45),(-207,124),(82,660),(77,1430),(49,1810)), 21, trees=True)
+    # The west bypass now stops at the dual-carriageway south junction; the
+    # real 团结路/机场南四路 carriageways through the campus west edge are
+    # drawn by plan/northroads. Resume the arterial north of their endpoints.
+    road(((-262,-670),(-265,-45),(-207,124),(-205,118)), 21, trees=True)
+    road(((108,626),(147,686),(336,984),(240,1300),(49,1810)), 16, trees=True)
     road(((978,-580),(958,-169),(900,120),(815,459),(647,762),(666,1470),(670,1840)), 30, trees=True)
     road(((-106,702),(45,700),(668,686),(1344,526),(1915,510)), 18, trees=True)
     road(((585,465),(805,476)), 12, trees=True)

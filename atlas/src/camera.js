@@ -105,6 +105,7 @@ export class AtlasCamera {
     this.aspect = 1;
     this.views = new Map(views.map((view) => [view.name,view]));
     this.mode = 'orbit';
+    this.qaActive = false;
     this.air = new PerspectiveCamera(48,1,0.2,19000);
     this.boundary = boundary;
     this.drone = new PerspectiveCamera(60,1,.35,19000);
@@ -189,9 +190,22 @@ export class AtlasCamera {
   }
 
   interact() {
+    this.leaveQaPose();
     this.motion = null;
     this.home = false;
     this.onInteract();
+  }
+
+  setOrbitPolarLimits(qa=false) {
+    this.controls.minPolarAngle = qa ? .0001 : .018;
+    this.controls.maxPolarAngle = qa ? Math.PI - .0001 : 1.51;
+  }
+
+  leaveQaPose() {
+    if (!this.qaActive) return;
+    this.qaActive = false;
+    this.setOrbitPolarLimits(false);
+    if (this.mode === 'orbit') this.controls.enabled = true;
   }
 
   clearKeys() {
@@ -272,14 +286,22 @@ export class AtlasCamera {
     this.home = false;
     this.observing = false;
     this.observationPlace = null;
+    this.qaActive = true;
+    this.setOrbitPolarLimits(true);
     this.apply(orbitPose(target,eye,clamp(vertical,20,110)));
+    this.air.position.copy(eye);
+    this.controls.target.copy(target);
+    this.air.up.set(0,0,1);
+    this.air.lookAt(target);
     this.air.near = .15;
     this.air.updateProjectionMatrix();
+    this.air.updateMatrixWorld();
     this.invalidate();
     return true;
   }
 
   fly(to, animate=true) {
+    this.leaveQaPose();
     if (this.mode==='fly') this.leaveFlight();
     this.mode = 'orbit';
     this.controls.enabled = true;
@@ -326,6 +348,7 @@ export class AtlasCamera {
   }
 
   leaveWalk() {
+    this.leaveQaPose();
     this.mode = 'orbit';
     this.controls.enabled = true;
     this.clearKeys();
@@ -334,6 +357,7 @@ export class AtlasCamera {
 
   enterFlight(place) {
     if (this.room) return;
+    this.leaveQaPose();
     const eye = this.drone.position;
     const target = this.controls.target;
     const inside = p => insidePolygon(p.x,p.y,this.boundary);
@@ -377,6 +401,7 @@ export class AtlasCamera {
   }
 
   leaveFlight() {
+    this.leaveQaPose();
     const eye = this.drone.position;
     const pitch = clamp(-this.tilt,.18,1.5);
     const distance = eye.z/Math.sin(pitch);
@@ -386,6 +411,7 @@ export class AtlasCamera {
   }
 
   enterWalk(place, restore=false) {
+    this.leaveQaPose();
     this.motion = null;
     this.mode = 'walk';
     this.controls.enabled = false;
@@ -409,6 +435,7 @@ export class AtlasCamera {
 
   enterRoom(room) {
     if (this.room) return;
+    this.leaveQaPose();
     this.beforeRoom = {
       mode:this.mode, navigation:this.navigation, position:this.position, eyeZ:this.eyeZ,
       yaw:this.yaw, pitch:this.pitch, walkId:this.walkId,
@@ -437,6 +464,7 @@ export class AtlasCamera {
 
   exitRoom() {
     if (!this.room) return;
+    this.leaveQaPose();
     this.clearKeys();
     this.room = null;
     Object.assign(this,this.beforeRoom);

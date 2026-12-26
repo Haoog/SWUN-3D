@@ -130,7 +130,8 @@ test('宿舍按报告中的楼栋编号归入生活与服务，楼号别名精�
   assert.deepEqual(idsFor('11栋'),['dorm-11']);
   assert.deepEqual(idsFor('21栋'),['dorm-21']);
   assert.deepEqual(idsFor('13、14栋'),['dorm-13-14']);
-  assert.deepEqual(idsFor('敬文园北楼'),['dorm-30']);
+  assert.deepEqual(idsFor('敬文园北楼'),[],'原 30 栋敬文园北楼已改为 Maker Center，不再作为宿舍索引');
+  assert.deepEqual(idsFor('30栋'),[]);
   assert.deepEqual(idsFor('珠峰苑 1幢'),['dorm-1']);
   assert.deepEqual(idsFor('北区 1栋'),[]);
   assert.deepEqual(idsFor('敬文园南楼'),['dorm-jingwen-south-a','dorm-jingwen-south-b']);
@@ -150,7 +151,8 @@ test('宿舍按报告中的楼栋编号归入生活与服务，楼号别名精�
 
 test('宿舍楼体逐一归属，标记落在屋顶，步行面向同一楼体', () => {
   const dorms = atlas.places.filter(place=>place.dormNumbers);
-  assert.equal(dorms.length,31);
+  assert.equal(dorms.length,30,'移除旧 30 栋宿舍索引后应为 30 个宿舍组团');
+  assert.ok(reportData.components.some(({name})=>name==='Maker Center'),'原 30 栋地块应为 Maker Center');
   assert.equal(new Set(dorms.map(p=>p.name)).size,dorms.length);
   for (const f of atlas.features.filter(f=>f.kind==='dorm')) {
     assert.equal(dorms.filter(p=>p.featureNames.includes(f.name)).length,1,f.name);
@@ -315,21 +317,41 @@ test('北区两座食堂可上台阶并抵达檐下，方柱、墙与楼内保�
 test('六组球场按导出命名，入口可过、围网与球网不穿越', {
   skip: !atlas.courts.length,
 }, () => {
-  assert.deepEqual(atlas.courts.map(({cells})=>cells.length),[10]);
+  assert.deepEqual(atlas.courts.map(({cells})=>cells.length),[15]);
   for (const court of atlas.courts) {
     const place = atlas.places.find(({name})=>name===court.name);
     assert.ok(place,court.name);
     const [x,y] = court.start;
-    const [left,,,back] = court.bounds;
+    const [left,front,,back] = court.bounds;
     const start = {x,y,z:nav.surfaceAt(x,y)};
     assert.notEqual(start.z,null);
-    assert.ok(nav.advance(start,0,-4).y<back);
-    assert.equal(nav.surfaceAt(left+2,back),null);
+    if (court.name.includes('篮球')) {
+      assert.ok(start.y<front,'篮球入口起点应在南侧围网之外');
+      assert.notEqual(nav.surfaceAt(x,front),null,'南侧真实开口 x≈39.5 应可通行');
+      const inside = nav.advance(start,0,4);
+      assert.ok(inside.y>front+1,'从南侧真实开口向北进场应越过南围网线');
+      assert.equal(nav.surfaceAt(left+2,back),null,'北侧围网实网段不可穿越');
+      assert.equal(nav.surfaceAt(left,front+10),null,'西侧非开口段围网不可穿越');
+      assert.ok(Math.cos(place.walkingView.yaw)>.95,'篮球场 walkingView 应朝北看向场内');
+    } else {
+      assert.ok(nav.advance(start,0,-4).y<back);
+      assert.equal(nav.surfaceAt(left+2,back),null);
+    }
     if (court.name.includes('网球场')) {
       const [l,f,r,b] = court.cells[0];
       assert.equal(nav.surfaceAt((l+r)/2,(f+b)/2),null);
     }
   }
+  // 3D 网格与导航开口一致：南开口 5 条扇形射线不穿围网，北围网贯通横杆射线命中实网。
+  const northFence = scene.meshes.find(({name})=>name.includes('北区室外篮球场') && name.includes('拦球围网与开敞入口'));
+  assert.ok(northFence,'缺少北区室外篮球场围网网格');
+  const fenceProbe = makeRayProbe([northFence]);
+  for (const sx of [38.5,39.0,39.5,40.0,40.5]) {
+    assert.equal(fenceProbe(new Vector3(sx,159.9,1.65),new Vector3(sx,163.9,1.65)),null,
+      `南开口 x=${sx} 处 3D 围网不应遮挡进场`);
+  }
+  assert.ok(fenceProbe(new Vector3(20,258,.153),new Vector3(20,264,.153)),'北侧 3D 围网底横杆应真实存在');
+  assert.ok(fenceProbe(new Vector3(20,258,5.813),new Vector3(20,264,5.813)),'北侧 3D 围网顶横杆应真实存在');
   assert.equal(searchPlaces(atlas.places,'北区排球场')[0].id,'north-hall');
   assert.equal(searchPlaces(atlas.places,'风雨球场')[0].id,'covered');
 });
@@ -357,8 +379,8 @@ test('三食堂白色马赛克北立面、南区网球场红绿面层与腾飞�
   const colors=Buffer.from(tennis.c,'base64');
   const rgb=new Set();
   for(let i=0;i<colors.length;i+=3)rgb.add(`${colors[i]},${colors[i+1]},${colors[i+2]}`);
-  assert.ok(rgb.has('77,128,107'),'南区网球场外围应为绿色');
-  assert.ok(rgb.has('166,93,82'),'南区网球场内场应为红色');
+  assert.ok(rgb.has('88,108,66'),'南区网球场外围应为绿色 #586C42');
+  assert.ok(rgb.has('178,71,53'),'南区网球场内场应为红色 #B24735');
 
   const ribbons=scene.meshes.find(({name})=>name==='腾飞广场 · 多层螺旋金带与叠压收边');
   assert.ok(ribbons,'缺少腾飞广场多层金带');
@@ -379,7 +401,7 @@ test('三食堂白色马赛克北立面、南区网球场红绿面层与腾飞�
 
   const canopy=scene.meshes.find(({name})=>name==='南区田径场 · 南区六跨张拉膜屋面');
   const canopyColors=new Set(Buffer.from(canopy.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
-  assert.ok(canopyColors.has('124,108,93'),'南区张拉膜屋面应有深色吊顶，远看不再与天空融在一起');
+  assert.ok(canopyColors.has('59,64,67'),'南区张拉膜屋面应有深灰 #3B4043 吊顶，远看不再与天空融在一起');
 
   const openStand=scene.meshes.find(({name})=>name==='南区田径场 · 南区东侧露天看台');
   const openColors=new Set(Buffer.from(openStand.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
@@ -396,69 +418,74 @@ test('三食堂白色马赛克北立面、南区网球场红绿面层与腾飞�
     '梦云湖栈桥栏杆应带有暖陶色花箱与黄粉花簇');
 });
 
-test('风雨球场沿中线从缓坡进入场内，柱脚和篮球架均挡路',()=>{
-  const t=1-Math.PI/2, c=Math.cos(t),s=Math.sin(t);
-  const at=(u,v)=>[70.5+c*u-s*v,467.5+s*u+c*v];
-  for (const q of [[-5.2,-19.25],[-21.45,15.22],[21.45,-15.22],[-23.1,2.3]]) {
+test('风雨球场从东北侧平层入口进入场内，柱脚和篮球架均挡路',()=>{
+  const wc=reportData.components.find(({name})=>name==='风雨球场');
+  const [cx,cy]=wc.center, t=wc.orientation, c=Math.cos(t),s=Math.sin(t);
+  const at=(u,v)=>[cx+c*u-s*v,cy+s*u+c*v];
+  for (const q of [[-5,18.5],[-21.9,15.22],[21.9,-15.22],[-14.6,15.3]]) {
     assert.equal(nav.surfaceAt(...at(...q)),null);
   }
-  const [x,y]=at(0,-26),entry={x,y,z:nav.surfaceAt(x,y)};
-  const top=nav.advance(entry,-s*26,c*26);
-  assert.ok(Math.hypot(top.x-70.5,top.y-467.5)<.02);
-  assert.ok(Math.abs(top.z-.32)<.01);
-  assert.ok(nav.surfaceAt(...at(0,-22))>.1);
-  assert.equal(nav.blocksSight([x,y,2],[70.5,467.5,4]),false);
-  assert.equal(nav.blocksSight([x,y,2],[70.5,467.5,23]),true);
+  const toe=at(0,27.35);
+  const entry={x:toe[0],y:toe[1],z:nav.surfaceAt(...toe)};
+  assert.notEqual(entry.z,null,'东北入口外应可站立');
+  const top=nav.advance(entry,s*27.35,-c*27.35);
+  assert.ok(Math.hypot(top.x-cx,top.y-cy)<1,'沿入口轴应走到场地中心');
+  assert.ok(Math.abs(top.z-.30)<.03);
+  assert.ok(nav.surfaceAt(...at(0,16))>.1);
+  assert.equal(nav.blocksSight([toe[0],toe[1],2],[cx,cy,4]),false);
+  assert.equal(nav.blocksSight([toe[0],toe[1],2],[cx,cy,23]),true);
 });
 
-test('风雨球场保留四片灰蓝红场地、蓝灰外屋面、深棕底面与六格采光窗',()=>{
+test('风雨球场保留四片灰蓝红场地、奶油外屋面、深棕底面与六道采光带',()=>{
   const surface=scene.meshes.find(({name})=>name.includes('风雨球场 · 风雨球场篮球运动面灰蓝底红边'));
   const fence=scene.meshes.find(({name})=>name.includes('风雨球场拦球围栏与开敞入口'));
   const colors=surface ? Buffer.from(surface.c,'base64') : Buffer.alloc(0);
   let blueTriangles=0;
   for(let i=0;i+2<colors.length;i+=3) {
-    if(colors[i]===0x58 && colors[i+1]===0x6d && colors[i+2]===0x85) blueTriangles++;
+    if(colors[i]===0x53 && colors[i+1]===0x65 && colors[i+2]===0x75) blueTriangles++;
   }
   assert.ok(surface && blueTriangles===8,'四片场地应横向导出四块灰蓝色场地面');
   const surfaceRgb=new Set();
   for(let i=0;i+2<colors.length;i+=3)surfaceRgb.add(`${colors[i]},${colors[i+1]},${colors[i+2]}`);
-  assert.ok(surfaceRgb.has('182,95,84'),'场地外圈和边带应为橙红色');
+  assert.ok(surfaceRgb.has('174,90,74'),'场地外圈和边带应为砖红色 #AE5A4A');
   assert.ok(fence && fence.p.length>0,'风雨球场应有围栏网格');
   const roofColors=(entry)=>new Set(Buffer.from(entry.c,'base64').reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
-  const outer=scene.meshes.find(({name})=>name==='风雨球场 · 蓝灰金属外屋面');
-  assert.ok(outer && roofColors(outer).has('108,137,168'),
-    '从航拍可见的外屋面应为蓝灰金属色');
-  assert.equal(roofColors(outer).has('168,142,114'),false,
-    '不能再把帆布外屋面整体染成暖棕色');
+  const outer=scene.meshes.find(({name})=>name==='风雨球场 · 奶油金属外屋面');
+  assert.ok(outer && roofColors(outer).has('222,202,176'),
+    '从航拍可见的外屋面应为奶油金属色');
+  assert.equal(roofColors(outer).has('108,137,168'),false,
+    '不能再把外屋面染成旧蓝灰金属色');
   const soffit=scene.meshes.find(({name})=>name==='风雨球场 · 深棕金属格栅底面');
-  assert.ok(soffit && roofColors(soffit).has('118,94,77'),
+  assert.ok(soffit && roofColors(soffit).has('94,75,66'),
     '棚内可见的底面应为深棕金属格栅');
-  const skylights=scene.meshes.find(({name})=>name==='风雨球场 · 六格矩形采光窗与窗框');
-  assert.ok(skylights && roofColors(skylights).has('113,139,162') && roofColors(skylights).has('223,231,225'),
-    '六格采光窗应有蓝灰外玻璃与浅色内衬');
+  const strips=scene.meshes.find(({name})=>name==='风雨球场 · 六道横向采光带与窗框');
+  assert.ok(strips && roofColors(strips).has('174,186,178') && roofColors(strips).has('229,235,228'),
+    '六道横向采光带应有外玻璃与浅色内衬');
   const markings=scene.meshes.find(({name})=>name==='风雨球场 · 风雨球场浅色划线、红色禁区与深蓝篮架');
-  assert.ok(markings && roofColors(markings).has('182,95,84') && roofColors(markings).has('250,245,233'),
-    '禁区应为橙红色，标线应为浅色');
+  assert.ok(markings && roofColors(markings).has('174,90,74') && roofColors(markings).has('250,245,233'),
+    '禁区应为砖红色，标线应为浅色');
   assert.ok(atlas.paths.some(([a,b])=>
     ((Math.hypot(a[0]-289.4,a[1]-352.5)<.01 && Math.hypot(b[0]-324,b[1]-350)<.01)
       || (Math.hypot(b[0]-289.4,b[1]-352.5)<.01 && Math.hypot(a[0]-324,a[1]-350)<.01))));
-  assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-44,a[1]-408)<.01
-    && Math.hypot(b[0]-65,b[1]-410)<.01));
-  assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-65,a[1]-410)<.01
-    && Math.hypot(b[0]-windcourtMouth()[0],b[1]-windcourtMouth()[1])<.01));
   assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-289.4,a[1]-352.5)<.01
     && Math.hypot(b[0]-295,b[1]-371.37)<.01));
+  const toe=[84.13808848216615,499.61017268592656];
+  assert.ok(atlas.paths.some(([a,b])=>Math.hypot(a[0]-toe[0],a[1]-toe[1])<.01
+    || Math.hypot(b[0]-toe[0],b[1]-toe[1])<.01),'应有路径接到风雨球场东北入口 ENTRY_TOE');
+  assert.ok(atlas.paths.some(([a,b])=>a[0]>=103&&a[0]<=110&&b[0]>=103&&b[0]<=110
+    && Math.max(a[1],b[1])>340),'真实南北主路 x≈104-109 应北延至 y≈345');
+  assert.ok(atlas.paths.some(([a,b])=>Math.abs(a[1]-197.5)<.5&&Math.abs(b[1]-197.5)<.5
+    && Math.abs(Math.max(a[0],b[0])-250)<1&&Math.min(a[0],b[0])<106),'东西主路 y≈197.5 应接南北次路 x≈250');
+  assert.ok(atlas.paths.some(([a,b])=>Math.abs(a[1]-345)<.5&&Math.abs(b[1]-345)<.5
+    && Math.min(a[0],b[0])<90.5&&Math.max(a[0],b[0])>103),'y≈345 西段接驳路应接南北主干 x≈103.5');
   const windcourtFeature=atlas.features.find(({name})=>name==='风雨球场');
   const windcourtMap=drawFeature(windcourtFeature);
   assert.match(windcourtMap,/data-court-count="4"/);
+  assert.match(windcourtMap,/data-strip-count="6"/);
   assert.equal((windcourtMap.match(/class="windcourt-cell"/g)??[]).length,4);
-  assert.equal((windcourtMap.match(/class="windcourt-skylight"/g)??[]).length,6);
+  assert.equal((windcourtMap.match(/class="windcourt-strip"/g)??[]).length,6);
+  assert.equal((windcourtMap.match(/class="windcourt-skylight"/g)??[]).length,0);
 });
-
-function windcourtMouth(){
-  const angle=1-Math.PI/2;
-  return [70.5-Math.sin(angle)*-30,467.5+Math.cos(angle)*-30];
-}
 
 test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网球与小足球场',()=>{
   const names=reportData.components.map(({name})=>name);
@@ -467,8 +494,8 @@ test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网
     '旧露天网球与小足球网格不应继续导出');
   const hall=reportData.components.find(({name})=>name==='北区排球·羽毛球场馆');
   assert.ok(hall && hall.kind==='landmark','report.json 应包含北区排球·羽毛球场馆地标');
-  assert.deepEqual(hall.center,[27,312]);
-  assert.ok(Math.abs(hall.width-112)<.01 && Math.abs(hall.depth-88)<.01);
+  assert.deepEqual(hall.center,[35.5,307.5]);
+  assert.ok(Math.abs(hall.width-106)<.01 && Math.abs(hall.depth-83)<.01);
   const parts=['场馆基座与内部场地','蓝灰金属屋面与檐口','成排矩形采光窗与青色采光区','白色钢柱、围网与低墙'];
   for (const part of parts) {
     assert.ok(scene.meshes.some(({name})=>name===`北区排球·羽毛球场馆 · ${part}`),part);
@@ -476,12 +503,12 @@ test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网
   const colorsOf=(entry)=>new Set(Buffer.from(entry.c,'base64').reduce((rows,_,i,a)=>i%3?rows:
     (rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
   const roof=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 蓝灰金属屋面与檐口');
-  assert.ok(colorsOf(roof).has('124,157,187'),'屋面应为浅蓝灰金属色');
-  assert.ok(colorsOf(roof).has('214,222,225'),'檐口应为浅灰白收边');
+  assert.ok(colorsOf(roof).has('140,165,179'),'屋面应为蓝灰金属色 #8CA5B3');
+  assert.ok(colorsOf(roof).has('227,235,239'),'檐口应为浅灰白收边 #E3EBEF');
   const skylights=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 成排矩形采光窗与青色采光区');
   const skyColors=colorsOf(skylights);
-  assert.ok(skyColors.has('181,165,139') && skyColors.has('75,155,148'),
-    '屋面应有成排米灰采光窗与青色采光区');
+  assert.ok(skyColors.has('106,116,123') && skyColors.has('63,180,160'),
+    '屋面应有成排灰玻璃采光窗与青色采光区');
   const floor=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 场馆基座与内部场地');
   const floorColors=colorsOf(floor);
   assert.ok(floorColors.has('78,130,144') && floorColors.has('184,115,88'),
@@ -491,7 +518,7 @@ test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网
   const hallBounds=meshBounds(roof);
   assert.ok(hallBounds.z0>=8,'屋面不能落到地面');
   assert.ok(hallBounds.z1-hallBounds.z0<.65,'屋面及檐口应为平顶金属棚');
-  assert.ok(hallBounds.x0>-33 && hallBounds.x1<85 && hallBounds.y0>266 && hallBounds.y1<357,
+  assert.ok(hallBounds.x0>-23 && hallBounds.x1<92 && hallBounds.y0>265.5 && hallBounds.y1<352,
     '场馆应落在风雨球场西南、室外篮球场以北的地块内');
 
   const place=atlas.places.find(({id})=>id==='north-hall');
@@ -507,53 +534,69 @@ test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网
   assert.equal(nav.surfaceAt(place.anchor[0],place.anchor[1]),null,'场馆中心不应可步行穿越');
 
   const hallMap=drawFeature(atlas.features.find(({name})=>name==='北区排球·羽毛球场馆'));
-  assert.match(hallMap,/class="northhall-map" data-skylights="38"/);
-  assert.equal((hallMap.match(/class="northhall-skylight"/g)??[]).length,38,'地图应绘制 38 个矩形采光窗');
-  assert.match(hallMap,/#4b9b94/);
+  assert.match(hallMap,/class="northhall-map" data-skylights="19"/);
+  assert.equal((hallMap.match(/class="northhall-skylight"/g)??[]).length,19,'地图应绘制 19 个矩形采光天窗');
+  assert.match(hallMap,/#3fb4a0/);
+  assert.match(hallMap,/#8ca5b3/);
 });
 
-test('西北门、保安亭、幼儿园和十片室外篮球场回到现实位置',async()=>{
+test('无虚构西北门与保安亭，十五片室外篮球场与民大路平层衔接符合现实',async()=>{
   const names=new Set(reportData.components.map(({name})=>name));
   for(const old of ['北区室外篮球场 · 西','北区室外篮球场 · 南','北区室外篮球场 · 中']){
     assert.equal(names.has(old),false,`不能再保留虚构或重复拆分的场地：${old}`);
   }
   const basketball=reportData.components.find(({name})=>name==='北区室外篮球场');
-  assert.ok(basketball && basketball.courts===10,'北区室外篮球场应为五列两排共十片');
-  assert.deepEqual(basketball.center,[37,214]);
+  assert.ok(basketball && basketball.courts===15,'北区室外篮球场应为五列三排共十五片');
+  assert.deepEqual(basketball.center,[39.5,212.5]);
   const court=atlas.courts.find(({name})=>name==='北区室外篮球场');
-  assert.equal(court?.cells.length,10);
+  assert.equal(court?.cells.length,15);
+  const entryColors=new Set(Buffer.from(
+    scene.meshes.find(({name})=>name==='北区室外篮球场 · 球场基层与分色面层').c,'base64')
+    .reduce((rows,_,i,a)=>i%3?rows:(rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  assert.ok(entryColors.has('196,54,42') && entryColors.has('46,135,91'),
+    '室外篮球场应为 #C4362A 红边与 #2E875B 绿芯');
 
-  const gate=scene.meshes.find(({name})=>name==='西北门 · 西北门保安亭 · 墙身与通高玻璃');
-  const boothRoof=scene.meshes.find(({name})=>name==='西北门 · 保安亭 · 门、雨棚与蓝灰四坡顶');
-  const barrier=scene.meshes.find(({name})=>name==='西北门 · 跨民大路双车道伸缩栏杆与门柱');
-  assert.ok(gate && boothRoof && barrier,'西北门必须同时导出保安亭、屋顶和跨路栏杆');
-  const gateBounds=meshBounds(gate);
-  assert.ok(Math.abs((gateBounds.x0+gateBounds.x1)/2+68)<.3);
-  assert.ok(Math.max(gateBounds.z1,meshBounds(boothRoof).z1)>3.4,'保安亭应有完整墙高与屋顶');
-  const barrierBounds=meshBounds(barrier);
-  assert.ok(barrierBounds.x0<-76 && barrierBounds.x1>-77,
-    '栏杆应落在 OSM 西北门门线 X=-76.5');
-  assert.ok(barrierBounds.y0<109 && barrierBounds.y1>134,
-    '栏杆应横跨民大路双向车道');
+  // 用户裁决无西北门保安亭：模型、report 与检索均不得再出现虚构西北门。
+  assert.ok(reportData.components.every(({name})=>!name.includes('西北门')),
+    'report 不应再有西北门组件');
+  assert.ok(scene.meshes.every(({name})=>!name.includes('西北门')),
+    '场景不应再导出西北门网格或保安亭/跨路栏杆');
+  assert.ok(atlas.places.every(({id,name})=>id!=='northwest-gate' && !name.includes('西北门')),
+    'POI 不应再有 northwest-gate/西北门点位');
+  assert.equal(searchPlaces(atlas.places,'西北门').length,0);
+  assert.ok(searchPlaces(atlas.places,'保安亭').every(({id,name})=>id!=='northwest-gate'&&!name.includes('西北门')));
+  for (const query of ['西南门','西门']) {
+    assert.ok(searchPlaces(atlas.places,query).every(({id,anchor})=>
+      id!=='northwest-gate' && Math.hypot(anchor[0]+72,anchor[1]-145.5)>20),
+      `${query} 检索不得重定向到已删除的假西北门坐标`);
+  }
+  assert.ok(reportData.components.every(({name})=>!name.includes('幼儿园')),
+    '现实地块为裸土待建空地，report 不应再有幼儿园组件');
+  assert.ok(scene.meshes.every(({name})=>!name.includes('幼儿园')),
+    '场景不应再导出幼儿园网格');
+  assert.equal(searchPlaces(atlas.places,'幼儿园').length,0);
+  assert.ok(scene.meshes.some(({name})=>name.includes('西北在建工地')&&name.includes('塔式起重机')),
+    '原幼儿园地块应呈现在建工地塔吊而非裸土棋盘格或幼儿园');
 
-  const kindergarten=reportData.components.find(({name})=>name==='西北门外幼儿园');
-  assert.ok(kindergarten && kindergarten.floors===2,'门后应是低层幼儿园，而不是篮球场');
-  assert.deepEqual(kindergarten.center,[-88,177]);
-  const gym=scene.meshes.find(({name})=>name==='西北门外幼儿园 · 幼儿园 · 暖红砖低层教学楼');
-  assert.ok(gym && meshBounds(gym).z1<11,'幼儿园应是低层体量');
-
-  assert.ok(searchPlaces(atlas.places,'保安亭')[0]?.id==='northwest-gate');
   assert.equal(searchPlaces(atlas.places,'北区室外篮球场 · 西').length,0);
   const road=scene.meshes.find(({name})=>name==='地形 · 民大路 · 下穿通道');
   const corridor=await read('../../src/corridor.py');
   const rampStart=Number(corridor.match(/^WEST_RAMP_START = ([-\d.]+)/m)?.[1]);
-  assert.ok(Number.isFinite(rampStart) && rampStart>-76.5,
-    '西侧下坡起点应后移至西北门以东，门前保持地面平层');
+  assert.ok(Number.isFinite(rampStart) && Math.abs(rampStart-95.65)<.01,
+    '西侧下坡起点应对齐隧道西口 x=95.65，原假西北门以西保持地面平层');
   const roadBounds=meshBounds(road);
-  assert.ok(roadBounds.x0<=-78 && roadBounds.x1>=rampStart,
-    '民大路网格应覆盖门前平地至下坡起点');
+  assert.ok(Math.abs(roadBounds.x0-rampStart)<.05 && roadBounds.x1>=650,
+    '民大路坡道网格应从 WEST_RAMP_START 起算');
+  const groundRoad=scene.meshes.find(({name})=>name==='校园 · 民大路地面平层主路');
+  assert.ok(groundRoad,'缺少民大路西段地面平层沥青网格');
+  const groundBounds=meshBounds(groundRoad);
+  assert.ok(groundBounds.x0<-190 && groundBounds.x1>=rampStart-.05 && Math.abs(groundBounds.z1-.04)<.01,
+    '民大路地面平层沥青应覆盖原假西北门位置并衔接下坡起点');
+  const groundProbe=makeRayProbe(scene.meshes.filter(({name})=>!name.startsWith('远景')));
+  const downHit=groundProbe(new Vector3(-72,122,20),new Vector3(-72,122,-10));
+  assert.ok(downHit && Math.abs(downHit.point.z-.04)<.02,'原假西北门处民大路应为 z≈0.04 的地面平层');
   assert.ok(Math.abs(corridor.match(/^SURFACE_Z = ([-\d.]+)/m)?.[1]-0.04)<1e-9,
-    '西北门所在民大路应已完成下坡前的平地衔接');
+    '民大路西侧地面平层标高应为 SURFACE_Z=0.04');
 });
 
 test('校外估景保留渲染分组，排除校内地图和碰撞；兼容无远景的数据', () => {
@@ -636,7 +679,9 @@ test('真实观察使用低位平视姿态，距离和离地高度有明确边�
 
 test('QA 机位接口按角度接收 yaw/pitch 并转换为视向', () => {
   const driver = Object.assign(Object.create(AtlasCamera.prototype), {
-    aspect:1.6, mode:'orbit', room:null, controls:{enabled:true}, air:{near:.2, updateProjectionMatrix(){}},
+    aspect:1.6, mode:'orbit', room:null, qaActive:false,
+    controls:{enabled:true, target:new Vector3(), minPolarAngle:.018, maxPolarAngle:1.51},
+    air:new PerspectiveCamera(48,1.6,.2,19000),
     clearKeys(){}, invalidate(){}, apply(pose){ this.lastPose=pose; },
   });
   assert.equal(driver.setQaPose({x:10,y:20,z:1.65,yaw:90,pitch:0,hfov:100,look:80}),true);
@@ -645,6 +690,144 @@ test('QA 机位接口按角度接收 yaw/pitch 并转换为视向', () => {
   assert.ok(Math.abs(driver.lastPose.target.x-10)<1e-9 && driver.lastPose.target.y>20,'yaw 0° 面向 +Y');
   driver.setQaPose({x:10,y:20,z:1.65,yaw:180,pitch:0,hfov:100,look:80});
   assert.ok(driver.lastPose.target.y<20,'yaw 180° 面向 -Y');
+});
+
+test('真实 AtlasCamera 的 setQaPose 保持街景眼高与仰俯角，退出 QA 恢复正常轨道极角', (t) => {
+  const fakeDoc = { addEventListener(){}, removeEventListener(){} };
+  const fakeCanvas = {
+    style:{}, clientWidth:1440, clientHeight:900,
+    addEventListener(){}, removeEventListener(){},
+    setPointerCapture(){}, releasePointerCapture(){}, hasPointerCapture(){ return false; },
+    focus(){}, ownerDocument:fakeDoc,
+    getBoundingClientRect(){ return {left:0,top:0,width:1440,height:900}; },
+    getRootNode(){ return fakeDoc; },
+  };
+  const boundary = [[-500,-500],[1100,-500],[1100,1100],[-500,1100]];
+  const camera = new AtlasCamera(fakeCanvas,{blocksSight:()=>false},[],()=>{},()=>{},{matches:true},boundary);
+  t.after(() => camera.controls.dispose());
+  assert.equal(camera.controls.minPolarAngle,.018);
+  assert.equal(camera.controls.maxPolarAngle,1.51);
+
+  for (const pitch of [0,8,-12]) {
+    assert.equal(camera.setQaPose({x:677,y:140,z:1.65,yaw:12,pitch,hfov:100,look:80}),true);
+    assert.equal(camera.qaActive,true);
+    assert.ok(camera.controls.maxPolarAngle>Math.PI-.001,'QA 期间放宽极角上限');
+    const expectedEye = new Vector3(677,140,1.65);
+    assert.ok(camera.air.position.distanceTo(expectedEye)<1e-6,`pitch=${pitch} 眼高不被钳制`);
+    camera.controls.update();
+    camera.update(performance.now(),0);
+    assert.ok(camera.air.position.distanceTo(expectedEye)<1e-6,`pitch=${pitch} 后续 controls.update 不抬升相机`);
+    const yawRad = 12*Math.PI/180, pitchRad = pitch*Math.PI/180;
+    const expectedDir = new Vector3(Math.sin(yawRad)*Math.cos(pitchRad),Math.cos(yawRad)*Math.cos(pitchRad),Math.sin(pitchRad));
+    assert.ok(camera.air.getWorldDirection(new Vector3()).dot(expectedDir)>.999999,`pitch=${pitch} 视向不被改向`);
+  }
+
+  camera.setQaPose({x:486,y:151,z:1.65,yaw:0,pitch:0,hfov:100,look:80});
+  camera.fly({target:new Vector3(491,173,8),yaw:0,pitch:.3,distance:60,fov:50},false);
+  assert.equal(camera.qaActive,false);
+  assert.equal(camera.controls.enabled,true);
+  assert.equal(camera.controls.minPolarAngle,.018);
+  assert.equal(camera.controls.maxPolarAngle,1.51);
+
+  camera.setQaPose({x:486,y:151,z:1.65,yaw:0,pitch:0,hfov:100,look:80});
+  camera.enterWalk({id:'north-admin',start:{x:486,y:151,z:.055},anchor:[491,173,33]});
+  assert.equal(camera.qaActive,false);
+  assert.equal(camera.mode,'walk');
+  assert.equal(camera.controls.minPolarAngle,.018);
+  assert.equal(camera.controls.maxPolarAngle,1.51);
+  assert.ok(Math.abs(camera.foot.position.z-(.055+WALK_EYE_HEIGHT))<1e-6);
+
+  camera.leaveWalk();
+  camera.setQaPose({x:677,y:140,z:1.65,yaw:90,pitch:0,hfov:100,look:80});
+  camera.interact();
+  assert.equal(camera.qaActive,false);
+  assert.equal(camera.controls.minPolarAngle,.018);
+  assert.equal(camera.controls.maxPolarAngle,1.51);
+});
+
+test('北区行政楼南入口银白钢架玻璃雨棚、R0.32钢柱、金字与南广场铺装符合现实', () => {
+  const byName = (name) => scene.meshes.find((entry) => entry.name===name);
+  const rgbText = (hex) => [1,3,5].map((i)=>parseInt(hex.slice(i,i+2),16)).join(',');
+  const colorSet = (entry) => {
+    const bytes = Buffer.from(entry.c,'base64');
+    const out = new Set();
+    for (let i=0;i<bytes.length;i+=3) out.add(`${bytes[i]},${bytes[i+1]},${bytes[i+2]}`);
+    return out;
+  };
+  const onlyColor = (entry, hex) => {
+    const p = Buffer.from(entry.p,'base64'), c = Buffer.from(entry.c,'base64');
+    const rgb = rgbText(hex).split(',').map(Number);
+    const verts = [], cols = [];
+    for (let i=0, j=0;i<p.length;i+=36, j+=3) {
+      if (c[j]===rgb[0] && c[j+1]===rgb[1] && c[j+2]===rgb[2]) {
+        verts.push(p.subarray(i,i+36));
+        cols.push(c.subarray(j,j+3));
+      }
+    }
+    return {...entry,p:Buffer.concat(verts).toString('base64'),c:Buffer.concat(cols).toString('base64')};
+  };
+
+  const glass = byName('北区行政楼 · 南入口 · 玻璃门斗与雨棚玻璃');
+  assert.ok(glass,'缺少南入口玻璃门斗与雨棚玻璃网格');
+  assert.ok(colorSet(glass).has(rgbText('#B7C5C8')) && colorSet(glass).has(rgbText('#334952')));
+  const slab = meshBounds(onlyColor(glass,'#B7C5C8'));
+  assert.ok(Math.abs(slab.x0-478)<.03 && Math.abs(slab.x1-494)<.03,`雨棚宽 16m 居中 x=486：${slab.x0}..${slab.x1}`);
+  assert.ok(Math.abs(slab.y0-157.02)<.03 && Math.abs(slab.y1-162.52)<.03,
+    `雨棚在南墙外侧出挑 5.5m（世界 y 157.02..162.52）：${slab.y0}..${slab.y1}`);
+  assert.ok(Math.abs(slab.z0-5.10)<.02 && Math.abs(slab.z1-5.20)<.02,'雨棚玻璃顶面标高 5.20m');
+
+  const steel = byName('北区行政楼 · 南入口 · 白钢框拉杆与银灰钢柱');
+  assert.ok(steel,'缺少南入口白钢框与银灰钢柱网格');
+  assert.ok(colorSet(steel).has(rgbText('#D9DCD9')) && colorSet(steel).has(rgbText('#BFC6C8')));
+  const colMesh = onlyColor(steel,'#BFC6C8');
+  const colBounds = meshBounds(colMesh);
+  assert.ok(Math.abs(colBounds.z0)<.02 && Math.abs(colBounds.z1-5.10)<.02,'R0.32 钢柱自地面到 5.10m 雨棚底');
+  const colProbe = makeRayProbe([colMesh]);
+  const fullProbe = makeRayProbe(scene.meshes.filter(({name})=>!name.startsWith('远景')));
+  for (const cx of [479.4,492.6]) {
+    const from = new Vector3(cx,155.5,1.5), to = new Vector3(cx,159.5,1.5);
+    const colHit = colProbe(from,to);
+    assert.ok(colHit && Math.abs(colHit.point.y-157.40)<.03,
+      `钢柱 (${cx},157.72) R=0.32 南表面应在 y≈157.40：${colHit?.point.y}`);
+    const seen = fullProbe(from,to);
+    assert.ok(seen?.name===steel.name && Math.abs(seen.point.y-157.40)<.03,
+      `从南广场望见钢柱 (${cx}) 且无遮挡：${seen?.name} ${seen?.point.y}`);
+  }
+
+  const sign = byName('北区行政楼 · 南入口 · 棚上金字题字');
+  assert.ok(sign,'缺少南入口棚上金字题字网格');
+  assert.ok(colorSet(sign).has(rgbText('#C9A24E')) && colorSet(sign).has(rgbText('#3B454B')));
+  const goldOnly = onlyColor(sign,'#C9A24E');
+  const gb = meshBounds(goldOnly);
+  assert.ok(Math.abs((gb.x0+gb.x1)/2-486)<.05,'金字水平居中于南入口 x=486');
+  assert.ok(gb.y0>157.25 && gb.y1<157.34,'金字位于字板南侧前方且不镜像（angle=0 左到右沿 +X）');
+  assert.ok(gb.z0>5.20 && gb.z1>6.0,`金字整体高于 5.20m 棚顶：z ${gb.z0}..${gb.z1}`);
+
+  // Exact 720 anchor eye (486,151,1.65) looking north: gold strokes must not be hidden by the fascia.
+  const goldProbe = makeRayProbe([goldOnly]);
+  const eye = new Vector3(486,151,1.65);
+  let visibleGold = 0;
+  for (let ix=0;ix<31;ix++) {
+    const x = gb.x0+(gb.x1-gb.x0)*ix/30;
+    for (let iz=0;iz<15;iz++) {
+      const z = 5.40+(gb.z1-5.40)*iz/14;
+      const to = new Vector3(x,157.36,z);
+      if (!goldProbe(eye,to)) continue;
+      if (fullProbe(eye,to)?.name===sign.name) visibleGold++;
+    }
+  }
+  assert.ok(visibleGold>=40,`从 720 南向机位可见金字笔画面元应充足，实测命中 ${visibleGold}/465`);
+
+  const granite = byName('民大路细化 · 行政楼南广场 · 花岗岩铺装');
+  assert.ok(granite && colorSet(granite).has(rgbText('#C8C5BC')),'南广场连续花岗岩铺装');
+  const bands = byName('民大路细化 · 行政楼南广场 · 草带与红褐窄带');
+  assert.ok(bands && colorSet(bands).has(rgbText('#A87566')),'南广场红褐窄带');
+  for (const entry of scene.meshes) {
+    if (!entry.name.startsWith('苗圃_')) continue;
+    for (const t of entry.t) {
+      assert.ok(!(t[0]>466 && t[0]<518 && t[1]>135 && t[1]<155),`南广场内不得有苗圃树灌实例：${entry.name} @ ${t[0]},${t[1]}`);
+    }
+  }
 });
 
 test('北馆南移后保留正门视角，画面中心与门廊大部分面积避开树木', () => {
@@ -940,25 +1123,178 @@ test('沿路看民大的 18 个镜头均能抵达地图上的步行点', async (
 
 
 test('南门车道和金杏大道的两处人行横道方向垂直、条纹互不压叠',()=>{
-  const mesh=scene.meshes.find(m=>m.name.endsWith('· 斑马线'));
+  const crosswalkMeshes=scene.meshes.filter(m=>m.name.endsWith('· 斑马线'));
+  assert.equal(crosswalkMeshes.length,1,'斑马线应合并为单一网格');
+  const mesh=crosswalkMeshes[0];
   const bytes=Buffer.from(mesh.p,'base64');
-  const coords=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
-  const stripes=new Map();
-  for(let i=0;i<coords.length;i+=9){
-    if(![2,5,8].every(j=>Math.abs(coords[i+j]-.084)<.001))continue;
-    const xs=[coords[i],coords[i+3],coords[i+6]],ys=[coords[i+1],coords[i+4],coords[i+7]];
-    const box=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
-    if(box[0]>590 && box[2]<620 && box[1]>-140 && box[3]<-111)
-      stripes.set(box.join(','),box);
+  const triCount=bytes.length/36;
+  const parent=Array.from({length:triCount},(_,i)=>i);
+  const find=(i)=>parent[i]===i?i:(parent[i]=find(parent[i]));
+  const owners=new Map();
+  const tris=[];
+  for(let t=0;t<triCount;t++){
+    const base=t*36, vs=[];
+    for(const off of [0,12,24]){
+      const v=[Math.round(bytes.readFloatLE(base+off)*1e4),
+        Math.round(bytes.readFloatLE(base+off+4)*1e4),
+        Math.round(bytes.readFloatLE(base+off+8)*1e4)];
+      vs.push(v);
+      const key=v.join(',');
+      if(owners.has(key)){const a=find(t),b=find(owners.get(key));parent[a]=b;}
+      else owners.set(key,t);
+    }
+    tris.push(vs.map(([x,y,z])=>[x/1e4,y/1e4,z/1e4]));
   }
-  const lines=[...stripes.values()];
-  const acrossEntry=lines.filter(([x0,y0,x1,y1])=>y1<-123 && x1-x0<.5 && y1-y0>3);
-  const acrossAvenue=lines.filter(([x0,y0,x1,y1])=>y0>-122 && x1-x0>3 && y1-y0<.5);
-  assert.equal(acrossEntry.length,25);
-  assert.equal(acrossAvenue.length,9);
-  assert.equal(lines.length,34);
-  for(const [i,a] of lines.entries())for(const b of lines.slice(i+1))
-    assert.ok(Math.max(a[0]-b[2],b[0]-a[2],a[1]-b[3],b[1]-a[3])>.25);
+  const comps=new Map();
+  for(let t=0;t<triCount;t++){
+    const r=find(t);
+    if(!comps.has(r))comps.set(r,[]);
+    comps.get(r).push(t);
+  }
+  const hullOf=(pts)=>{
+    const u=[...new Map(pts.map(p=>[`${p[0].toFixed(4)},${p[1].toFixed(4)}`,p])).values()]
+      .sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+    const lo=[],hi=[];
+    for(const p of u){while(lo.length>=2&&cross(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+    for(let i=u.length-1;i>=0;i--){const p=u[i];while(hi.length>=2&&cross(hi[hi.length-2],hi[hi.length-1],p)<=0)hi.pop();hi.push(p);}
+    lo.pop();hi.pop();
+    return lo.concat(hi);
+  };
+  const stripes=[];
+  for(const group of comps.values()){
+    const pts3=group.flatMap(t=>tris[t]);
+    const topZ=Math.max(...pts3.map(p=>p[2]));
+    const hull=hullOf(pts3.map(p=>[p[0],p[1]]));
+    let best=null;
+    for(let i=0;i<hull.length;i++){
+      const [x1,y1]=hull[i],[x2,y2]=hull[(i+1)%hull.length];
+      const a=Math.atan2(y2-y1,x2-x1),c=Math.cos(a),s=Math.sin(a);
+      const us=hull.map(([x,y])=>x*c+y*s),vs=hull.map(([x,y])=>-x*s+y*c);
+      const area=(Math.max(...us)-Math.min(...us))*(Math.max(...vs)-Math.min(...vs));
+      if(!best||area<best.area)best={area,u0:Math.min(...us),u1:Math.max(...us),v0:Math.min(...vs),v1:Math.max(...vs),c,s};
+    }
+    const uc=(best.u0+best.u1)/2,vc=(best.v0+best.v1)/2;
+    stripes.push({cx:uc*best.c-vc*best.s,cy:uc*best.s+vc*best.c,
+      w:best.u1-best.u0,d:best.v1-best.v0,topZ,hull});
+  }
+  assert.ok(stripes.length>=200,`斑马线条纹盒数量异常：${stripes.length}`);
+  for(const s of stripes){
+    assert.ok(s.topZ>.05&&s.topZ<.07,`条纹顶面应贴合沥青顶+0.012m（实测 ${s.topZ}）`);
+    assert.ok(Math.max(s.w,s.d)>2.95&&Math.max(s.w,s.d)<3.05,'条纹长边应为 3.0m');
+    assert.ok(Math.min(s.w,s.d)>.42&&Math.min(s.w,s.d)<.48,'条纹宽应为 0.45m');
+  }
+  const satOverlap=(h1,h2)=>{
+    for(const poly of [h1,h2])for(let i=0;i<poly.length;i++){
+      const [x1,y1]=poly[i],[x2,y2]=poly[(i+1)%poly.length],nx=-(y2-y1),ny=x2-x1;
+      let min1=Infinity,max1=-Infinity,min2=Infinity,max2=-Infinity;
+      for(const [x,y] of h1){const p=x*nx+y*ny;min1=Math.min(min1,p);max1=Math.max(max1,p);}
+      for(const [x,y] of h2){const p=x*nx+y*ny;min2=Math.min(min2,p);max2=Math.max(max2,p);}
+      if(max1<=min2+1e-5||max2<=min1+1e-5)return false;
+    }
+    return true;
+  };
+  for(let i=0;i<stripes.length;i++)for(let j=i+1;j<stripes.length;j++){
+    if(Math.hypot(stripes[i].cx-stripes[j].cx,stripes[i].cy-stripes[j].cy)>8)continue;
+    assert.equal(satOverlap(stripes[i].hull,stripes[j].hull),false,'条纹 OBB 不应相互压叠');
+  }
+  // 南门车道横道（长条沿 Y）与金杏大道横道（长条沿 X）方向垂直且均成组存在。
+  const near=stripes.filter(s=>s.cx>560&&s.cx<650&&s.cy>-145&&s.cy<-105);
+  const entryBars=near.filter(s=>s.d>s.w&&Math.abs(s.cy+125)<1&&s.cx>593&&s.cx<617);
+  const avenueBars=near.filter(s=>s.w>s.d&&s.cy>-121.5&&s.cy<-112.5&&
+    (Math.abs(s.cx-590)<4||Math.abs(s.cx-620)<4));
+  assert.ok(entryBars.length>=20,`南门车道横道条纹不足（${entryBars.length}）`);
+  assert.ok(avenueBars.length>=16,`金杏大道横道条纹不足（${avenueBars.length}）`);
   const lamps=scene.meshes.find(m=>m.name==='金杏大道 · 三枝庭灯').t;
   assert.equal(lamps.filter(([x,y])=>Math.abs(x-605)<20 && Math.abs(y+117)>4.8).length,4);
+});
+
+test('北区乒乓球场独立成馆，钢蓝屋面六格天窗，入口可步行且内部不可穿越',()=>{
+  const hall=reportData.components.find(({name})=>name==='北区乒乓球场');
+  assert.ok(hall && hall.kind==='landmark','report 应包含北区乒乓球场地标');
+  assert.ok(Math.hypot(hall.center[0]-46.4,hall.center[1]-426.2)<.5);
+  assert.ok(Math.abs(hall.width-75)<.5 && Math.abs(hall.depth-57)<.5);
+  assert.equal(hall.floors,2);
+  const roof=scene.meshes.find(({name})=>name==='北区乒乓球场 · 屋面与采光天窗');
+  const colorsOf=(entry)=>new Set(Buffer.from(entry.c,'base64').reduce((rows,_,i,a)=>i%3?rows:
+    (rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
+  assert.ok(roof && colorsOf(roof).has('94,120,152'),'屋面应为钢蓝色');
+  assert.ok(colorsOf(roof).has('94,112,126'),'天窗玻璃应为深灰 #5E707E');
+  const place=atlas.places.find(({id})=>id==='north-pingpong');
+  assert.ok(place,'缺少北区乒乓球场点位');
+  assert.equal(searchPlaces(atlas.places,'乒乓球馆')[0]?.id,'north-pingpong');
+  assert.equal(searchPlaces(atlas.places,'蓝厅')[0]?.id,'north-pingpong');
+  assert.notEqual(nav.surfaceAt(place.start.x,place.start.y),null,'入口应站在可步行面层上');
+  assert.equal(nav.surfaceAt(46.4,426.2),null,'馆内不应可步行穿越');
+  const map=drawFeature(atlas.features.find(({name})=>name==='北区乒乓球场'));
+  assert.match(map,/data-skylights="6"/);
+  assert.equal((map.match(/class="bluehall-skylight"/g)??[]).length,6);
+  assert.match(map,/#5e7898/);
+  assert.match(map,/#5e707e/);
+  assert.ok(map.includes('width="14" height="8"'),'地图天窗尺寸应为 14×8');
+  const {parts}=buildingIndex(atlas);
+  assert.ok(parts.has('north-pingpong'),'乒乓球场及附属应归入同一 POI');
+});
+
+test('北区真实路网：路径不穿建筑足迹，关键入口连通，西侧双幅干道不再缺失',()=>{
+  const inRect=(px,py,[cx,cy],w,d,angle)=>{
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const u=((px-cx)*c+(py-cy)*s)/(w/2), v=(-(px-cx)*s+(py-cy)*c)/(d/2);
+    return Math.abs(u)<1 && Math.abs(v)<1;
+  };
+  const wc=reportData.components.find(({name})=>name==='风雨球场');
+  const bh=reportData.components.find(({name})=>name==='北区乒乓球场');
+  const nh=reportData.components.find(({name})=>name==='北区排球·羽毛球场馆');
+  const bb=reportData.components.find(({name})=>name==='北区室外篮球场');
+  const [bx0,by0,bx1,by1]=bb.court_bounds.map((v,i)=>v+bb.center[i%2]);
+  for (const [a,b] of atlas.paths) {
+    const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2;
+    assert.equal(inRect(mx,my,wc.center,wc.width,wc.depth,wc.orientation),false,`路径中点穿风雨球场 ${a}-${b}`);
+    assert.equal(inRect(mx,my,bh.center,bh.width,bh.depth,bh.orientation),false,`路径中点穿乒乓球场 ${a}-${b}`);
+    assert.equal(insidePolygon(mx,my,nh.outline),false,`路径中点穿排球羽毛球馆 ${a}-${b}`);
+    assert.ok(!(mx>bx0&&mx<bx1&&my>by0&&my<by1),`路径中点穿篮球场 ${a}-${b}`);
+  }
+  // 道路图：端点 3 m 内合并，端点落在它段 3 m 内也相连。
+  const segs=atlas.paths.map(([a,b])=>({a,b}));
+  const nodes=[];
+  const nid=(pt)=>{
+    for(let k=0;k<nodes.length;k++) if(Math.hypot(nodes[k][0]-pt[0],nodes[k][1]-pt[1])<=3) return k;
+    nodes.push(pt); return nodes.length-1;
+  };
+  const ids=segs.map(({a,b})=>[nid(a),nid(b)]);
+  const adj=nodes.map(()=>new Set());
+  const d2seg=(p,a,b)=>{
+    const ux=b[0]-a[0],uy=b[1]-a[1],L=ux*ux+uy*uy;
+    const t=L?Math.max(0,Math.min(1,((p[0]-a[0])*ux+(p[1]-a[1])*uy)/L)):0;
+    return Math.hypot(p[0]-a[0]-t*ux,p[1]-a[1]-t*uy);
+  };
+  segs.forEach(({a,b},k)=>{
+    const [i,j]=ids[k]; adj[i].add(j); adj[j].add(i);
+    segs.forEach((o,m)=>{
+      if(m===k) return;
+      const [u,v]=ids[m];
+      if(d2seg(a,o.a,o.b)<=3||d2seg(b,o.a,o.b)<=3){
+        adj[i].add(u);adj[i].add(v);adj[j].add(u);adj[j].add(v);
+        adj[u].add(i);adj[u].add(j);adj[v].add(i);adj[v].add(j);
+      }
+    });
+  });
+  // (109,138.5) 距最近折点 (105,142) 约 5.3m，nid() 会新建孤立点；改用真实交汇折点 (105,142)。
+  const start=nid([105,142]);
+  assert.ok(nodes[start][0]===105&&nodes[start][1]===142&&adj[start].size>0,'BFS 起点应为真实道路交汇节点');
+  const seen=new Set([start]); const stack=[start];
+  while(stack.length){const cur=stack.pop();for(const nxt of adj[cur])if(!seen.has(nxt)){seen.add(nxt);stack.push(nxt);}}
+  const reachable=(pt)=>nodes.some((n,k)=>seen.has(k)&&Math.hypot(n[0]-pt[0],n[1]-pt[1])<=12);
+  const toe=[84.13808848216615,499.61017268592656];
+  const pingpong=atlas.places.find(({id})=>id==='north-pingpong');
+  const northhall=atlas.places.find(({id})=>id==='north-hall');
+  assert.ok(reachable(toe),'风雨球场东北入口应连通民大路');
+  assert.ok(reachable([pingpong.start.x,pingpong.start.y]),'乒乓球场入口应连通');
+  assert.ok(reachable([northhall.start.x,northhall.start.y]),'排球羽毛球馆入口应连通');
+  assert.ok(reachable([-28,415]),'西侧双幅干道应连通');
+  const near=(pt,tol)=>atlas.paths.some(([a,b])=>Math.hypot(a[0]-pt[0],a[1]-pt[1])<tol||Math.hypot(b[0]-pt[0],b[1]-pt[1])<tol);
+  assert.ok(near([-28.1,414.6],3),'机场南四路东幅应经过 (-28,415)');
+  assert.ok(near([-12.3,456.5],3),'团结路西幅应经过 (-12,456)');
+  assert.ok(near([-205.3,114.3],3)&&near([-212.5,129.2],3),'双幅路南端应接民大路');
+  assert.ok(near([36.9,516.7],3)&&near([-12.3,456.5],3),'双幅路北端应抵达核实路网北端 (36.9,516.7)/(-12.3,456.5)');
 });

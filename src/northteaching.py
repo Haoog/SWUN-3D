@@ -4,7 +4,7 @@ The four Bo Xue / Bo Wen parts keep their original Campus.building origins.
 court() owns the two arc bridges and the ground between them.
 """
 
-from math import atan2, cos, hypot, pi, sin, sqrt, tau
+from math import asin, atan2, cos, hypot, pi, sin, sqrt, tau
 from random import Random
 
 from blocks import _Facade, _bays
@@ -76,6 +76,24 @@ def _grid(face, center, spacing, rows, *, width=0.57, height=2.05, variant=0):
         for i, u in enumerate(bays):
             face.window(center + u, row * _STORY + 2.01, pitch * width, height,
                         _GLASS[(i // 2 + row + variant) % len(_GLASS)], split=pitch * width > 2.2)
+
+
+def _ribbon_windows(g, face, center, span, rows, frame="#E0DDD4", glass="#3F525B"):
+    u0, u1 = center - span / 2 + .45, center + span / 2 - .45
+    width = u1 - u0
+    if width < 1.5:
+        return
+    um = (u0 + u1) / 2
+    mullions = max(1, round(width / 2.8))
+    for row in rows:
+        zc = row * _STORY + 1.92
+        wh = 1.88
+        face.panel(um, zc, width, wh, .012, frame)
+        face.panel(um, zc, width - .22, wh - .20, .024, glass)
+        face.box(um, zc + wh * .16, width - .22, .055, .024, .018, frame)
+        for k in range(1, mullions):
+            u = u0 + width * k / mullions
+            face.box(u, zc, .095, wh - .20, .024, .018, frame)
 
 
 def _teaching_wing(g, w, d, west, south):
@@ -160,7 +178,56 @@ def _wall_strip(g, points, z0, z1, color, outward=1):
     g.mesh(verts, faces, color)
 
 
-def _arc_bridge(g):
+def _arc_entrance_porch(g, slogan):
+    chord_a, sag = 10.0, 2.4
+    radius = (chord_a * chord_a + sag * sag) / (2 * sag)
+    yc = 15.6 + sag - radius
+    th_max = asin(chord_a / radius)
+    glass = "#4D8BA8"
+    frame = "#355D72"
+
+    def arc_pts(dr, count=24, span=1.0):
+        return [
+            ((radius + dr) * sin(th), yc + (radius + dr) * cos(th))
+            for th in (-th_max * span + 2 * th_max * span * i / (count - 1)
+                       for i in range(count))
+        ]
+
+    g.group("春晖对景 · 弧形蓝玻璃门厅")
+    _wall_strip(g, arc_pts(0.0), 3.6, 15.0, glass, -1)
+    for za, zb in ((3.60, 3.94), (7.20, 7.42), (10.80, 11.02), (14.80, 15.04)):
+        _wall_strip(g, arc_pts(.055), za, zb, frame, -1)
+    for i in range(25):
+        th = -th_max + 2 * th_max * i / 24
+        r = radius + .06
+        g.box((r * sin(th), yc + r * cos(th), (3.6 + 15.0) / 2),
+              (.10, .10, 11.4), frame, -th)
+    _wall_strip(g, arc_pts(-1.3), .12, 3.60, "#2E4852", -1)
+    _wall_strip(g, arc_pts(-1.24), 3.42, 3.60, frame, -1)
+    for i in range(13):
+        th = -th_max * .92 + 2 * th_max * .92 * i / 12
+        r = radius - 1.22
+        g.box((r * sin(th), yc + r * cos(th), 1.86), (.09, .09, 3.48), frame, -th)
+
+    for i in range(5):
+        th = (i - 2) / 2 * (th_max * .80)
+        r = radius + 1.9
+        g.box((r * sin(th), yc + r * cos(th), 1.90), (.65, .65, 3.8), "#E6E2D6")
+    canopy_ring = arc_pts(2.35, 25, .98) + arc_pts(-1.55, 25, .98)[::-1]
+    g.poly(canopy_ring, 3.80, 4.12, "#D8D4CA")
+    _wall_strip(g, arc_pts(2.35, 25, .98), 3.80, 4.16, "#B9B6AC", -1)
+
+    banner_ring = arc_pts(.19, 25, .84) + arc_pts(.10, 25, .84)[::-1]
+    g.poly(banner_ring, 4.62, 5.42, "#B5382E")
+    n = len(slogan)
+    for idx, ch in enumerate(slogan):
+        th = (.5 - (idx + .5) / n) * 2 * th_max * .60
+        r = radius + .205
+        angle = atan2(sin(th), -cos(th))
+        g.text(ch, (r * sin(th), yc + r * cos(th), 5.02), .56, "#F2E6C4", angle)
+
+
+def _arc_bridge(g, slogan="满怀信心沉着应考"):
     half, edge_y, rise = 9.04, 11.9, 4.75
     radius = (half * half + rise * rise) / (2 * rise)
     rear_y = -10.65
@@ -198,6 +265,7 @@ def _arc_bridge(g):
                     z=bottom+(top-bottom)*h
                     g.box(((a[0]+b[0])/2,(a[1]+b[1])/2,z),
                           (hypot(b[0]-a[0],b[1]-a[1])+.015,.123,.047),'#353D43',angle)
+    _arc_entrance_porch(g, slogan)
 
 
 def _bocai(g, w, d):
@@ -215,11 +283,19 @@ def _bocai(g, w, d):
         _block(g, center, lateral_shift, span, depth, 0, .40, _PLINTH)
         _block(g, center, lateral_shift, span, depth, .40, height, _BRICK)
         _roof(g, center, lateral_shift, span, depth, height)
+    g.group("博才楼 · 白框横向玻璃窗带")
+    for start, end, lateral_shift, depth in (
+        (-w / 2, south_end, 0, d),
+        (north_start, north_start + 10.6, -1.1, d + 4.6),
+        (north_start + 10.6, w / 2, 0, d),
+    ):
+        center = (start + end) / 2
+        span = end - start
         for side in (-1, 1):
-            _grid(_Facade(g, 0, side, depth / 2 + side * lateral_shift, span),
-                  center, 4.3, range(6), width=.56)
-    _grid(_Facade(g, 1, 0, w / 2, d), 0, 4.3, range(6), width=.49)
-    _grid(_Facade(g, -1, 0, w / 2, d), 0, 4.3, range(6), width=.49)
+            _ribbon_windows(g, _Facade(g, 0, side, depth / 2 + side * lateral_shift, span),
+                            center, span, range(6))
+    _ribbon_windows(g, _Facade(g, 1, 0, w / 2, d), 0, d, range(6))
+    _ribbon_windows(g, _Facade(g, -1, 0, w / 2, d), 0, d, range(6))
     g.group("博才楼 · 白色首层柱廊与入口雨棚")
     front = -d / 2 - .12
     for x in (-16.5, -10.5, -4.5, 1.5, 7.5, 13.5):
@@ -431,6 +507,35 @@ def _court_ground(g):
                    (67.2, 3.7)]
             _ribbon(g, [(sx * x, sy * y) for x, y in run], .29, .082, _INLAY)
 
+    g.group("春晖广场 · 深灰方形回纹铺装阵列")
+    lw, line_z = .28, .084
+    island = (-2.05, 2.05, 7.80, 11.68)
+    for origin_y in ((244.0 - _COURT_Y), (268.0 - _COURT_Y)):
+        for ox in (-4.6, 0.0, 4.6):
+            for oy in (-4.6, 0.0, 4.6):
+                cx, cy = ox, origin_y + oy
+                for side in (3.2, 2.2, 1.2):
+                    h1, h2 = side / 2 + lw / 2, side / 2 - lw / 2
+                    bars = (
+                        (cx - h1, cx + h1, cy - h1, cy - h2),
+                        (cx - h1, cx + h1, cy + h2, cy + h1),
+                        (cx - h1, cx - h2, cy - h2, cy + h2),
+                        (cx + h2, cx + h1, cy - h2, cy + h2),
+                    )
+                    for bx0, bx1, by0, by1 in bars:
+                        if (bx0 < island[1] and bx1 > island[0]
+                                and by0 < island[3] and by1 > island[2]):
+                            continue
+                        g.mesh([(bx0, by0, line_z), (bx1, by0, line_z),
+                                (bx1, by1, line_z), (bx0, by1, line_z)],
+                               [(0, 1, 2, 3)], "#5F6361")
+
+    g.group("春晖广场 · 门廊前绿篱")
+    hedge_palette = ("#2E4F32", "#29482D", "#2E4F32")
+    for sy in (-1, 1):
+        for x0, x1 in ((-9.8, -5.4), (5.4, 9.8)):
+            _hedge(g, (x0, sy * 15.7), (x1, sy * 15.7), .86, .074, .65, hedge_palette)
+
     g.group("四块绿地 · 酒红与黄绿双层绿篱")
     dark = ("#693B43", "#704049", "#673E48")
     light = ("#7A8B43", "#829249", "#778945")
@@ -457,34 +562,50 @@ def _court_ground(g):
 def _boshi_forecourt(g):
     g.group("入口灰石铺面")
     _block(g, 0, 0, 38.0, 5.55, 0, .068, _PAVER)
-    g.group("山石立像与黑灰矮座")
-    _block(g, 0, 0, 2.34, 1.58, .069, .44, "#373937")
-    g.poly([(-.88, -.51), (-.43, -.68), (.54, -.51), (.85, -.15),
-            (.61, .46), (-.26, .62), (-.81, .25)], .44, .68, "#8C8A83")
-    g.poly([(-.63, -.42), (.38, -.48), (.65, -.10), (.45, .34),
-            (-.39, .49), (-.62, .15)], .68, .93, "#97958B")
-    for x in (-.14, .14):
-        g.ell((x, -.04, 1.25), (.125, .147, .41), "#96948C", n=7, rings=5)
-    g.ell((0, -.035, 1.78), (.36, .22, .53), "#9B9990", n=9, rings=6)
+    g.group("博识楼前庭 · 深灰石狮与石基座")
+    _block(g, 0, 0, 3.2, 1.8, 0, 1.0, "#4B4D4B")
+    _block(g, 0, .12, 1.34, 1.04, 1.0, 1.92, "#5E615E")
+    _block(g, 0, -.10, 1.08, .90, 1.86, 2.14, "#5E615E")
+    _block(g, 0, -.28, .84, .70, 2.06, 2.54, "#5E615E")
+    _block(g, 0, -.65, .54, .26, 2.08, 2.36, "#5E615E")
+    _block(g, 0, -.24, .62, .50, 2.53, 2.60, "#5E615E")
     for side in (-1, 1):
-        g.beam((side * .26, -.025, 2.04), (side * .31, -.18, 1.56),
-               .10, "#96948C", n=6)
-    g.ell((.026, -.086, 2.37), (.16, .17, .21), "#A4A198", n=8, rings=5)
+        _block(g, side * .43, -.60, .30, .48, 1.0, 1.28, "#5E615E")
+        _block(g, side * .46, .30, .34, .42, 1.0, 1.46, "#5E615E")
+        _block(g, side * .40, -.24, .22, .24, 2.40, 2.60, "#555856")
+        _block(g, side * .43, -.28, .16, .22, 2.12, 2.48, "#555856")
 
-    g.group("六只石盆与球形绿篱")
-    for side in (-1, 1):
-        for i, x in enumerate((4.8, 7.53, 10.26)):
-            y = .20 + .11 * i
-            g.cyl((side * x, y, .345), .40, .55, "#AAA79E", n=10)
-            g.cyl((side * x, y, .63), .46, .125, "#BDBAB0", n=10)
-            g.ell((side * x, y, .96), (.43, .408, .43), "#526B37", n=10, rings=5)
+    g.group("博识楼前庭 · 四只石花钵与深绿灌")
+    for x in (-4.4, -2.8, 2.8, 4.4):
+        g.cyl((x, .05, .32), .37, .64, "#CFC8BA", n=12)
+        g.cyl((x, .05, .71), .45, .18, "#CFC8BA", n=12)
+        g.ell((x, .05, .88), (.39, .39, .30), "#385C39", n=10, rings=5)
+
+
+def _palm_planter(g):
+    g.group("博才楼 · 圆形石砌花坛")
+    n, ro, ri = 24, 3.2, 2.82
+    ob = [(ro * cos(tau * i / n), ro * sin(tau * i / n), 0.0) for i in range(n)]
+    ot = [(x, y, .45) for x, y, _ in ob]
+    it = [(ri * cos(tau * i / n), ri * sin(tau * i / n), .45) for i in range(n)]
+    ib = [(x, y, 0.0) for x, y, _ in it]
+    outer_sides = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+    top_sides = [(i + n, (i + 1) % n + n, (i + 1) % n + 2 * n, i + 2 * n)
+                 for i in range(n)]
+    inner_sides = [(i + 2 * n, (i + 1) % n + 2 * n, (i + 1) % n + 3 * n, i + 3 * n)
+                   for i in range(n)]
+    g.mesh(ob + ot + it + ib, outer_sides + top_sides + inner_sides, "#B9B2A2")
+    soil = [(2.80 * cos(tau * i / n), 2.80 * sin(tau * i / n)) for i in range(n)]
+    g.poly(soil, .36, .40, "#4B3B30")
 
 
 def court(campus):
     """Install the new pair of arc bridges, the two axes and the Bóshí forecourt."""
     for name, y in zip(("博学楼", "博闻楼"), _MAIN_Y):
         north = y > _COURT_Y
-        campus.put(8, f"{name} · 架空弧廊", (_COURT_X, y), _arc_bridge, pi if north else 0)
+        slogan = "考风考纪严明公正诚信" if north else "满怀信心沉着应考"
+        campus.put(8, f"{name} · 架空弧廊", (_COURT_X, y),
+                   lambda g, s=slogan: _arc_bridge(g, s), pi if north else 0)
         campus.reserve(_COURT_X, y, 18.7, 35.0)
         fold_y = y + (-1 if north else 1) * (14.5 + _RETURN_DEPTH / 2)
         for side, x in (("西", 565 + _RETURN_WIDTH / 2), ("东", 683 - _RETURN_WIDTH / 2)):
@@ -512,3 +633,9 @@ def court(campus):
     campus.reserve(761, 152.27, 39.4, 5.65)
     for x in (745.4, 776.6):
         campus.plants.plant(x, 152.65, 7.6, "platanus", z=.069)
+
+    px, py = 702.2, 235.0
+    campus.put(8, "博才楼西侧棕榈花坛", (px, py), _palm_planter)
+    campus.reserve(px, py, 7.2, 7.2)
+    campus.plants.plant(px - .85, py - .55, 7.5, "palm", z=.40)
+    campus.plants.plant(px + .75, py + .65, 9.0, "palm", z=.40)

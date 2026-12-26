@@ -17,10 +17,10 @@ Relative roof outlines follow the satellite. Dimensions are fitted to the
 campus plan, with photo-based elevations and a schematic window schedule.
 """
 
-from math import cos, hypot, pi, sin, tau
+from math import cos, hypot, pi, radians, sin, tau
 
 
-BRICK = "#985142"
+BRICK = "#8D4639"
 BRICK_SIDE = "#89483B"
 BRICK_SOUTH = "#A05745"
 STONE = "#D9D7D1"
@@ -29,7 +29,7 @@ BASE = "#B8B6B0"
 ROOF = "#949497"
 FRAME = "#394D55"
 REVEAL = "#69564D"
-GLASS = "#526F7D"
+GLASS = "#425D69"
 GLASS_LIGHT = "#718C98"
 GLASS_CURVE = "#607E8B"
 SPANDREL = "#8D9EA1"
@@ -594,7 +594,8 @@ def _north_pavilion(g):
                                      (19.47, 21.65)), 10, fill=.60, panes=2))
     _wall(g, "south", y0, (x0, x1, .43, 23.51), openings, BRICK, holes=(dock,))
     _glazing(g, "south", y0 + 1.11, dock, 5, (0, .73, 1), doors=True)
-    _north_stele(g, x1 + 1.30, -6.22)
+    _north_stele(g, 86.0, -6.0)
+    _north_arc_bed(g, 86.0, -6.0)
 
     g.group("北馆弧面屋顶 · 弧檐后的设备列")
     g.poly(_north_outline(x0 + .27, x1 - .32, y0 + .25, y1 - .32, radius - .32),
@@ -607,24 +608,64 @@ def _north_pavilion(g):
 
 def _north_stele(g, x, y):
     g.group("北馆东门 · 镌字立石")
-    face = x + .59
-    footprint = [(x - .66, y - .61), (face, y - .48),
-                 (face, y + .41), (x - .47, y + .59)]
-    middle = [(x - .49, y - .46), (face, y - .43),
-              (face, y + .40), (x - .49, y + .51)]
-    top = [(x - .40, y - .25), (face, y - .26),
-           (face, y + .22), (x - .37, y + .26)]
-    vertices = [(*p, z) for pts, heights in ((footprint, (0.,) * 4), (middle, (1.65,) * 4),
-                                              (top, (2.15, 2.4, 2.21, 2.38)))
-                for p, z in zip(pts, heights)]
-    faces = [(0, 3, 2, 1), (8, 9, 10), (8, 10, 11)]
-    for start in (0, 4):
-        faces.extend((start + i, start + (i + 1) % 4, start + (i + 1) % 4 + 4,
-                      start + i + 4) for i in range(4))
-    g.mesh(vertices, faces, "#8C8981")
-    for index, char in enumerate("圖書館"):
-        g.text(char, (face + .004, y - .05, 1.57 - index * .49),
-               .39, REVEAL, angle=pi / 2)
+    # Irregular natural boulder: 1.4m thick along X, 3.4m wide along Y, 2.5m high.
+    # East inscription face stays planar at x + .70 facing the approach viewer.
+    base_xy = [(x + .70, y - 1.45), (x + .70, y + 1.45), (x + .35, y + 1.70),
+               (x - .55, y + 1.66), (x - .70, y + .20), (x - .62, y - 1.62)]
+    mid_scale = (.96, .98, 1.01, .99, .96, .98)
+    top_z = (2.42, 2.50, 2.46, 2.34, 2.28, 2.38)
+    mid_xy = [(x + (px - x) * mid_scale[i], y + (py - y) * mid_scale[i])
+              for i, (px, py) in enumerate(base_xy)]
+    top_xy = [(x + .70, y - 1.42), (x + .70, y + 1.40), (x + .28, y + 1.62),
+              (x - .48, y + 1.54), (x - .62, y + .18), (x - .54, y - 1.50)]
+    vertices = ([(px, py, 0.0) for px, py in base_xy]
+                + [(px, py, 1.72) for px, py in mid_xy]
+                + [(px, py, zz) for (px, py), zz in zip(top_xy, top_z)])
+    faces = [(5, 4, 3, 2, 1, 0), (12, 13, 14, 15, 16, 17)]
+    for start in (0, 6):
+        for i in range(6):
+            j = (i + 1) % 6
+            faces.append((start + i, start + j, start + j + 6, start + i + 6))
+    g.mesh(vertices, faces, "#A8A397")
+    face_x = x + .702
+    for char, zc in (("圖", 1.95), ("書", 1.26), ("館", .57)):
+        g.text(char, (face_x, y, zc), .56, "#6E4338", angle=pi / 2)
+
+
+def _north_arc_bed(g, x, y):
+    """Curved low shrub bed around the east side of the library stele."""
+    g.group("北馆东门 · 立石弧形矮花坛")
+    r_in, r_out, h = 4.9, 6.1, .45
+    a0, a1 = radians(-82.0), radians(82.0)
+    steps = 56
+
+    def ring_strip(ra, rb, za, zb, color):
+        for i in range(steps):
+            t0 = a0 + (a1 - a0) * i / steps
+            t1 = a0 + (a1 - a0) * (i + 1) / steps
+            pts = [(x + ra * cos(t0), y + ra * sin(t0)),
+                   (x + rb * cos(t0), y + rb * sin(t0)),
+                   (x + rb * cos(t1), y + rb * sin(t1)),
+                   (x + ra * cos(t1), y + ra * sin(t1))]
+            g.poly(pts, za, zb, color)
+
+    # Outer and inner stone curbs with raised coping, dark soil, and clipped hedge.
+    ring_strip(r_out - .14, r_out, 0.0, h, "#C6C1B5")
+    ring_strip(r_in, r_in + .14, 0.0, h, "#C6C1B5")
+    ring_strip(r_in + .14, r_out - .14, 0.0, .28, "#4B3E32")
+    ring_strip(r_in + .15, r_out - .15, .28, .42, "#345B37")
+    for t in (a0, a1):
+        ux, uy = cos(t), sin(t)
+        nx, ny = -uy * .07, ux * .07
+        p0 = (x + r_in * ux, y + r_in * uy)
+        p1 = (x + r_out * ux, y + r_out * uy)
+        quad = [(p0[0] - nx, p0[1] - ny), (p1[0] - nx, p1[1] - ny),
+                (p1[0] + nx, p1[1] + ny), (p0[0] + nx, p0[1] + ny)]
+        g.poly(quad, 0.0, h, "#C6C1B5")
+    for i in range(57):
+        t = a0 + (a1 - a0) * i / 56
+        rm = (r_in + r_out) * .5
+        g.ell((x + rm * cos(t), y + rm * sin(t), .42), (.24, .24, .09), "#345B37", 6, 3)
 
 
 def _north_brick(g):

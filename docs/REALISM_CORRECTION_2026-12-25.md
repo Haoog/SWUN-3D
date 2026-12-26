@@ -1,5 +1,48 @@
 # 北区现实性更正：风雨球场、西北门与排球·羽毛球场馆（2026-12-25）
 
+> **2026-12-26 Wave 3 优先更正（取代下文 2026-12-25 旧结论与 `MEM-REALISM-006`）**
+>
+> 下文 2026-12-25 记录（及其提交 `e436aa15`、06 号长期记忆）仅作历史档案保留，**不再作为当前模型的验收依据**。Wave 3 经最新卫星复核、720 实景与用户裁决重新核定总图，并由整合智能体在真实 Blender 5.3.0 重导后通过全部自动门禁。当前有效长期记忆为 **`MEM-REALISM-007`**（`docs/memory/entries/mem-realism-007-北区空间真相与全校材质-树木-路网修正.md`）。
+>
+> **本轮仍未完成的事项**：按任务纪律，整合阶段未运行 Chromium/截图（截图与逐张肉眼验收交由独立验收者 R 执行），**本轮尚未发布上线**；下文第 4、6 节的截图与线上 SHA-256 属于 2026-12-25 历史发布版本，不代表当前工作区。
+
+## 2026-12-26 当前已核实的模型真值（Wave 3）
+
+| 对象 | 12-25 旧结论（已作废） | 2026-12-26 Wave 3 真值 | 代码 / 自动门禁 |
+| --- | --- | --- | --- |
+| 风雨球场外壳与场地 | 蓝灰平屋面 `#6C89A8` + 6 格采光窗；场地 `#586D85/#B65F54` | 奶油色单拱外屋面 `#DECAB0`、深棕金属格栅底面 `#5E4B42`、六道横向采光带（`#AEBAB2/#E5EBE4`）；4 片 `#536575` 灰蓝芯（恰 8 个三角形）+ `#AE5A4A` 砖红边；中心 `(69.2,476.7)`、`68.1×41.7`、角 `-0.5778` | `src/windcourt.py`；`patch_windcourt.py --check`、`atlas.test.mjs` |
+| 北区室外篮球场 | 5 列 × 2 排 10 片（中心 `(37,214)`） | 5 列 × 3 排 **15 片**（中心 `(39.5,212.5)`、pitch 18×31、划线 15×28，红边 `#C4362A` 绿芯 `#2E875B`）；真实围网开口：南 `x=39.5±2.0`、两侧 `y=197/228±2.0`，北界实网；`court.start=[39.5,y0-2.1]`、`walkingView` 朝北 | `src/athletics.py`、`atlas/data.mjs` `prepareCourts`；`t315`/`t750` 与 3D 围网射线断言 |
+| 北区排球·羽毛球场馆（L 馆） | 中心 `(27,312)` / `(34.5,309.5)`、38/28 天窗、“V 形缺口” | 中心 `(35.5,307.5)`、`106×83`，7 点世界 `OUTLINE`（凸分解 `CONVEX_PARTS`）；19 个天窗（西 4 格 `8×18` + 东 15 格 `6.5×11`，`#6A747B`）+ 青色采光区 `#3FB4A0`；屋面 `#8CA5B3/#6A8189/#E3EBEF` | `src/northhall.py`、`atlas/src/map.js`；`patch_windcourt --check`、`atlas.test.mjs`（`data-skylights="19"`） |
+| 北区乒乓球场（蓝厅）与膜亭 | 中心 `(46.7,425.6)`、`78.8×60.9`、天窗 18×9、大灰平顶附属房 | 蓝厅中心 `(46.4,426.2)`、`75×57`、角 `-0.5778`，6 个 `14×8` 深灰 `#5E707E` 天窗（局部 x=±15）+ 钢蓝屋面 `#5E7898`；西侧 `(-16,356.5)` 为 `21×13` 长方波浪膜结构亭（6 根钢柱） | `src/bluehall.py`、`src/northaux.py`；地图 14×8/`#5e707e` 断言 |
+| 西北门、西南门与检索 | 在 `x≈-74.7` 建保安亭+四坡顶+跨路栏杆，POI `northwest-gate` 别名含西南门/西门 | 用户裁决**学校无西北门保安亭**：`nwgate.py` no-op，`西北门` mesh/component/POI 全部清零（forbidden 断言）；不把 `(-72,145.5)` 假位置改名洗白，也不盲建未定位的西南门；720 #40 西南门保持 `confidence="unresolved"`、禁用同机位硬比对（65 机位 OBB 检查仍全检） | `src/nwgate.py`、`atlas/src/places.js`、`atlas/test/static.test.mjs`、`atlas.test.mjs` |
+| 原幼儿园地块 | 建暖红砖 2 层幼儿园 | 不建幼儿园，改建**在建工地**：钢筋网底板与承台、错落裸土与西侧土堆、黄色塔式起重机（臂展投影约 64.3m）、蓝压顶夹芯板施工围挡（东侧留口 `Y[172,184]`） | `src/plan.py`；`幼儿园` forbidden 与塔吊存在性断言 |
+| 30 栋 / 敬文园北楼 | 宿舍 `dorm-30`（楼高下调至 4–6 层） | 改为 **Maker Center**：5 个体量、大红框门洞与玻璃大堂（`'MAKER CENTER'` 白字）、灰色条纹角楼、18 车位停车场；宿舍 POI 由 31 组变为 30 组（移除 `dorm-30`），新增 `maker-center` 点位（`anchor=[134,545,20]`、`start=[110,508]`） | `src/plan.py`、`atlas/src/places.js`；`atlas.test.mjs` 归属与 t750 检查 |
+| 民大路隧道与路网 | 西侧坡起 `x=-42`、东侧 `563→848` | `corridor.py`：`WEST_RAMP_START=95.65`、`WEST_RAMP_END=109.65`、`EAST_RAMP_START=646.0`、`EAST_RAMP_END=660.0`（地下段约 `x∈[109.65,646]`，地面平层沥青 `SURFACE_Z=0.04`），`promenade.DECK_WEST=112.5`；`northroads.py` 30 CAR + 23 PED 核验路网；博才路西移至 `x=688`（w4.5）；`x=170.5` 新增 7m 沥青路替代旧 4m 步道 | `src/corridor.py`、`src/promenade.py`、`src/northroads.py`；`check_site.py`、路网 BFS（自真实折点 `(105,142)`）测试 |
+| 树木、材质与湖水 | 树冠尖刺亮绿、苗圃多边形约 189.8 万；湖水 `#355f5b` | 新叶色板 + `std/lite` LOD（`lite` 精确 164 多边形）：苗圃 3422 棵、替身多边形口径 **979,559**（≤135 万硬顶），Blender 实测苗圃实例总三角面 **1,538,404**，全场实例多边形由 3,752,625 降至 **2,842,070**（-24.3%）；85 棵紫叶李 `redbud`；`glassPalette` 补 `425d69`、`redbud` 分支返回 `kind=2`（树干/涂白 `0`）；网页湖水 `#3B5443`、混合 `.05+.32*fresnel`；`surfaces.py` 补砖 `#8D4639`、沥青 `#525C62`（未入 `_SQUARE`） | `src/planting.py`、`src/treelayout.py`、`atlas/src/atmosphere.js`、`atlas/src/render.js`、`src/surfaces.py`；`material-classify.test.mjs` |
+| 超市 / 食堂锚点与门禁 | 超市 `(758,123,42,16)` 压民大路走廊却未被 `check_site` 检出 | 二食堂 `(206,-153,58,35)`、超市移至避撞折中位 `(677.0,158.2,34,12)`（`places.js` 成对设 `anchor=[677.0,158.2,8]`、`start=[677.0,140.0]` 避免 `data.mjs` 8–100m 自动平移）；`check_site.py` 用 `northhall.CONVEX_PARTS`、北田径场 `trk_poly+bg_poly`、保留 `min(w,5)`，新增真实沥青压路、民大路走廊 `Y[108,136]`、专用 `right_of_way_reserves`（重叠 >0.25m² 报错）与围墙穿球场=0，并内置每次运行必跑的故障注入自检 | `src/plan.py`、`src/dining.py`、`src/build.py`、`src/check_site.py` |
+
+### 2026-12-26 本地构建与自动门禁实测（Wave 3 整合）
+
+- Blender 5.3.0（单进程串行 `-t 4`）`src/build.py` → exit 0（16s）：`component_count=143, mesh_objects=10290, unique_polygons=962025, total_polygons=2842070, trees_and_shrubs=3422`；`src/export.py` → exit 0（2s）：`Packed 1103 unique meshes, 10289 instances. 12.58 MB`。
+- `check_site.py`：`155 envelopes, 545 path segments, 0 warnings`（含故障注入自检通过）；`patch_windcourt.py --check`：`风雨球场校正层检查通过`；`node --test atlas/test/*.test.mjs`：**101/101 pass, 0 fail**；`npm --prefix viewer test`：**3/3 pass**；`node --test tools/memory/memory.test.mjs`：**3/3 pass**；`node tools/memory/check.mjs`：通过（15 条目）。
+- 拆分构建：`node atlas/build.mjs --no-movies --split-assets --output site/index.html` → `0.93 MiB，84 处地点，2 处室内`；CI 同源临时构建 `cmp` 与元数据比对全部一致，`work/scene.gz` 与 `site/assets/scene.json` 字节数与 SHA-256 完全一致。
+- 四个核心资源（bytes / SHA-256）：
+  - `work/scene.gz`：`12584086` / `08875d81f402729f14a05b21dc65300cbe3df8b59902e7d334967857e8c2ce7b`
+  - `site/assets/scene.json`：`12584086` / `08875d81f402729f14a05b21dc65300cbe3df8b59902e7d334967857e8c2ce7b`
+  - `site/index.html`：`973226` / `180e4b8cf96cf82f031092a976ec40103ecf20a731dc6e528b5a21d92d046754`
+  - `site/assets/atlas-details.json`：`923536` / `8300fa82ed6f81393c873a9af7af81d5ea97ba3bc1bb5b75d497b828bd5cff39`
+
+### 待独立验收者 R 与后续轮裁决的边界（如实记录，不粉饰）
+
+1. 超市新址 `(677,158.2)` 是从原 `(758,123)` 西移约 81m、北移 35.2m（直线约 88.3m）的避撞折中落位，未做 720 同机位实景保真确认：须由 R 用 `#56`（`[677,140]`、`yawBase=12`）与 720 `#56 后勤服务大厅` 对比后报 Boss 裁决。
+2. `#40 西南门` 真实三脚架坐标仍未钉死，保持 `unresolved`，本轮未新建西南门门楼；旧 `[108,275]` 坐标仅占位。
+3. 既有冲突本轮按裁决不盲改，待 R 实拍评估严重度后立项下轮处理：大件路文星段 `w=23` 沥青伸入南区网球场南半部（重叠面积约 `400.96m²`）；博识楼纵向连廊与 `y=186` 沥青 2D 包络重叠（3D 实测跨沥青净高 `3.47m`、无立柱落沥青，已按架空结构列入显式白名单）；六食堂门前路端与六食堂包络 `0.269m` 既有擦边（`min(w,5)` 口径为 0 警告）。另东北边界局部墙段距 `(839,159)-(805,353)` 路缘约 0.2–0.3m 擦边，建议 R 顺带截图查看。
+4. Maker Center 形制（大红框门洞+停车场+5 体量）、`#53` 红色钢桁架人行桥与榴籽门楼 `shiliuzi` 位置形制属后续复核项（本轮 `shiliuzi` 有意未改）。
+
+---
+
+以下为 2026-12-25 历史版本记录（正文原样保留，结论已被上方 Wave 3 更正取代）：
+
 用户查看线上模型后指出两处明显失真：**风雨球场周边整片区域与真实不符**、**西北门（保安亭）缺失**。回查发现上一轮《全校 65 点位 720yun 实景对照》存在三处误判：
 
 1. 把风雨球场**棚内深棕格栅底面**误当作建筑外屋面，导致外屋面被改成暖棕弧顶；

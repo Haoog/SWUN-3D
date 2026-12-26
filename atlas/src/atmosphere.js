@@ -10,8 +10,35 @@ import { prepareSurfaces } from './panes.js';
 export const seasons = ['spring','summer','autumn','winter'];
 const ground = new Set([0x89aa65,0x85ab64,0x92af71,0x678551,0x647564,0x89a865,0x7e9d60,0x93aa66,0x7a9954,0x95b372]);
 const roads = new Set([0x57616a,0x424d5b,0x586470,0x58616a,0x63727a,0x525c62,0x5c6568,0x5b6569]);
+const hexSet = (text) => new Set(text.split(/\s+/).filter(Boolean).map((h) => parseInt(h, 16)));
+// Glazing hexes authored by the building exporters. Facades such as dorm
+// `外立面与入口` mix window panes with masonry without naming a window group.
+const glassPalette = hexSet(`
+  475a60 56666c 45606f 647782 4f6470
+  465459 3d4e54 5e6b71 4f5d65 607078 5f676a 38464f 758a8c 75848c 646e75
+  526d7c 627f90 5b7689 688395
+  3f5a6b 4a6678 557283 446072 64818f 75929f 6b8998 567280
+  526f7d 718c98 607e8b 3d525c
+  4c7089 567b93 4f748c 354f65 61829a
+  425862 4d6370 506a77 536d77 3c525e
+  526972 3b515d 657b81
+  294155 2d4559 2a4358 304b61 21394d 263f53 2a4258 253d50
+  4a626c 52686a 577680 3f5960 5b6c74
+  6e7b80 b9c7d2
+  559ac8 599fca 5299c8 4c91be 589dcc 5aa2ca 579bc6 4f93c1
+  425d69
+`);
+// Frames, mullions, metal panels, louvres and wall skins share blue-grey tones
+// with glazing; they must stay solid so window seeds never grow blinds on them.
+const nonGlassPalette = hexSet(`
+  4f585b 363e44 3f4e58 394d55 343d42 3e4848 566773 687477 6b7373
+  505c60 39474c 35434c 43494d 4c5c66 778895 263641 a7b5bc b2bcc4 8d9ea1
+  526064 32566a 233944 353d43 5e7898 4f6885 748d95 6a8189 decab0
+`);
+const skylightGlass = hexSet(`b9c7d2 6e7b80 52686a`);
 export function classify(name) {
   if (/^(苗圃_|树种_|植栽_)/.test(name)) {
+    if (name.includes('redbud')) return (r,g,b) => (r-g>22 && b-g>8 && r<125) ? 2 : 0;
     const species = name.includes('ginkgo') ? 3 : name.includes('broad') ? 4 :
       name.includes('platanus') ? 5 : 2;
     return (r,g,b) => (g>r*.98 && g>b*1.1 && r<224) ? species : 0;
@@ -28,19 +55,38 @@ export function classify(name) {
   const outside = /^(地形|校园|广场|铺地|民大路|绿地|南门|梦云湖|映月潭|体育|生活|腾飞广场)|田径场|篮球场|网球场|排球场|风雨球场|游泳池|足球/.test(name);
   const glass = /窗|幕墙|玻璃/.test(name);
   const roof = /屋顶|屋面|女儿墙|楼顶/.test(name);
+  const metalRoof = /金属(?:外)?屋面|外屋面|金属顶|钢屋面/.test(name);
+  const skylightRoof = roof && /天窗/.test(name);
+  const plainRoof = roof && !skylightRoof;
+  const structureOutside = outside && /金属|屋面|屋顶|桁架|钢|柱|梁|檩条|格栅|底面|划线|禁区|篮架|球网|围网|围栏|栏杆|护栏|场名牌|挑棚|采光/.test(name);
+  const outsidePaving = outside && !structureOutside;
   const masonry = /砖|墙|石材|石基|外廊|石柱|门廊|明德楼|慧智楼|博[识才学闻]楼|办公楼|宿舍|栋 · |行政楼|北侧住宅|连廊|教学楼|图书馆|同辉堂|群言堂|韵楼|剧场|食堂|智远楼/.test(name);
   return (r,g,b) => {
     const rgb=r*65536+g*256+b;
     if (fixture && r>=224 && g>202 && b>140) return 6;
     if (ground.has(rgb)) return 8;
     if (roads.has(rgb)) return 9;
-    if (roof && !glass && r>77 && Math.abs(r-b)<46) return 15;
-    if (outside) {
-      if (g>1.12*r && g>1.17*b) return 8;
-      return (r>140 && g>129 && b>105) ? 12 : 0;
+    if (metalRoof) {
+      if (skylightRoof && skylightGlass.has(rgb)) return 1;
+      return 0;
     }
-    if (glass && b>r*1.1 && b>=g-5 && b>65 && r<182) return 1;
-    if (b>r*1.19 && g>r*1.09 && b>g*.97 && b>63 && r<168) return 1;
+    if (plainRoof && r>77 && Math.abs(r-b)<46) return 15;
+    if (skylightRoof) {
+      if (skylightGlass.has(rgb)) return 1;
+      return 0;
+    }
+    if (outsidePaving || (structureOutside && glass)) {
+      if (g>1.12*r && g>1.17*b) return 8;
+      if (outsidePaving) return (r>140 && g>129 && b>105) ? 12 : 0;
+    }
+    if (structureOutside && !glass) {
+      if (g>1.12*r && g>1.17*b) return 8;
+      return 0;
+    }
+    if (!plainRoof && !nonGlassPalette.has(rgb)) {
+      if (glassPalette.has(rgb)) return 1;
+      if (glass && b>r*1.22 && b>=g+6 && b>62 && r<180) return 1;
+    }
     if (masonry && r>112 && r>g*1.25 && r>b*1.25 && g>b*.86 && g<148) return 13;
     if (masonry && r>122 && Math.abs(r-b)<44 && Math.abs(g-b)<33) return 14;
     return 0;
@@ -235,8 +281,7 @@ const surfaceColor = `
       baseLight+=solar*(.004+.008*bayVariation)*floorSeam*(1.-.62*evening);
     }
     if(kind==15) {
-      diffuseColor.rgb*=.694+.213*siteNoise(uvSite*.614)+.218*siteNoise(uvSite*.104)
-        -.155*siteTile(uvSite*.353,.316*pxSite);
+      diffuseColor.rgb*=.84+.11*siteNoise(uvSite*.614)+.1*siteNoise(uvSite*.104);
       baseLight+=solar*sheenSite*(.022+.04*drizzle)*(.62+.38*cap)*(1.-.56*evening);
     }
     if (winter>.5 && kind!=11) {

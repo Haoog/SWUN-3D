@@ -5,7 +5,7 @@ front faces local -Y. At the fifth hall the arcade is on -Y and the slit-window
 return is on +X. See the dining reference notes for the orientation evidence.
 """
 
-from math import cos, isfinite, pi, sin
+from math import atan2, cos, isfinite, pi, sin
 
 
 BRICK = "#A75746"
@@ -64,6 +64,15 @@ class _Face:
 
 def _centres(span, count):
     return [(index + 0.5 - count / 2) * span / count for index in range(count)]
+
+
+def _u_span(face, x0, x1):
+    a, b = x0 * face.run[0], x1 * face.run[0]
+    return (a, b) if a <= b else (b, a)
+
+
+def _u_at(face, lx):
+    return lx * face.run[0]
 
 
 def _wall_band(face, a, b, z0, z1, holes, brick, depth=0.40):
@@ -447,10 +456,6 @@ def _one(g, w, d, f, v):
     g.group("面向舍区的北侧窗与入口")
     north = _Face(g, NORTH, w, d)
     north.solid(-bay, bay, 2.88, 3.13, stop - half_d, 0.026, GRANITE)
-    for u in _centres(bay * 2, 5):
-        width = bay * 0.32
-        _glazing(north, u - width / 2, u + width / 2, 0.27, 2.87,
-                 stop - half_d + 0.026, DOOR_GLASS, divisions=2)
     if f > 1:
         for u in _centres(bay * 2, 6):
             width = bay * 0.23
@@ -460,14 +465,71 @@ def _one(g, w, d, f, v):
     _block(g, -half_w, half_w, -half_d, half_d, height, height + 0.18, "#777972")
     _block(g, -w * 0.14, w * 0.10, -d * 0.12, d * 0.11, height + 0.18,
            height + 0.34, "#8C9798")
-    g.group("一食堂 · 白色入口框与附属商业界面")
-    _block(g, -bay * 1.18, bay * 1.18, half_d - .36, half_d + .26,
-           3.08, 3.35, STONE_LIGHT)
-    _glazing(north, -bay * 1.10, bay * 1.10, .35, 2.98,
-             stop - half_d + .02, "#3B5E66", divisions=6, trim=.09)
-    for x in (-half_w * .78, half_w * .78):
-        g.box((x, half_d + .10, 2.1), (.28, .34, 3.72), STONE_LIGHT)
-    g.box((0, half_d + .92, 3.58), (bay * 2.45, 1.52, .18), BLACK)
+    g.group("一食堂 · 红砖柱深灰挑檐与玻璃店面")
+    shop_c = -w * .09
+    shop_half = w * .165
+    sa, sb = shop_c - shop_half, shop_c + shop_half
+    glass_off = stop - half_d + .04
+    _glazing(north, sa + .25, sb - .25, .32, 3.06, glass_off,
+             "#38535C", divisions=6, trim=.10, frame="#252E32")
+    piers = 5
+    col_c = 1.25
+    for i in range(piers + 1):
+        u = sa + (sb - sa) * i / piers
+        pier = .62 if i in (0, piers) else .52
+        north.solid(u - pier / 2, u + pier / 2, .27, 3.46,
+                    col_c - pier / 2, col_c + pier / 2, BRICK)
+        north.solid(u - pier * .56, u + pier * .56, .27, .56,
+                    col_c - pier * .56, col_c + pier * .56, GRANITE)
+    north.solid(sa - .35, sb + .35, 3.12, 3.46,
+                stop - half_d - .06, col_c + .31, "#3C4245")
+    north.solid(sa - .65, sb + .65, 3.46, 3.84,
+                stop - half_d - .06, 2.20, "#3C4245")
+    north.solid(sa - .68, sb + .68, 3.40, 3.48,
+                2.10, 2.22, "#262B2E")
+    for step_x in (shop_c - shop_half * .52, shop_c + shop_half * .48):
+        _block(g, step_x - 2.1, step_x + 2.1, half_d + .05, half_d + 1.35,
+               0, .27, GRANITE)
+
+    g.group("一食堂 · 侧山墙外挂银灰钢梯")
+    stair_x0, stair_x1 = -half_w - 2.32, -half_w - .10
+    mid_x = (stair_x0 + stair_x1) / 2
+    ya, ym, yb = -5.4, .6, 8.4
+    z0, zm, z1 = .27, 2.22, 4.17
+    steel = "#C9CFD0"
+    rail = "#B9C1C3"
+    _block(g, stair_x0, stair_x1, ym - .6, ym + .6, zm - .09, zm, steel)
+    _block(g, stair_x0, stair_x1, yb - .2, yb + 1.3, z1 - .09, z1, steel)
+    lanes = (
+        (stair_x0, mid_x - .06, ya, z0, ym - .6, zm),
+        (mid_x + .06, stair_x1, ym + .6, zm, yb - .2, z1),
+    )
+    for lx0, lx1, a_y, a_z, b_y, b_z in lanes:
+        run = b_y - a_y
+        rise = b_z - a_z
+        count = 11
+        for k in range(count):
+            t0 = k / count
+            ty0 = a_y + run * t0
+            tz = a_z + rise * (k + 1) / count
+            _block(g, lx0 + .03, lx1 - .03, min(ty0, ty0 + run / count),
+                   max(ty0, ty0 + run / count) + .03,
+                   tz - .05, tz, "#D4D8D8")
+        for x in (lx0 + .05, lx1 - .05):
+            g.beam((x, a_y, a_z - .06), (x, b_y, b_z - .06), .055, steel, 6)
+            g.beam((x, a_y, a_z + .92), (x, b_y, b_z + .92), .035, rail, 6)
+            for k in range(0, count + 1, 2):
+                t = k / count
+                py, pz = a_y + run * t, a_z + rise * t
+                g.beam((x, py, pz), (x, py, pz + .92), .026, rail, 6)
+    for x in (stair_x0 + .05, stair_x1 - .05):
+        for py, pz in ((ya, z0), (ym - .55, zm), (ym + .55, zm), (yb + 1.2, z1)):
+            g.beam((x, py, 0), (x, py, pz + .92), .03, rail, 6)
+        g.beam((x, ya, z0 + .92), (x, ym - .55, zm + .92), .035, rail, 6)
+        g.beam((x, ym + .55, zm + .92), (x, yb + 1.2, z1 + .92), .035, rail, 6)
+    for py, z_hi in ((ym - .55, zm + .92), (yb + 1.2, z1 + .92)):
+        g.beam((stair_x0 + .05, py, z_hi), (stair_x1 - .05, py, z_hi), .035, rail, 6)
+    g.box((-half_w + .03, yb + .5, z1 + 1.0), (.06, 1.2, 2.0), DOOR_GLASS)
 
 
 def _two(g, w, d, f, v):
@@ -483,21 +545,19 @@ def _two(g, w, d, f, v):
     g.poly(outline, 0, 0.32, PLINTH)
     g.poly(outline, 0.32, top, "#AB6454")
     g.group("北侧浅色挑檐与入口")
-    start = cross + w * 0.055
-    end = half_w - w * 0.07
-    span = end - start
-    _block(g, start, end, half_d - 0.06, half_d + 0.06, 3.20, 3.44, STONE)
+    start_lx, end_lx = -w * 0.155, w * 0.115
     north = _Face(g, NORTH, w, d)
-    for i, u in enumerate(_centres(span, 6)):
-        u -= (start + end) / 2
+    start, end = _u_span(north, start_lx, end_lx)
+    span = end - start
+    for i in range(6):
+        u = start + span * (i + 0.5) / 6
         width = span * 0.118
         bottom = 0.32 if 1 <= i <= 4 else 0.98
         _glazing(north, u - width / 2, u + width / 2, bottom, 3.20,
                  0.016, DOOR_GLASS, divisions=2)
     if f > 1:
-        north.solid(-end, -start, 4.41, 4.61, -0.006, 0.10, "#ABA89C")
-        for u in _centres(span, 4):
-            u -= (start + end) / 2
+        north.solid(start, end, 4.41, 4.61, -0.006, 0.10, "#ABA89C")
+        for u in (start + span * (i + 0.5) / 4 for i in range(4)):
             width = span * 0.222
             _glazing(north, u - width / 2, u + width / 2, 4.61, 7.47,
                      0.016, GLASS, divisions=3, trim=0.06)
@@ -508,15 +568,26 @@ def _two(g, w, d, f, v):
     for u in _centres(w * 0.32, 3):
         _block(g, u + w * 0.05 - w * 0.038, u + w * 0.05 + w * 0.038,
                -d * 0.10, d * 0.13, top + 0.17, top + 0.30, "#636862")
-    g.group("二食堂 · 白砖商铺带与英文标识底板")
-    _block(g, start, end, half_d + .065, half_d + .22, .35, 3.17, STONE_LIGHT)
-    for i, u in enumerate(_centres(span, 6)):
-        u -= (start + end) / 2
-        width = span * .118
-        _glazing(north, u - width / 2, u + width / 2, .48, 3.05,
-                 .24, "#3E626A", divisions=2, trim=.07)
-    _block(g, (start + end) / 2 - span * .29, (start + end) / 2 + span * .29,
-           half_d + .29, half_d + .38, 3.25, 3.68, "#405A59")
+    g.group("二食堂 · 红砖柱店面窗格与白砖带")
+    north.solid(start - .3, end + .3, .30, .58, -.04, .20, STONE)
+    win_w = span / 6 * .80
+    for u0 in (start, end):
+        north.solid(u0 - .26, u0 + .26, .30, 3.16, -.04, .24, BRICK)
+    for i in range(1, 6):
+        pu = start + span * i / 6
+        north.solid(pu - .27, pu + .27, .32, 3.16, -.04, .24, BRICK)
+    for i in range(6):
+        u = start + span * (i + 0.5) / 6
+        _glazing(north, u - win_w / 2, u + win_w / 2, .58, 3.12,
+                 .05, "#38535C", divisions=3, trim=.08, frame="#252E32")
+    north.solid(start - .45, end + .45, 3.14, 3.32, -.04, .62, "#3C4245")
+    north.solid(start - .2, end + .2, 3.32, 4.32, -.04, .12, STONE_LIGHT)
+    text_angle = atan2(north.run[1], north.run[0])
+    span_lx = end_lx - start_lx
+    g.text("Students", north.point(_u_at(north, start_lx + span_lx * .24), 3.82, .14),
+           .48, "#C7A254", text_angle)
+    g.text("Food", north.point(_u_at(north, start_lx + span_lx * .70), 3.82, .14),
+           .48, "#C7A254", text_angle)
 
 
 def _three(g, w, d, f, v):
@@ -548,50 +619,86 @@ def _three(g, w, d, f, v):
                      0.018, GLASS, divisions=2, trim=0.07)
     g.group("北侧浅灰马赛克外壳与尖山墙门厅")
     shell_top = top - .20
-    _block(g, -half_w * .86, half_w * .86, half_d - .02, half_d + .10,
+    shell_a, shell_b = -w * .02, w * .19
+    _block(g, shell_a, shell_b, half_d - .02, half_d + .10,
            .34, shell_top, "#D4D5CF")
-    # Fine tile joints are baked as single-colour strips so the small mosaic
-    # reads from the road without relying on a texture asset.
-    for x in (-half_w * .86 + (half_w * 1.72) * i / 18 for i in range(1, 18)):
+    for i in range(1, 9):
+        x = shell_a + (shell_b - shell_a) * i / 9
         g.box((x, half_d + .105, (shell_top + .34) / 2),
               (.023, .016, shell_top - .34), "#BDC1BD")
     for z in (.34 + (shell_top - .34) * i / 14 for i in range(1, 14)):
-        g.box((0, half_d + .106, z),
-              (half_w * 1.72, .016, .023), "#BDC1BD")
+        g.box(((shell_a + shell_b) / 2, half_d + .106, z),
+              (shell_b - shell_a, .016, .023), "#BDC1BD")
 
-    portal_x = w * .18
-    portal_half = 2.16
-    portal_z = 4.86
-    front_y = half_d + .115
-    g.box((portal_x, half_d + .13, 1.86), (3.55, .16, 3.10), "#334B50")
-    g.box((portal_x, half_d + .22, 1.86), (3.88, .16, 3.36), "#BA744E")
-    g.box((portal_x, half_d + .32, 1.86), (3.26, .08, 2.86), "#3A555D")
-    for x in (portal_x - 1.00, portal_x, portal_x + 1.00):
-        g.box((x, half_d + .375, 1.79), (.10, .08, 2.72), "#C68158")
-    g.box((portal_x, half_d + .378, 2.65), (3.18, .08, .095), "#C68158")
-    g.box((portal_x, half_d + .378, 1.08), (3.18, .08, .095), "#C68158")
+    portal_x = w * .055
+    portal_half = 2.50
+    eave_z, ridge_z = 4.86, 7.10
+    half_span = portal_half + .45
+    wall_y = half_d
+    eave_y = wall_y + 3.2
+
+    g.group("三食堂 · 双坡挑檐门厅")
+    g.box((portal_x, wall_y + .14, 1.62), (3.72, .16, 3.24), "#BA744E")
+    g.box((portal_x, wall_y + .24, 1.55), (3.24, .10, 2.86), "#334B50")
+    for dx in (-1.08, 0, 1.08):
+        g.box((portal_x + dx, wall_y + .30, 1.52), (.10, .08, 2.70), "#C68158")
+    g.box((portal_x, wall_y + .30, 2.58), (3.16, .08, .10), "#C68158")
+    for side in (-1, 1):
+        xb = portal_x + side * half_span
+        if side < 0:
+            lo_x, hi_x = xb, portal_x
+            z_lo, z_hi = eave_z, ridge_z
+        else:
+            lo_x, hi_x = portal_x, xb
+            z_lo, z_hi = ridge_z, eave_z
+        thick = .17
+        bv = [(lo_x, wall_y, z_lo - thick), (hi_x, wall_y, z_hi - thick),
+              (hi_x, eave_y, z_hi - thick), (lo_x, eave_y, z_lo - thick)]
+        tv = [(lo_x, wall_y, z_lo), (hi_x, wall_y, z_hi),
+              (hi_x, eave_y, z_hi), (lo_x, eave_y, z_lo)]
+        faces = [tuple(reversed(range(4))), tuple(range(4, 8))]
+        faces += [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)]
+        g.mesh(bv + tv, faces, "#626661")
     g.mesh([
-        (portal_x - portal_half - .30, front_y, portal_z - .05),
-        (portal_x + portal_half + .30, front_y, portal_z - .05),
-        (portal_x, front_y, portal_z + 1.74),
+        (portal_x + half_span - .45, eave_y - .12, eave_z),
+        (portal_x - half_span + .45, eave_y - .12, eave_z),
+        (portal_x, eave_y - .12, ridge_z - .18),
     ], [(0, 1, 2)], "#D9DAD4")
     for side in (-1, 1):
-        g.beam((portal_x + side * (portal_half + .30), front_y + .05, portal_z - .05),
-               (portal_x, front_y + .05, portal_z + 1.74), .13, "#C6C9C4", n=6)
-    g.beam((portal_x - portal_half - .30, front_y + .05, portal_z - .05),
-           (portal_x + portal_half + .30, front_y + .05, portal_z - .05),
-           .13, "#BDC2BF", n=6)
+        g.beam((portal_x + side * half_span, eave_y + .02, eave_z - .06),
+               (portal_x, eave_y + .02, ridge_z + .04), .105, "#7A4E31", 4)
+    g.beam((portal_x - half_span, eave_y + .02, eave_z - .06),
+           (portal_x + half_span, eave_y + .02, eave_z - .06), .10, "#7A4E31", 4)
+    g.beam((portal_x, wall_y, ridge_z - .16),
+           (portal_x, eave_y, ridge_z - .16), .09, "#7A4E31", 4)
+    for side in (-1, 1):
+        cx = portal_x + side * (portal_half - .36)
+        cy = eave_y - .52
+        _block(g, cx - .22, cx + .22, cy - .22, cy + .22, 0, .20, GRANITE)
+        _block(g, cx - .16, cx + .16, cy - .16, cy + .16, .20, eave_z - .06, "#E4E0D5")
+    _block(g, portal_x - portal_half - .1, portal_x + portal_half + .1,
+           wall_y + .05, eave_y - .25, 0, .16, GRANITE)
 
-    # The north elevation carries the vertical canteen name beside the portal.
+    g.group("三食堂 · 北立面星月斋题字与庭前小品")
     for i, char in enumerate("星月斋"):
-        g.text(char, (portal_x - 4.75, front_y + .05, 6.20 - i * 1.10),
-               .80, "#AD8D48", pi)
+        g.text(char, (portal_x + 4.8, half_d + .165, 6.20 - i * 1.10),
+               .80, "#D5B062", pi)
     g.cyl((-half_w * .68, half_d + .40, 1.02), .15, 2.04, "#6B4C39", n=8)
     g.ell((-half_w * .68, half_d + .40, 2.72), (.62, .62, .74), "#527946", n=8, rings=4)
     for i, x in enumerate((-w * .34, -w * .20, -w * .04, w * .18, w * .38)):
         y = half_d + 2.55 + .22 * sin(i * 1.4)
         g.cyl((x, y, .07), .49, .14, "#8F9089", n=16)
         g.ell((x, y, .49), (.46, .46, .43), "#AAA9A0", n=16, rings=8)
+
+    g.group("三食堂 · 前坪景观石")
+    stone_cx, stone_cy = -8.0, half_d + 10.0
+    base = [(-1.40, -.55), (-.85, -.90), (.55, -.88), (1.40, -.42),
+            (1.32, .52), (.62, .90), (-.68, .86), (-1.38, .38)]
+    bottom = [(stone_cx + u, stone_cy + v, 0.0) for u, v in base]
+    top_ring = [(stone_cx + u * .78 + .08, stone_cy + v * .76 - .04, 1.90) for u, v in base]
+    n = len(base)
+    bfaces = [(i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n)]
+    g.mesh(bottom + top_ring, bfaces + [tuple(range(n, 2 * n))], "#686963")
 
 
 def _four(g, w, d, f, v):
@@ -641,48 +748,75 @@ def _four(g, w, d, f, v):
 
 
 def _service_hall(g, w, d, f, v):
-    """Green-glass service hall / Minda supermarket at the north approach."""
+    """Minda supermarket with brick plinth, ad windows and grey fascia."""
     half_w, half_d = w / 2, d / 2
-    top = 7.08
+    top = max(7.70, f * 3.85)
     south = _Face(g, SOUTH, w, d)
     east = _Face(g, EAST, w, d)
-    g.group("后勤服务大厅 · 红砖基座与商业体量")
-    _block(g, -half_w, half_w, -half_d, half_d, 0, .34, "#8E6D61")
-    _block(g, -half_w, half_w, -half_d + .18, half_d, .34, top, "#5C6E68")
-    _block(g, -half_w + .24, half_w - .24, -half_d + .22, half_d - .22,
-           top, top + .22, "#3B4849")
+    west = _Face(g, WEST, w, d)
+    north = _Face(g, NORTH, w, d)
+    g.group("后勤服务大厅 · 红砖墙裙与商业体量")
+    _block(g, -half_w, half_w, -half_d, half_d, 0, top, "#A85545")
+    for face in (south, east, west, north):
+        half_span = face.span / 2
+        face.solid(-half_span, half_span, 0, 1.0, -.04, .06, "#A64F3E")
+        face.solid(-half_span, half_span, 1.0, 1.08, -.04, .08, "#8E3E32")
+    _block(g, -half_w, half_w, -half_d, half_d, top, top + .24, "#3E4245")
 
-    g.group("后勤服务大厅 · 绿色蓝玻璃商业幕墙")
-    span = w - 1.3
-    _glazing(south, -span / 2, span / 2, .42, 3.56, -.026,
-             "#3C9B82", divisions=10, trim=.085, frame="#263C3C")
-    _glazing(south, -span / 2, span / 2, 3.66, 6.55, -.026,
-             "#2B7076", divisions=10, trim=.075, frame="#263C3C")
-    for x in _centres(span, 10):
-        south.solid(x - .032, x + .032, .42, 6.55, -.082, -.024, "#1F3B3D")
-    for u in (-half_w + .72, half_w - .72):
-        south.solid(u - .24, u + .24, .38, 6.62, -.11, -.02, "#D2D8C9")
+    g.group("后勤服务大厅 · 彩色玻璃橱窗与广告")
+    span = w - 1.8
+    bays = _centres(span, 12)
+    ad_colors = ("#79B56B", "#D8B84E", "#D86F57")
+    _glazing(south, -span / 2, span / 2, 1.08, 3.92, .04,
+             "#4A7B75", divisions=12, trim=.09, frame="#263538")
+    for i, u in enumerate(bays):
+        aw = min(2.0, span / 12 * .76) * (0.86 if i % 3 == 0 else 1.0)
+        ah = 1.95 + .35 * ((i * 5) % 3)
+        z0 = 1.22 + .16 * (i % 2)
+        south.solid(u - aw / 2, u + aw / 2, z0, min(z0 + ah, 3.78),
+                    .085, .115, ad_colors[i % 3])
+        if i % 3 != 1:
+            u2 = u + aw * .58
+            south.solid(u2 - .24, u2 + .24, 1.35, 2.95 + .18 * (i % 4),
+                        .085, .112, ad_colors[(i + 1) % 3])
+    for face in (east, west):
+        side_span = d - 2.6
+        _glazing(face, -side_span / 2, side_span / 2, 1.08, 3.60, .04,
+                 "#4A7B75", divisions=4, trim=.08, frame="#263538")
+        for i, u in enumerate(_centres(side_span, 4)):
+            face.solid(u - .62, u + .62, 1.25, 3.25,
+                       .085, .11, ad_colors[(i + (1 if face.side == WEST else 0)) % 3])
 
-    g.group("后勤服务大厅 · 黑色入口雨棚与首层橱窗")
-    _block(g, -w * .34, w * .34, -half_d - 1.02, -half_d - .05,
-           3.55, 3.82, "#202C31")
-    _block(g, -w * .34, w * .34, -half_d - .18, -half_d + .03,
-           3.82, 3.94, "#6C7E7B")
-    for x in (-w * .27, w * .27):
-        g.beam((x, -half_d - .72, .34), (x, -half_d - .72, 3.55), .075, "#D6D9D0", 8)
-    for u in _centres(w * .72, 5):
-        south.solid(u - .055, u + .055, .47, 2.95, -.11, -.045, "#D0D8C9")
-    _steps(g, w * .33, -half_d - 1.10, -half_d - .08)
-    _handrails(g, w * .33, -half_d - 1.10, -half_d)
+    g.group("后勤服务大厅 · 深灰楣板与白色店名")
+    for face in (south, east, west):
+        half_span = face.span / 2
+        face.solid(-half_span, half_span, 4.02, 5.12, -.05, .30, "#3E4245")
+    face_angle = atan2(south.run[1], south.run[0])
+    cn_u = -w * .14
+    g.text("民大超市", south.point(cn_u, 4.57, .318), .76, "#F5F3EA", face_angle)
+    g.text("Minda", south.point(cn_u + 3.6, 4.57, .318), .66, "#F5F3EA", face_angle)
+    _glazing(south, -span / 2, span / 2, 5.34, min(7.24, top - .30), .04,
+             "#3E646B", divisions=12, trim=.08, frame="#263538")
+    for face in (east, west, north):
+        side_span = face.span - (2.4 if face is north else 2.6)
+        _glazing(face, -side_span / 2, side_span / 2, 5.34, min(7.24, top - .30), .04,
+                 "#3E646B", divisions=max(3, int(side_span / 3.4)), trim=.08, frame="#263538")
 
-    g.group("后勤服务大厅 · 侧向橱窗与绿色招牌")
-    for side, face in ((1, east), (-1, _Face(g, WEST, w, d))):
-        _glazing(face, -half_d + 1.1, half_d - 1.1, 1.05, 3.22,
-                 -.032, "#3B8B83", divisions=4, trim=.07, frame="#253A3C")
-        for z in (5.22, 6.32):
-            face.panel(-half_d + 1.2, half_d - 1.2, z, z + .11, -.085, "#76B58D")
-    _block(g, -w * .24, w * .24, -half_d - .12, -half_d - .04,
-           5.95, 6.72, "#3D9C78")
+    g.group("后勤服务大厅 · 超市出入口绿匾与红踏步")
+    ent_u = w * .22
+    ent_w = min(8.6, w * .26)
+    south.solid(ent_u - ent_w / 2, ent_u + ent_w / 2, .36, 3.20, .12, .18, "#2B4A4D")
+    south.solid(ent_u - .05, ent_u + .05, .38, 3.18, .17, .21, "#1D3335")
+    for edge_u in (ent_u - ent_w / 2, ent_u + ent_w / 2):
+        south.solid(edge_u - .06, edge_u + .06, .36, 3.22, .14, .24, "#D8DCD4")
+    south.solid(ent_u - ent_w / 2, ent_u + ent_w / 2, 3.22, 3.98, .04, .40, "#2F8B67")
+    g.text("超市出入口", south.point(ent_u, 3.60, .418), .48, "#F2F0E4", face_angle)
+    step_half = ent_w * .44
+    for i in range(3):
+        y1 = -half_d - i * .50
+        y0 = y1 - .52
+        _block(g, ent_u - step_half, ent_u + step_half, y0, y1,
+               0, .36 - i * .12, "#9D4B40")
 
 
 _BUILDERS = {

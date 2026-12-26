@@ -19,40 +19,43 @@ function building({width,depth,ellipse}) {
 }
 
 export function drawFeature(feature) {
-  const {name,kind,center:[x,y],angle} = feature;
+  const {name,kind,center:[x,y],angle,width,depth} = feature;
   const transform = `translate(${x} ${-y}) rotate(${num(-(angle ?? 0)*180/Math.PI)})`;
   let contents;
   if (name === '风雨球场') {
-    const cells = [-21.45,-7.15,7.15,21.45].map((u) =>
-      `<rect class="windcourt-cell" x="${u-6.9}" y="-14.23" width="13.8" height="28.46" rx=".35"/>`).join('');
-    const skylights = [-14.15,14.15].flatMap((x) => [-11.7,0,11.7].map((y) =>
-      `<rect class="windcourt-skylight" x="${x-9.3}" y="${y-4}" width="18.6" height="8" rx=".45"/>`)).join('');
-    contents = `<g class="windcourt-map" data-court-count="4">
-      <rect x="-30.05" y="-21.5" width="60.10" height="43" rx="1.2" fill="#6c89a8" opacity=".9" stroke="#49667f"/>
-      <rect x="-28.35" y="-17.78" width="56.7" height="35.56" rx=".8" fill="#b65f54" opacity=".9"/>
-      <g fill="#586d85" stroke="#d7dfe1" stroke-width=".45">${cells}</g>
-      <g fill="#718ba2" stroke="#4d5c66" stroke-width=".45" opacity=".86">${skylights}</g>
-      <path d="M-28.35 0H28.35 M-21.45-14.23V14.23 M-7.15-14.23V14.23 M7.15-14.23V14.23 M21.45-14.23V14.23"
+    const cells = [-21.9,-7.3,7.3,21.9].map((u) =>
+      `<rect class="windcourt-cell" x="${u-6.5}" y="-14" width="13" height="28" rx=".35"/>`).join('');
+    const strips = [-25,-15,-5,5,15,25].map((u) =>
+      `<rect class="windcourt-strip" x="${u-0.95}" y="-19" width="1.9" height="38" rx=".3"/>`).join('');
+    contents = `<g class="windcourt-map" data-court-count="4" data-strip-count="6">
+      <rect x="${-width/2}" y="${-depth/2}" width="${width}" height="${depth}" rx="1.2" fill="#decab0" opacity=".95" stroke="#c9b795"/>
+      <rect x="-29.2" y="-17.5" width="58.4" height="35" rx=".8" fill="#ae5a4a" opacity=".9"/>
+      <g fill="#536575" stroke="#d7dfe1" stroke-width=".45">${cells}</g>
+      <g fill="#aebab2" stroke="#6d7770" stroke-width=".4" opacity=".9">${strips}</g>
+      <path d="M-29.2 0H29.2 M-21.9-14V14 M-7.3-14V14 M7.3-14V14 M21.9-14V14"
         fill="none" stroke="#d7dfe1" stroke-width=".42"/>
-      <path d="M-28.2-19.25H-2.35 M2.35-19.25H28.2 M-28.2 19.25H-2.35 M2.35 19.25H28.2 M-28.2-19.25V19.25 M28.2-19.25V19.25"
-        fill="none" stroke="#38584f" stroke-width=".65" stroke-dasharray="1.4 1.1"/>
+      <path d="M-30.7-18.5H-2.35 M2.35-18.5H30.7 M-30.7 18.5H30.7 M-30.7-18.5V-2.35 M-30.7 2.35V18.5 M30.7-18.5V-2.35 M30.7 2.35V18.5"
+        fill="none" stroke="#5c6b52" stroke-width=".65" stroke-dasharray="1.4 1.1"/>
     </g>`;
   } else if (name === '北区排球·羽毛球场馆') {
-    const hallOutline = [[-29,344],[29.5,306],[57,355.5],[82,355.5],[83,268],[31,268],[-29,272]]
-      .map(([px,py]) => [px-x,py-y]);
-    const leftSkylights = [-21,-5.5,10,24.5].map((sx) =>
-      `<rect class="northhall-skylight" x="${sx-x-4.7}" y="${y-288-5.4}" width="9.4" height="10.8" rx=".35"/>`).join('');
-    const wingRows = [[11,4],[18.9,4],[26.8,4],[34.7,4],[42.6,4],[50.5,4],[58.6,4],[74,3],[89.3,3]];
-    const wingSkylights = wingRows.flatMap(([u,cols]) => {
-      const vs = cols===4 ? [3.2,10.2,18.5,26.8] : [6.5,16.5,26];
-      return vs.map((v) => `<rect class="northhall-skylight" x="${u-2.8}" y="${v-2.6}" width="5.6" height="5.2" rx=".3"/>`);
+    const localOutline = (feature.outline ?? []).map(([px,py]) => [px-x,py-y]);
+    const sky = (feature.skylights ?? []).map(([sx,sy,w,d,a]) => {
+      const rot = a ? ` rotate(${num(-a*180/Math.PI)})` : '';
+      return `<g transform="translate(${num(sx-x)} ${num(y-sy)})${rot}"><rect class="northhall-skylight" x="${-w/2}" y="${-d/2}" width="${w}" height="${d}" rx=".3"/></g>`;
     }).join('');
-    contents = `<g class="northhall-map" data-skylights="38">
-      <polygon points="${points(hallOutline)}" fill="#7c9dbb" stroke="#d6dee1" stroke-width="1.3" stroke-linejoin="round"/>
-      <g fill="#b5a58b" stroke="#566773" stroke-width=".4">${leftSkylights}</g>
-      <polygon points="${points([[-6,322.5],[22,310],[25,301.5],[-4,300]].map(([px,py]) => [px-x,py-y]))}" fill="#4b9b94" stroke="#dde8e5" stroke-width=".6"/>
-      <g transform="translate(${31-x} ${y-268}) rotate(-73.4)" fill="#b5a58b" stroke="#566773" stroke-width=".35">${wingSkylights}</g>
-      <polygon points="${points(hallOutline)}" fill="none" stroke="#d6dee1" stroke-width="1.1"/>
+    const tealPoly = (feature.teal ?? []).map(([px,py]) => [px-x,py-y]);
+    contents = `<g class="northhall-map" data-skylights="${(feature.skylights ?? []).length}">
+      <polygon points="${points(localOutline)}" fill="#8ca5b3" stroke="#e3ebef" stroke-width="1.3" stroke-linejoin="round"/>
+      <g fill="#6a747b" stroke="#dce5ea" stroke-width=".4">${sky}</g>
+      ${tealPoly.length ? `<polygon points="${points(tealPoly)}" fill="#3fb4a0" stroke="#dde8e5" stroke-width=".6"/>` : ''}
+      <polygon points="${points(localOutline)}" fill="none" stroke="#e3ebef" stroke-width="1.1"/>
+    </g>`;
+  } else if (name === '北区乒乓球场') {
+    const sky = [-15,15].flatMap((sx) => [-18,0,18].map((sy) =>
+      `<rect class="bluehall-skylight" x="${sx-7}" y="${-sy-4}" width="14" height="8" rx=".4"/>`)).join('');
+    contents = `<g class="bluehall-map" data-skylights="6">
+      <rect x="${-width/2}" y="${-depth/2}" width="${width}" height="${depth}" rx="1.2" fill="#5e7898" stroke="#4f6885"/>
+      <g fill="#5e707e" stroke="#dde4e8" stroke-width=".4">${sky}</g>
     </g>`;
   } else if (name.includes('田径场')) {
     contents = `<rect x="-91" y="-49" width="182" height="98" rx="48" fill="#bb7c69" stroke="#f8e4cd" stroke-width="2"/>
@@ -132,7 +135,7 @@ function mapArt(atlas, bounds, detailed) {
 }
 
 const mapPriority = new Set(featured);
-const overviewDorms = ['dorm-1','dorm-22','dorm-11','dorm-30'];
+const overviewDorms = ['dorm-1','dorm-22','dorm-11','dorm-17'];
 const clamp = (value,lo,hi) => Math.min(hi,Math.max(lo,value));
 
 function separated(a,b,padding) {

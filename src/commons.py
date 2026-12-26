@@ -36,20 +36,89 @@ def flag(g,x,y):
     g.mesh(surface,faces,'#E21728')
     g.c[-len(faces):]=['#FFDE3D' if len(tile)>1 else '#E21728' for tile in ids]
 
+def _clip_y(poly, y_cut, keep_above=True):
+    if not poly:
+        return []
+    out = []
+    for i, cur in enumerate(poly):
+        prv = poly[i - 1]
+        cur_in = cur[1] >= y_cut if keep_above else cur[1] <= y_cut
+        prv_in = prv[1] >= y_cut if keep_above else prv[1] <= y_cut
+        if cur_in != prv_in:
+            t = (y_cut - prv[1]) / (cur[1] - prv[1])
+            out.append((prv[0] + (cur[0] - prv[0]) * t, y_cut))
+        if cur_in:
+            out.append(cur)
+    return out
+
+
+def _cone_frustum(g, x, y, z0, h, r0, r1, col, n=10):
+    from math import tau
+    verts = [(x + r * cos(tau * i / n), y + r * sin(tau * i / n), z)
+             for z, r in ((z0, r0), (z0 + h, r1)) for i in range(n)]
+    faces = [tuple(reversed(range(n))), tuple(range(n, 2 * n))]
+    faces.extend((i, (i + 1) % n, (i + 1) % n + n, i + n) for i in range(n))
+    g.mesh(verts, faces, col)
+
+
+def _forecourt_cone(g, x, y, z0=.053):
+    g.box((x, y, z0 + .04), (.40, .40, .08), '#2B3032')
+    _cone_frustum(g, x, y, z0 + .08, .26, .165, .105, '#B63E32', 10)
+    _cone_frustum(g, x, y, z0 + .34, .11, .105, .075, '#F0EDE4', 10)
+    _cone_frustum(g, x, y, z0 + .45, .20, .075, .028, '#B63E32', 10)
+
+
+def _iron_horse(g, x, y, length=2.0, angle=0.0, z0=.053):
+    """Black movable barrier (2.0m long, 1.05m high) with yellow/black feet."""
+    ca, sa = cos(angle), sin(angle)
+    def bx(dx, dy, dz, sx, sy, sz, col):
+        px, py = x + dx * ca - dy * sa, y + dx * sa + dy * ca
+        g.box((px, py, z0 + dz), (sx, sy, sz), col, angle)
+    for dx in (-length * .45, length * .45):
+        bx(dx, 0, .56, .065, .065, .96, '#252B2E')
+        for fy in (-.22, .22):
+            bx(dx, fy, .06, .24, .24, .12, '#D4AE3B')
+            bx(dx, fy, .135, .17, .17, .03, '#2B3032')
+    bx(0, 0, 1.015, length, .065, .07, '#252B2E')
+    bx(0, 0, .54, length, .055, .055, '#252B2E')
+    for k in range(6):
+        dx = -length * .36 + k * (length * .72 / 5)
+        bx(dx, 0, .78, .03, .03, .42, '#252B2E')
+
+
 def forecourt(c,g):
     """The grey apron outside the tower is continuous up to the marble plaque."""
     g.group('门外广场 · 浅灰石铺装')
     c.reserve(605,-194,94,30)
     # A slightly flared entrance meets the paved sidewalk of Dajian Road.
-    g.poly([(568.4,-180.74),(641.6,-180.74),(642.25,-191.1),(630.88,-199.57),
-            (628.47,-207.84),(581.53,-207.84),(579.12,-199.57),(567.75,-191.1)],
-            .009,.053,'#B0B0AE')
+    outline = [(568.4,-180.74),(641.6,-180.74),(642.25,-191.1),(630.88,-199.57),
+               (628.47,-207.84),(581.53,-207.84),(579.12,-199.57),(567.75,-191.1)]
+    g.poly(_clip_y(outline, -194.0, True), .009, .053, '#B0B0AE')
+    # Beyond y=-194, #01 shows deep asphalt parking rather than pale stone slabs.
+    g.group('门外广场 · 深沥青停车场')
+    g.poly(_clip_y(outline, -194.0, False), .009, .053, '#525C62')
+    g.group('门外广场 · 浅灰石铺装')
     for x in (591.92,618.08):
-        g.box((x,-195.62,.059),(.18,24.32,.012),'#A19E99')
+        y_lo, y_hi = -195.62 - 24.32 * .5, -195.62 + 24.32 * .5
+        y_lo = max(y_lo, -194.0)
+        g.box((x, (y_lo + y_hi) * .5, .059), (.18, y_hi - y_lo, .012), '#A19E99')
     for k in range(6):
         y=-185.24-k*4.28
+        if y < -194.0:
+            continue
         width=70 if k<=1 else 63 if k==2 else 51 if k==3 else 46.55
         g.box((605,y,.059),(width,.116,.012),'#AAA9A3')
+    # Two staggered rows of iron horses on either flank, keeping x in [596,614] open.
+    g.group('门外广场 · 交错黑色铁马阵与红白锥')
+    for k in range(8):
+        _iron_horse(g, 579.0 + k * 2.14, -200.5, 2.0, 0.0, .053)
+        _iron_horse(g, 615.0 + k * 2.14, -200.5, 2.0, 0.0, .053)
+    for k in range(7):
+        _iron_horse(g, 580.07 + k * 2.14, -196.5, 2.0, 0.0, .053)
+        _iron_horse(g, 616.07 + k * 2.14, -196.5, 2.0, 0.0, .053)
+    for x, y in ((577.0, -200.5), (633.0, -200.5), (577.5, -196.5), (632.5, -196.5),
+                 (575.5, -202.6), (634.5, -202.6), (576.2, -194.6), (633.8, -194.6)):
+        _forecourt_cone(g, x, y, .053)
     # The gate is set back from the boundary. Stop the side fences at the lodges.
     g.group('南门两翼围墙 · 砌石基座与竖向铁栏')
     for side in (-1,1):

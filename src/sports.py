@@ -17,8 +17,8 @@ STEEL = "#687A80"
 DARK_STEEL = "#485B63"
 VERGE = "#788665"
 WALK = "#ABA99B"
-TRACK_RED = "#8E524A"
-INFIELD = "#40614A"
+TRACK_RED = "#A84D3E"
+INFIELD = "#4E6B3E"
 STAND_WHITE = "#E5E1D5"
 NORTH_SMALL_PITCH_SIZE = (32.0, 18.0)  # Playable length and width, in metres.
 NORTH_WIND_COURT_DECK = (57.0, 40.0, 0.315)
@@ -99,8 +99,7 @@ def _track(g):
     g.poly(_oval(INNER_RADIUS - 0.12), 0.062, 0.082, INFIELD)
 
     g.group("八道塑胶跑道")
-    lane_colors = (TRACK_RED, "#90534B", "#8F534B", "#91544C",
-                   "#92544C", "#91534B", "#92544C", "#93554D")
+    lane_colors = (TRACK_RED,) * LANES
     for i, color in enumerate(lane_colors):
         radius = INNER_RADIUS + i * LANE_WIDTH
         _ring(g, _oval(radius), _oval(radius + LANE_WIDTH), TRACK_Z, color)
@@ -174,7 +173,7 @@ def _precinct_base(g, south):
     g.group("球场用地与入口铺地")
     # Regrade the old pale pads at the model datum. At the south ends stop
     # below the existing north sidewalk, and leave the south approach open.
-    x0, x1, y0, y1 = (-92.93, 96, -75.5, 59.5) if south else (-96.5, 96.5, -70, 70)
+    x0, x1, y0, y1 = (-92.93, 96, -75.5, 59.5) if south else (-89.0, 89.0, -49.5, 58.0)
     _rect(g, x0, x1, y0, y1, -0.012, 0.023, "#89AA65")
     if south:
         # The southern approach keeps paved shoulders around the curved grass belt.
@@ -512,7 +511,7 @@ def _south_membrane(g):
     soffit = ([(x, y, z - 0.115) for x, y, z in points]
               + [(x, y, z - 0.155) for x, y, z in points])
     g.mesh(soffit, top + [tuple(i + count for i in reversed(face)) for face in top],
-           "#7C6C5D")
+           "#3B4043")
 
     g.group("南区膜边压索与七道挑檐桁架")
     steel, glint = "#454C50", "#5B6060"
@@ -559,11 +558,11 @@ def _south_dugouts(g):
     box = partial(_stand_box, g, side)
     beam = partial(_stand_beam, g, side)
     # The exposed entrance and end frames keep the bench visible in RGB exports.
-    profile = [(49.04 + 2.14 * sin(pi * i / 16),
+    profile = [(48.04 + 2.14 * sin(pi * i / 16),
                 0.29 + 2.12 * cos(pi * i / 16)) for i in range(9)]
-    panel, frame = "#659FC0", "#536C7E"
+    panel, frame = "#7B939C", "#536C7E"
     for cx in (-22.8, 22.8):
-        box(cx - 3.44, cx + 3.44, 48.94, 51.32, 0.048, 0.22, "#BCBEB3")
+        box(cx - 3.44, cx + 3.44, 47.94, 50.32, 0.048, 0.22, "#BCBEB3")
         _profile(g, cx - 3.22, cx + 3.22,
                  profile + [(d, z - 0.033) for d, z in reversed(profile)], side, panel)
         for x in (cx - 3.22, cx - 1.61, cx, cx + 1.61, cx + 3.22):
@@ -572,10 +571,10 @@ def _south_dugouts(g):
         for d, z in (profile[0], profile[-1]):
             beam((cx - 3.24, d, z), (cx + 3.24, d, z), 0.045, frame)
         for offset in (-2.56, -1.92, -1.28, -0.64, 0, 0.64, 1.28, 1.92, 2.56):
-            _seat(g, cx + offset, 50.23, 0.22, side, "#457DA8")
-        box(cx - 2.91, cx + 2.91, 50.25, 50.36, 0.48, 0.65, frame)
+            _seat(g, cx + offset, 49.23, 0.22, side, "#465D6B")
+        box(cx - 2.91, cx + 2.91, 49.25, 49.36, 0.48, 0.65, frame)
         for x in (cx - 2.70, cx, cx + 2.70):
-            box(x - 0.044, x + 0.044, 50.27, 50.35, 0.20, 0.49, frame)
+            box(x - 0.044, x + 0.044, 49.27, 49.35, 0.20, 0.49, frame)
 
 
 def _south_stand(g):
@@ -620,14 +619,8 @@ def _south_stand(g):
 
     g.group("南区绿橙分区阶梯座席")
     for bay, (a, b) in enumerate(bays):
-        if bay == 2:
-            _seating(g, side, a, b, front, deck, 5, tread, rise, "#B85930", 0.59)
-            for x0, x1 in ((a, -6.15), (6.15, b)):
-                _seating(g, side, x0, x1, front + 5 * tread, deck + 5 * rise,
-                         rows - 5, tread, rise, "#B85930", 0.59)
-        else:
-            color = "#367B67" if bay in (0, 4) else "#3E8269"
-            _seating(g, side, a, b, front, deck, rows, tread, rise, color, 0.60)
+        color = "#983C2C" if bay in (0, 4) else "#A44330"
+        _seating(g, side, a, b, front, deck, rows, tread, rise, color, 0.60)
 
     g.group("南区中央白色主席台和蓝座")
     d = front + 5 * tread
@@ -662,44 +655,46 @@ def _north_stand(g):
     white, brick, steel = "#E8E5DA", "#976153", "#555B5E"
     front, tread, rise, rows, base = 52.76, 1.05, 0.45, 7, 0.23
     rear, top = front + rows * tread, base + rows * rise
+    scale = 62.0 / 70.45
+    sr = lambda a, b: (a * scale, b * scale)
 
     g.group("北区露天翼席与白色楼梯")
-    _rect(g, -70.45, 70.45, 51.30, 66.00, 0.021, base, "#BBB9AC")
-    seat_ranges = ((-68.65, -54.9), (-53.31, -36.45), (-34.85, -19.65),
-                   (19.65, 34.85), (36.45, 53.31), (54.9, 68.65))
-    aisles = ((-54.9, -53.31), (-36.45, -34.85), (34.85, 36.45), (53.31, 54.9))
+    _rect(g, -62.0, 62.0, 51.30, 66.00, 0.021, base, "#BBB9AC")
+    seat_ranges = tuple(sr(*pair) for pair in
+                        ((-68.65, -54.9), (-53.31, -36.45), (-34.85, -19.65),
+                         (19.65, 34.85), (36.45, 53.31), (54.9, 68.65)))
+    aisles = tuple(sr(*pair) for pair in
+                   ((-54.9, -53.31), (-36.45, -34.85), (34.85, 36.45), (53.31, 54.9)))
     for x0, x1 in seat_ranges:
         _steps(g, 1, x0, x1, front, base, rows, tread, rise, "#C5C7BE")
     for x0, x1 in aisles:
         _steps(g, 1, x0, x1, front, base, 2 * rows, tread / 2, rise / 2, white)
-    for x0, x1 in ((-68.65, -19.65), (19.65, 68.65)):
+    for x0, x1 in (sr(-68.65, -19.65), sr(19.65, 68.65)):
         _rect(g, x0, x1, rear, 62.80, base, top, "#C9C7BC")
-    for x0, x1 in ((-70.35, -68.65), (-19.65, -18.01), (18.01, 19.65), (68.65, 70.35)):
+    for x0, x1 in (sr(-70.35, -68.65), sr(-19.65, -18.01),
+                   sr(18.01, 19.65), sr(68.65, 70.35)):
         _steps(g, 1, x0, x1, front, base, 2 * rows, tread / 2, rise / 2, white)
         _rake_rail(g, 1, (x0 + x1) / 2, front, base, rows, tread, rise, white)
 
     g.group("北区蓝橙蓝分区座席与白栏杆")
-    palette = ("#527EAB", "#BF8051", "#5D87B2", "#5D87B2", "#BF8051", "#527EAB")
+    palette = ("#4E82B5", "#C97836", "#5D87B2", "#5D87B2", "#C97836", "#4E82B5")
     for (x0, x1), color in zip(seat_ranges, palette):
         _seating(g, 1, x0, x1, front, base, rows, tread, rise, color, 0.62)
         _level_rail(g, 1, x0 + 0.10, x1 - 0.10, front - 0.21, base, white)
     for x0, x1 in aisles:
         _rake_rail(g, 1, (x0 + x1) / 2, front, base, rows, tread, rise, white)
-    for a, b in ((-70.35, -18.01), (18.01, 70.35)):
+    for a, b in (sr(-70.35, -18.01), sr(18.01, 70.35)):
         _level_rail(g, 1, a, b, 62.62, top, white)
 
     g.group("北区米白主席台立面与砖边")
-    _rect(g, -18.01, 18.01, 66.00, 69.98, 0.021, base, "#BBB9AC")
-    _rect(g, -18.01, 18.01, 60.93, 69.50, base, 6.41, "#C8BEB0")
+    _rect(g, -18.01, 18.01, 60.90, 65.98, 0.021, base, "#BBB9AC")
+    _rect(g, -18.01, 18.01, 60.93, 65.96, base, 6.41, "#C8BEB0")
     _rect(g, -15.55, 15.55, 60.87, 61.02, 0.63, 5.98, "#DED5C0")
     for x0, x1 in ((-17.99, -15.55), (15.55, 17.99)):
         _rect(g, x0, x1, 60.81, 61.61, base, 6.27, brick)
     _rect(g, -17.99, 17.99, 60.79, 61.62, 5.98, 6.29, brick)
     _rect(g, -17.99, 17.99, 60.73, 62.93, 0.29, 0.80, "#DAD7CC")
     _steps(g, 1, -16.26, 16.26, 58.79, base, 4, 0.51, (0.80 - base) / 4, white)
-    g.group("北区运动场 · 红砖主席台横梁与深色门厅")
-    _rect(g, -15.55, 15.55, 69.74, 70.12, 2.05, 4.86, brick)
-    _rect(g, -10.65, 10.65, 69.67, 69.76, 2.18, 4.34, "#3C5158")
     for x in (-9.54, 9.54):
         _rect(g, x - 0.88, x + 0.88, 60.788, 60.88, 0.80, 3.01, "#9B9C94")
         _rect(g, x - 0.76, x + 0.76, 60.759, 60.79, 0.80, 2.90, "#777E7C")
@@ -707,58 +702,107 @@ def _north_stand(g):
     _north_crest(g, 60.79)
 
     g.group("北区中央平钢棚与出挑梁")
-    _profile(g, -19.45, 19.45,
-             [(56.20, 8.62), (69.95, 8.29), (69.95, 8.50), (56.20, 8.84)], 1, "#856D61")
-    _rect(g, -19.51, 19.51, 56.165, 56.36, 8.54, 8.835, "#9D9589")
-    for x in (-17.0, -10.2, -3.4, 3.4, 10.2, 17.0):
-        _profile(g, x - 0.165, x + 0.165,
-                 [(56.31, 8.58), (59.42, 8.51), (67.10, 8.32), (69.40, 8.30),
-                  (69.40, 7.79), (61.66, 7.72), (56.31, 8.33)], 1, steel)
-        _rect(g, x - 0.25, x + 0.25, 62.63, 63.25, 6.25, 7.81, steel)
-    for d, z in ((58.85, 8.54), (64.22, 8.40), (69.38, 8.26)):
-        _rect(g, -19.45, 19.45, d - 0.082, d + 0.082, z - 0.156, z, "#6C6D68")
+    _rect(g, -23.0, 23.0, 50.60, 66.20, 10.34, 10.54, "#D8D6CE")
+    _rect(g, -22.85, 22.85, 50.75, 66.10, 10.26, 10.34, "#B8B5AC")
+    _rect(g, -23.05, 23.05, 50.56, 50.72, 10.18, 10.58, "#F4F2EC")
+    for side in (-1, 1):
+        x0, x1 = sorted((side * 22.95, side * 23.05))
+        _rect(g, x0, x1, 50.60, 66.10, 10.22, 10.56, "#ECEAE4")
+    for x in (-20.0, -12.0, -4.0, 4.0, 12.0, 20.0):
+        g.beam((x, 64.80, 3.30), (x, 64.80, 10.25), 0.14, "#687A80", n=8)
+        g.beam((x, 64.80, 6.20), (x, 51.20, 10.24), 0.11, "#687A80", n=8)
+        g.beam((x, 50.70, 10.24), (x, 65.80, 10.24), 0.08, "#687A80", n=6)
+
+    # Background teaching/stair complex (local x[-46,32], y[66.3,74]) sits behind
+    # the canopy rear edge and clears Maker Center and PED routes by metres.
+    g.group("北区看台背景楼与红砖塔楼")
+    _rect(g, -46.0, 32.0, 66.30, 74.00, 0.23, 24.20, "#CFCAC0")
+    _rect(g, -46.0, 32.0, 66.30, 66.48, 0.23, 3.20, "#A95745")
+    pilasters = [-44.0 + 5.0 * i for i in range(16)]
+    for x in pilasters:
+        _rect(g, x - 0.50, x + 0.50, 66.30, 66.52, 0.23, 24.50, "#A95745")
+    for x in pilasters[:-1]:
+        bx = x + 2.5
+        for z in (3.9, 6.5, 9.1, 11.9, 14.5, 17.1, 19.7, 22.1):
+            _rect(g, bx - 0.55, bx + 0.55, 66.30, 66.38, z, z + 1.80, "#3E545E")
+    _rect(g, -46.0, 32.0, 66.30, 74.00, 24.20, 24.65, "#D8D4CA")
+    _rect(g, -46.0, 32.0, 66.30, 74.00, 24.65, 24.80, "#4A4F50")
+
+    _rect(g, -41.0, -28.0, 66.30, 74.00, 12.0, 28.00, "#A8503E")
+    for z in (14.0, 16.6, 19.2, 21.8, 24.4):
+        _rect(g, -39.6, -29.4, 66.30, 66.36, z, z + 0.45, "#D9D5C9")
+    _rect(g, -41.0, -28.0, 66.30, 74.00, 28.00, 28.35, "#4A4F50")
+
+    _rect(g, -28.0, -21.0, 66.30, 74.00, 10.0, 26.40, "#B9BAB4")
+    for i in range(7):
+        z = 12.0 + i * 2.1
+        _rect(g, -27.8, -21.2, 66.30, 66.34, z, z + 0.28, "#E5E4DC")
+
+    _rect(g, 14.0, 27.0, 66.30, 74.00, 12.0, 27.20, "#A8503E")
+    for z in (14.0, 16.5, 19.0, 21.5, 24.0):
+        _rect(g, 15.4, 25.6, 66.30, 66.36, z, z + 0.42, "#D9D5C9")
+    _rect(g, 14.0, 27.0, 66.30, 74.00, 27.20, 27.55, "#4A4F50")
+    # Sloped red-brick stair cheek block on the east shoulder (x 27..32, y 66.3..74).
+    verts = [(27.0, 66.30, 10.0), (32.0, 66.30, 10.0),
+             (32.0, 66.30, 18.0), (27.0, 66.30, 26.8),
+             (27.0, 74.00, 10.0), (32.0, 74.00, 10.0),
+             (32.0, 74.00, 18.0), (27.0, 74.00, 26.8)]
+    g.mesh(verts, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
+                   (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], "#A8503E")
+
+    # Large school crest disc above canopy sightline (min local y == 66.30).
+    g.beam((-7.0, 66.60, 17.8), (-7.0, 66.32, 17.8), 2.25, "#E5E1D5", n=32)
+    g.beam((-7.0, 66.32, 17.8), (-7.0, 66.30, 17.8), 1.85, "#A95745", n=32)
 
 
 def _south_open_stand(g):
     g.group("南区东侧露天看台")
-    front, tread, rise = 55.20, 1.12, 0.405
+    front, tread, rise = 55.20, 1.00, 0.43
     start, end = -43.0, 43.0
-    rows = 6
+    rows = 11
     base = 0.15
-    _rect(g, start - 4.0, end + 4.0, front - 1.15, 64.70, 0, base, "#A9AE9E")
+    _rect(g, start - 4.0, end + 4.0, front - 1.15, 68.00, 0, base, "#A9AE9E")
     aisles = ((-23.4, -21.6), (-0.9, 0.9), (21.6, 23.4))
     rails = (start, *[edge for aisle in aisles for edge in aisle], end)
     for row in range(rows):
         y = front + row * tread
         z = base + row * rise
-        for x0, x1 in zip(rails[::2], rails[1::2]):
+        for bay, (x0, x1) in enumerate(zip(rails[::2], rails[1::2])):
             _rect(g, x0, x1, y, y + tread, base, z + rise, "#B6B6A9")
             seat_z = z + rise
+            seat_color = ("#3C7769" if bay in (0, 3) else
+                          ("#B2563B" if row < 5 else "#A34B33"))
             _profile(g, x0 + 0.16, x1 - 0.16,
                      [(y + 0.35, seat_z + 0.10), (y + 0.67, seat_z + 0.10),
                       (y + 0.75, seat_z + 0.26), (y + 0.70, seat_z + 0.30),
                       (y + 0.60, seat_z + 0.15), (y + 0.35, seat_z + 0.15)],
-                     1, "#B2563B" if row < 4 else "#A34B33")
+                     1, seat_color)
             for x in (x0 + 0.40, (x0 + x1) / 2, x1 - 0.40):
                 _rect(g, x - 0.05, x + 0.05, y + 0.51, y + 0.57, seat_z, seat_z + 0.12, "#773F31")
         for x0, x1 in aisles:
             _rect(g, x0, x1, y, y + tread / 2, base, z + rise / 2, "#AAB0A6")
             _rect(g, x0, x1, y + tread / 2, y + tread, base, z + rise - 0.006, "#AAB0A6")
     top, rear = base + rows * rise, front + rows * tread
-    _rect(g, start, end, rear, 63.25, base, top, "#A8AC9E")
+    _rect(g, start, end, rear, 67.60, base, top, "#A8AC9E")
     for x0, x1 in zip(rails[::2], rails[1::2]):
-        for y, z in ((front - 0.32, base), (63.12, top)):
+        for y, z in ((front - 0.32, base), (67.30, top)):
             _level_rail(g, 1, x0 + 0.08, x1 - 0.08, y, z, "#DBDED6")
     for h in (0.22, 0.66, 0.81):
-        g.beam((start + 0.08, 63.12, top + h), (end - 0.08, 63.12, top + h),
+        g.beam((start + 0.08, 67.30, top + h), (end - 0.08, 67.30, top + h),
                0.022, "#DBDED6", n=6)
     for x0, x1 in aisles:
         x = (x0 + x1) / 2
-        for step in (0, 2, 4, 6):
+        for step in (0, 2, 4, 6, 8, 10):
             y = front + step * tread
             z = base + step * rise
             g.beam((x, y, z), (x, y, z + 0.90), 0.031, STEEL, n=6)
         g.beam((x, front, base + 0.9), (x, rear, top + 0.9), 0.034, STEEL, n=6)
+
+    g.group("南区东看台三座浅灰门楼")
+    for cx in (-27.0, 0.0, 27.0):
+        _rect(g, cx - 2.6, cx + 2.6, 63.80, 67.40, 4.40, 7.60, "#DDD8CC")
+        _rect(g, cx - 1.05, cx + 1.05, 63.76, 63.84, 4.40, 6.55, "#434849")
+        _rect(g, cx - 2.70, cx + 2.70, 63.76, 67.44, 7.60, 7.84, "#B9B7AF")
 
 
 def build(g):

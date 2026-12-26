@@ -29,6 +29,8 @@ commons.enrich(p)
 groves.enrich(p)
 district.build(p)
 courtyards.clear_obstructions(p)
+import treelayout
+treelayout.enforce_clearance(p)
 for g in (p.street,p.pads,p.base,p.detail,p.garden):g.finish()
 import surfaces
 surfaces.install()
@@ -44,6 +46,11 @@ def write_stats():
     result['components']=p.stats
     result['footprints']=p.rectangles
     result['paths']=p.paths
+    result['road_surfaces']=[[list(a),list(b),w] for a,b,w,top_z,side,mark in p.road_surfaces]
+    result['infrastructure_reserves']=[list(r) for r in p.reserved]
+    result['right_of_way_reserves']=[[x-w/2,y-d/2,x+w/2,y+d/2] for x,y,w,d in p.infrastructure_reserves]
+    result['corridors']=[[list(pt) for pt in poly] for poly in p.corridors]
+    result['wall_segments']=[[list(a),list(b)] for a,b in p.wall_segments]
     (root/'work'/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=1))
 write_stats()
 path=os.environ.get('SITE_OUT','work/site.blend')

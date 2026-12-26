@@ -337,8 +337,8 @@ def _parterre(c,g):
     """A real court, with an axial pavement, inlaid circular node and clipped hedges."""
     rng=Random(72016401762)
     g.group('庭院 · 石板铺装')
-    g.box((AXIS,COURT,.019),(127.24,28.28,.048),'#C9BDAF')
-    g.box((AXIS,-52.78,.026),(20.54,119.75,.039),'#C7BCB0')
+    g.box((AXIS,COURT,.019),(127.24,28.28,.048),'#C4BFB3')
+    g.box((AXIS,-52.78,.026),(20.54,119.75,.039),'#C4BFB3')
     for side in (-1,1):
         for s in (-1,1):
             x=AXIS+side*36.50
@@ -348,34 +348,25 @@ def _parterre(c,g):
                 xx=AXIS+side*(15.168+j*10.63)
                 g.box((xx,y,.065),(9.54,7.35,.104),'#A29784')
                 g.box((xx,y,.091),(9.21,6.99,.125),'#7A9954')
-                for k in (-1,1):
-                    g.box((xx,y+k*3.021,.49),(8.87,.825,.728),'#4C683C')
-                    g.box((xx+k*4.023,y,.47),(.8,5.49,.69),'#506F3B')
-                for u in range(25):
-                    xx0=xx+.356*(u-12)
-                    for v in (-1,1):
-                        g.ell((xx0,y+v*3.046,.77),(.357,.457,rng.uniform(.147,.277)),rng.choice(('#59733D','#526B36','#55723F')),5,3)
-                if j==0:
-                    c.plants.plant(xx,y,3.29,'palm')
-                    for dy in (-1.53,1.53):
-                        c.plants.plant(xx+1.95,y+dy,1.25,'bush')
-                elif j==2:
-                    for dx in (-1.72,1.72):
-                        c.plants.plant(xx+dx,y,3.26,'broad')
-                else:
-                    c.plants.plant(xx+rng.uniform(-.85,.85),y+rng.uniform(-.5,.5),rng.uniform(6.03,7.42),'platanus')
-        g.box((AXIS+side*4.82,-76.94,.052),(.69,50.45,.032),'#A77664')
-        g.box((AXIS+side*4.82,-14.4,.052),(.69,34.6,.032),'#A77664')
-    for u in range(-4,5):
-        for v in (-1,1):
-            dx=v*(15.9+(u+4)*5.17)
-            g.box((AXIS+dx,COURT,.053),(1.07,1.07,.025),'#9B7968',pi/4)
-    for i in (-96,-82,-68,-55,-26,-13,0,11.0):
-        g.box((AXIS,i,.061),(7.41,7.41,.027),'#AE8270')
-        g.box((AXIS,i,.069),(6.695,6.695,.022),'#CFC6B6')
-        g.box((AXIS,i,.079),(4.63,4.63,.02),'#A69B8C',pi/4)
-        g.box((AXIS,i,.088),(3.66,3.66,.019),'#B8AC9D')
-    g.group('庭院 · 圆形拼花与八向嵌带')
+                # Three-sided open U hedge: .42m high, #3B5938, footprint area
+                # 12.88m2 = 55% of former 23.42m2 (45% reduction), no ball bumps.
+                ht,tt,Lb,target_a = .42,.62,8.8,12.88
+                Ls=(target_a-Lb*tt)/(2*tt)
+                y_in=2.75
+                z_base=.153
+                g.box((xx,y+s*(y_in+tt*.5),z_base+ht*.5),(Lb,tt,ht),'#3B5938')
+                side_mid=y_in-Ls*.5
+                for kx in (-1,1):
+                    g.box((xx+kx*(Lb*.5-tt*.5),y+s*side_mid,z_base+ht*.5),(tt,Ls,ht),'#3B5938')
+        g.box((AXIS+side*4.82,-76.94,.052),(.69,50.45,.032),'#A87566')
+        g.box((AXIS+side*4.82,-14.4,.052),(.69,34.6,.032),'#A87566')
+    # Two flat light-grey rings (4m diameter) instead of repeated octagram blocks.
+    for cy_off in (-13.5,13.5):
+        for i in range(32):
+            a0=i*tau/32;a1=(i+1)*tau/32
+            def rp(r,a):return (AXIS+r*cos(a),COURT+cy_off+r*sin(a))
+            g.poly([rp(1.70,a0),rp(2.0,a0),rp(2.0,a1),rp(1.70,a1)],.048,.052,'#B8B4AA')
+    g.group('庭院 · 圆形拼花同心环')
     def p(r,a):return (AXIS+r*cos(a),COURT+r*sin(a))
     rings=(.65,2.2,4.31,4.72,5.90,6.14,8.19,8.51,9.91,10.10)
     tones=('#888D80','#C3AB8D','#AD7D62','#C3BAAA','#895B4E','#C0B4A1','#C8BCAE','#AC806E','#CBC2B0','#9F9486')
@@ -388,9 +379,6 @@ def _parterre(c,g):
             if j in (2,4,6,8) and (i%10<3 or i%10>6):
                 col=('#DBD2C3' if j in (2,4,6) else '#B48571')
             g.poly(pts,.083,.083,col)
-    for i in range(8):
-        a=i*pi/4
-        g.poly([p(1.12,a),p(3.8,a-.21),p(4.28,a),p(3.8,a+.21)],.089,.089,'#DCD3BC')
 
 
 def building(g,name,w,d,f,v):

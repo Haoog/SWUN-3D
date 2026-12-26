@@ -22,7 +22,8 @@
 | [MEM-REALISM-003-DINING-SPORTS-MAP](entries/mem-realism-003-dining-sports-map-食堂道路和运动区地图必须同步表达.md) | good-pattern | 食堂道路和运动区地图必须同步表达 | active |
 | [MEM-REALISM-004](entries/mem-realism-004-受限-macos-环境下的-blender-导出与实景修复.md) | postmortem | 受限 macOS 环境下的 Blender 导出与实景修复 | active |
 | [MEM-REALISM-005](entries/mem-realism-005-全景对照机位-qa-与导出结构回归.md) | postmortem | 全景对照机位、QA 与导出结构回归 | active |
-| [MEM-REALISM-006](entries/mem-realism-006-overhead-evidence-windcourt-northhall.md) | postmortem | 屋顶内外表面与北区场馆总图必须用最新卫星加 POI 交叉核对 | active |
+| [MEM-REALISM-006](entries/mem-realism-006-overhead-evidence-windcourt-northhall.md) | postmortem | 屋顶内外表面与北区场馆总图必须用最新卫星加 POI 交叉核对 | superseded |
+| [MEM-REALISM-007](entries/mem-realism-007-北区空间真相与全校材质-树木-路网修正.md) | postmortem | 北区空间真相与全校材质/树木/路网修正 | active |
 
 ## 其他
 

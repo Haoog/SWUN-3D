@@ -95,7 +95,7 @@ function water(name, entry, tris, retained=false) {
 }
 
 const fixtures = [
-  ['体育馆',71,50], ['室内运动中心',72,70], ['风雨球场',60.1,43],
+  ['体育馆',71,50], ['室内运动中心',72,70], ['风雨球场',68.1,41.7],
   ['智远楼',86,43], ['图书馆南馆与钟塔',121.8,42.9], ['图书馆北馆',165.5,44],
 ];
 const details = [
@@ -151,12 +151,13 @@ const details = [
 const lawnKinds = new Set(['篮球场', '网球场', '南区田径场', '北区田径场']);
 
 function featureFor(component) {
-  const { name, center, orientation, kind, width, depth } = component;
+  const { name, center, orientation, kind, width, depth, outline, skylights, teal } = component;
   const fixture = fixtures.find(([label]) => name === label);
   if (!fixture && !lawnKinds.has(name) && !kind) return null;
   if (lawnKinds.has(name)) return { name, center, angle: orientation, kind: 'field' };
   return { name, center, angle: orientation ?? 0, kind: kind ?? 'landmark',
-    width: width ?? fixture[1], depth: depth ?? fixture[2], ellipse: name === '北区学术报告厅' };
+    width: width ?? fixture[1], depth: depth ?? fixture[2], ellipse: name === '北区学术报告厅',
+    ...(outline ? { outline } : {}), ...(skylights ? { skylights } : {}), ...(teal ? { teal } : {}) };
 }
 
 function groundObstacles(entry, roundObstacle=false) {
@@ -184,14 +185,15 @@ function parkedCarObstacles(entry) {
 
 const landmarkHeights = {
   '智远楼':26.23, '智远楼 · 西侧附楼':11.12, '图书馆南馆与钟塔':24, '图书馆北馆':25.4,
-  '体育馆':15.04, '室内运动中心':14.08, '风雨球场':17.5,
+  '体育馆':15.04, '室内运动中心':14.08, '风雨球场':16.2,
+  '北区乒乓球场':13.2, '北区排球·羽毛球场馆':9.3,
 };
 
 function buildingOccluders(features, report) {
   const heights = new Map(report.components.map(({name,floors}) => [name,floors]));
   return features.filter(({kind})=>kind!=='field')
     .map(({name,center,width,depth,angle}) => [
-      ...center,width,depth,angle,name==='风雨球场'?11.3:0,landmarkHeights[name] ?? (heights.get(name) ?? 3)*3.45+.7,name,
+      ...center,width,depth,angle,name==='风雨球场'?11.0:0,landmarkHeights[name] ?? (heights.get(name) ?? 3)*3.45+.7,name,
     ]);
 }
 
@@ -247,14 +249,42 @@ function prepareCourts(meshes) {
     const [left,front,right,back] = xyBounds(trianglePoints(faces));
     const x0 = left+.12, x1 = right-.12, y0 = front+.12, y1 = back-.12;
     const columns = [...new Set(cells.map(([l,,r])=>round((l+r)/2)))].sort((a,b)=>a-b);
-    const gap = Math.floor((columns.length-1)/2);
-    const gate = (columns[gap]+columns[gap+1])/2;
     const mid = (y0+y1)/2;
-    for (const y of [y0,y1]) {
-      for (const [a,b] of [[x0,gate-1.15],[gate+1.15,x1]]) barriers.push([(a+b)/2,y,b-a,.08,0]);
-    }
-    for (const x of [x0,x1]) {
-      for (const [a,b] of [[y0,mid-1.40],[mid+1.40,y1]]) barriers.push([x,(a+b)/2,.08,b-a,0]);
+    const rows = [...new Set(cells.map(([,f,,b])=>round((f+b)/2)))].sort((a,b)=>a-b);
+    const rowGaps = rows.slice(1).map((r,i)=>(rows[i]+r)/2);
+    let start;
+    if (name.includes('网球场')) {
+      const gap = Math.floor((columns.length-1)/2);
+      const gate = (columns[gap]+columns[gap+1])/2;
+      for (const y of [y0,y1]) {
+        for (const [a,b] of [[x0,gate-1.15],[gate+1.15,x1]]) barriers.push([(a+b)/2,y,b-a,.08,0]);
+      }
+      const edges = [y0, ...rowGaps.flatMap((g)=>[g-1.40,g+1.40]), y1];
+      for (const x of [x0,x1]) {
+        for (let i=0;i<edges.length;i+=2) {
+          const a=edges[i], b=edges[i+1];
+          barriers.push([x,(a+b)/2,.08,b-a,0]);
+        }
+      }
+      start = [gate,y1+2.1];
+    } else {
+      // athletics._bank: south gate at OUTDOOR_BASKET_SOUTH_OPENING_X=39.5 (middle
+      // column axis), side openings at OUTDOOR_BASKET_SIDE_OPENING_YS=(197,228)
+      // (row gaps), half_gap=OUTDOOR_BASKET_GATE_HALF=2.0; north fence is solid.
+      const halfGap = 2.0;
+      const southGate = columns[Math.floor(columns.length/2)];
+      for (const [a,b] of [[x0,southGate-halfGap],[southGate+halfGap,x1]]) {
+        if (b>a) barriers.push([(a+b)/2,y0,b-a,.08,0]);
+      }
+      barriers.push([(x0+x1)/2,y1,x1-x0,.08,0]);
+      const edges = [y0, ...rowGaps.flatMap((g)=>[g-halfGap,g+halfGap]), y1];
+      for (const x of [x0,x1]) {
+        for (let i=0;i<edges.length;i+=2) {
+          const a=edges[i], b=edges[i+1];
+          if (b>a) barriers.push([x,(a+b)/2,.08,b-a,0]);
+        }
+      }
+      start = [southGate,y0-2.1];
     }
     if (name.includes('网球场')) {
       for (const [l,f,r,b] of cells) barriers.push([(l+r)/2,(f+b)/2,r-l+.24,.07,0]);
@@ -263,7 +293,7 @@ function prepareCourts(meshes) {
         barriers.push([(l+r)/2,(f+b)/2+side*15.22,.43,.55,0]);
       }
     }
-    locations.push({name,center:[(x0+x1)/2,mid],start:[gate,y1+2.1],bounds:[x0,y0,x1,y1],cells});
+    locations.push({name,center:[(x0+x1)/2,mid],start,bounds:[x0,y0,x1,y1],cells});
     surfaces.push(...faces);
   }
   const deck=meshes.find(({name})=>name.includes('北区风雨球场基座'));
@@ -271,16 +301,27 @@ function prepareCourts(meshes) {
     const [x,y,,angle]=deck.t[0];
     const c=Math.cos(angle),s=Math.sin(angle);
     const windBox=(u,v,w,d,ellipse=false)=>barriers.push([x+c*u-s*v,y+s*u+c*v,w,d,angle,ellipse]);
-    for (const side of [-1,1]) {
-      for (const u of [-26,-15.6,-5.2,5.2,15.6,26]) windBox(u,side*19.25,.88,.88,true);
-      for (const u of [-21.45,-7.15,7.15,21.45]) windBox(u,side*15.22,.43,.55);
-      windBox(side*23.1,0,.5,6.9);
+    // Fence half-extents come from the exported fence mesh so they never drift.
+    const fenceMesh=meshes.find(({name})=>name.includes('风雨球场拦球围栏与开敞入口'));
+    let fx=30.7, fy=18.5;
+    if (fenceMesh) {
+      const pts=trianglePoints(triangles(fenceMesh));
+      fx=Math.max(...pts.map(([px,py])=>Math.abs(c*(px-x)+s*(py-y))));
+      fy=Math.max(...pts.map(([px,py])=>Math.abs(-s*(px-x)+c*(py-y))));
     }
-    // The outer fence has two front/back openings and solid side runs.
+    const gate=2.35;
     for (const side of [-1,1]) {
-      windBox(-15.275,side*19.25,25.85,.10);
-      windBox(15.275,side*19.25,25.85,.10);
-      windBox(side*28.20,0,.10,38.50);
+      for (const u of [-25,-15,-5,5,15,25]) windBox(u,side*fy,.88,.88,true);
+      for (const u of [-21.9,-7.3,7.3,21.9]) windBox(u,side*15.22,.43,.55);
+    }
+    for (const bx of [-14.6,14.6]) for (const by of [-15.3,15.3]) windBox(bx,by,3.0,.5);
+    // NE long side and both short ends stay open; the SW long side is closed.
+    windBox(-(fx+gate)/2,fy,fx-gate,.10);
+    windBox((fx+gate)/2,fy,fx-gate,.10);
+    windBox(0,-fy,2*fx,.10);
+    for (const sx of [-fx,fx]) {
+      windBox(sx,-(fy+gate)/2,.10,fy-gate);
+      windBox(sx,(fy+gate)/2,.10,fy-gate);
     }
   }
   return { locations, surfaces, barriers };
@@ -312,18 +353,16 @@ function dormLandmarks(components) {
     if (part.kind!=='dorm') continue;
     const numbered = part.name.match(/^(\d+(?:、\d+)*)栋(?: · (.+))?$/);
     const south = part.name.match(/^(敬文园南楼 ([AB])) · /);
-    const crossWing = part.name==='敬文园北楼横翼';
-    if (!numbered && !south && !crossWing) continue;
-    const numbers = numbered ? numbered[1].split('、').map(Number) : crossWing ? [30] : [];
+    if (!numbered && !south) continue;
+    const numbers = numbered ? numbered[1].split('、').map(Number) : [];
     const id = 'dorm-' + (south ? 'jingwen-south-'+south[2].toLowerCase() : numbers.join('-'));
     if (!blocks.has(id)) blocks.set(id,{id,dormNumbers:numbers,parts:[]});
     const block = blocks.get(id);
     block.parts.push(part);
-    // The crossbar has a real roof above the courtyard axis. Never label empty air between wings.
-    if (crossWing || part.name.endsWith(' · 连楼') ||
-        (numbers.length===1 && numbers[0]!==30 && !/(?:侧楼| 北楼| 东廊| 转角| 回廊)$/.test(part.name))) {
+    if (part.name.endsWith(' · 连楼') ||
+        (numbers.length===1 && !/(?:侧楼| 北楼| 东廊| 转角| 回廊)$/.test(part.name))) {
       block.roof = part;
-      block.residence = south?.[1] ?? (crossWing ? '敬文园北楼' : numbers.length===1 ? numbered[2] : '');
+      block.residence = south?.[1] ?? (numbers.length===1 ? numbered[2] : '');
     }
   }
   return [...blocks.values()].map(({id,dormNumbers,parts,roof,residence}) => {
@@ -449,7 +488,7 @@ export function prepareAtlas(scene, report, planSource, digest) {
   const waters = [water('梦云湖',main,triangles(main)),...gardens.waters];
   const bridges = scene.meshes.filter(({name}) => /栈桥.*(?:桥面|岸坡)/.test(name))
     .map((entry) => ({name:entry.name, surface:triangles(entry).filter(top)}));
-  const centralDecks = scene.meshes.filter(({name}) => /圆台(?:石砌台基|同心铺地)|环湖(?:石板)?步道|民族团结碑广场与连接步道|跨区步行空间|平层步行轴|北区风雨球场基座|风雨球场篮球运动面(?:灰蓝|蓝)底红边|西北门 · 门房基座与入口前场|春晖广场 · 灰白石板铺装|博识楼 · 入口前庭 · 入口灰石铺面/.test(name));
+  const centralDecks = scene.meshes.filter(({name}) => /圆台(?:石砌台基|同心铺地)|环湖(?:石板)?步道|民族团结碑广场与连接步道|跨区步行空间|平层步行轴|北区风雨球场基座|风雨球场篮球运动面(?:灰蓝|蓝)底红边|春晖广场 · 灰白石板铺装|博识楼 · 入口前庭 · 入口灰石铺面/.test(name));
   const walkSurfaces = [...bridges.flatMap(({surface}) => surface), ...centralDecks.flatMap((entry) => triangles(entry).filter(top))]
     .filter((tri) => Math.min(tri[2],tri[5],tri[8]) > 0.03);
   walkSurfaces.push(...gardens.paths,...courts.surfaces,...stands.surfaces);

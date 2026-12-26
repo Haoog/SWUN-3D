@@ -16,7 +16,7 @@ export const lightProfiles = {
   day: {
     zenith:'#649bc5', horizon:'#e0ebec', cloud:'#fff5e6', skyShadow:'#a9c6dc', sunColor:'#fff2d7',
     heading:[-.51,-.69,.76], fog:'#ccdedf', ground:'#8d9c74', light:2.45, ambient:1.30, shadow:.77,
-    water:'#355f5b', exposure:1.17, lowSky:'#b7cccb', cloudPower:.73, stars:0,
+    water:'#3B5443', exposure:1.17, lowSky:'#b7cccb', cloudPower:.73, stars:0,
   },
   rain: {
     zenith:'#758994', horizon:'#bbc5cc', cloud:'#e0dfd5', skyShadow:'#818e9d', sunColor:'#d7e5ef',
@@ -213,7 +213,7 @@ const waterShader = {
       bottom*=1.-shallow*(.028+.034*shoreNoise);
       // The source panoramas show a dark green-grey lake. Limit grazing-angle
       // sky reflection so the midday surface does not read as pale cyan.
-      vec3 waterColor=mix(bottom,reflected*vec3(.76,.91,.85),.08+.56*fresnel+.042*pond)+glint;
+      vec3 waterColor=mix(bottom,reflected*vec3(.76,.91,.85),.05+.32*fresnel+.042*pond)+glint;
       waterColor=mix(waterColor,waterColor*vec3(.86,.93,.88),shore*(.075+.065*shoreNoise));
       gl_FragColor=vec4(waterColor,1.0);
       #include <tonemapping_fragment>

@@ -22,7 +22,7 @@ _ROAD = ("校园 · 大件路文星段", "校园 · 校园道路", "校园 · �
 # Each code is audited against every user of the shared palette material.
 # Prefixes also cover Blender's UTF-8 truncation of long part names.
 _FINISHES = (
-    ("brick", ("#A05745", "#89483B", "#985142"), _LIBRARIES),
+    ("brick", ("#A05745", "#89483B", "#985142", "#8D4639"), _LIBRARIES),
     ("brick", ("#AA5D49", "#995241"), _SOUTH_FLANKS),
     ("brick", ("#AC6251",), _NORTH_WALLS),
     # The gatehouse already has modeled bands. The North Hall shares clay
@@ -38,7 +38,7 @@ _FINISHES = (
                 "#B0B0AE", "#A19E99", "#AAA9A3"), _SQUARE),
     ("roof", ("#949497",), _LIBRARIES),
     ("roof", ("#777770", "#797871"), _OFFICE_ROOF),
-    ("asphalt", ("#57616A",), _ROAD),
+    ("asphalt", ("#57616A", "#525C62"), _ROAD),
     ("asphalt", ("#424D5B",), ("地形 · 民大路 · 下穿通道", "远景路")),
 )
 

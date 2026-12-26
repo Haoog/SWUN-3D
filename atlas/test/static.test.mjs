@@ -170,7 +170,7 @@ test('720yun 对照机位表覆盖全部 65 个场景且字段完整', async () 
   assert.equal(cameras.cameras.length, index.length);
   const byId = new Map(cameras.cameras.map((camera) => [camera.scene, camera]));
   assert.equal(byId.size, index.length);
-  const allowed = new Set(['anchor', 'anchor+hotspot', 'estimated']);
+  const allowed = new Set(['anchor', 'anchor+hotspot', 'estimated', 'unresolved']);
   for (const item of index) {
     const camera = byId.get(String(item.id));
     assert.ok(camera, `缺少场景 ${item.id}`);

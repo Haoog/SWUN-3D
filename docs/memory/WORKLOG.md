@@ -85,3 +85,24 @@
 - 结束提交 e436aa1561e6a280594042bb50da6daa8330c25c
 - 结果 用户指出风雨球场周边与西北门严重失真后，以最新 Bing/Esri/高德卫星与高德 POI 复核并修正：风雨球场改蓝灰金属外屋面+深棕格栅底面+6 格矩形采光窗与灰蓝芯橙红边场地；按 OSM 门线补建西北门白色保安亭、双向道闸与门后暖红砖 2 层幼儿园，民大路西侧下坡起点后移至 x=-42 保持门前平层；北区室外篮球场由虚构 21 片三组合并为 5 列×2 排 10 片红边绿芯；删除旧全景对应的北区网球场/4 片小足球场，新建 L 形蓝灰采光顶棚“北区排球·羽毛球场馆”（4 片排球、15 片羽毛球、38 个矩形采光窗+青色采光区、白色钢柱围网），同步地图/POI/电影停靠点与 720yun #48 机位。Blender 5.3.0 重导：144 组件、1013 唯一网格、9241 实例、930404 唯一多边形、3715304 总多边形、3061 树木灌木，scene 12,105,586 B(-6.7%)；check_site 150 envelopes/524 paths/0 warnings、patch_windcourt --check 通过、viewer 3/3、atlas 93/93、memory check 14 条通过；单个真实浏览器 15 个关键机位 0 错误 0 4xx 并人工复核北区俯视/斜视、风雨球场内外景、西北门街景。已更新 docs/REALISM_CORRECTION_2026-12-25.md、REALISM_DIFF 更正声明与 MEM-REALISM-006。已推送 main 并完成线上验收：Campus quality checks run 51731867024 与 pages build and deployment run 51731865939 成功；GitHub Pages 四个核心资源 SHA-256 与本地一致；swun.waynote.ink 桌面 1440×900 与手机 390×844 均加载完成、无横向溢出；11 个关键 QA 机位（含北区场馆与西北门）全部生效，页面/控制台/请求失败/4xx 均为 0。
 - 长期记忆 MEM-REALISM-006
+
+## 2026-12-26T03:45:46.774Z · completed · general
+
+- 起始提交 4cd24e10bccbd766375bd463612a64e54f3434c8
+- 结束提交 65e84c01406962aae0779f86716957cfe48e0444
+- 结果 解读用户截图：说明 Codex 上下文窗口耗尽与 Qoder 拒绝 kmodel_latest 模型名是两个独立错误，以及 Completed 子任务不等于整项任务验收完成；未修改项目代码。
+- 长期记忆 本轮未标记可复用经验
+
+## 2026-12-26T06:33:17.892Z · completed · realism
+
+- 起始提交 65e84c01406962aae0779f86716957cfe48e0444
+- 结束提交 65e84c01406962aae0779f86716957cfe48e0444
+- 结果 Wave 3（w3_north/w3_trees/w3_ne 三路执行 + w3_integrate 整合，2026-12-26）以最新卫星、720 实景复核与用户裁决重建北区空间并同步全校树木/材质/路网/门禁；本条取代 MEM-REALISM-006（006 的蓝灰平外屋面、10 片篮球场、西北门保安亭、38/28 天窗、幼儿园均已过时）。已落地并经真实 Blender 5.3.0 重导与全量自动门禁验证的事实： - 风雨球场：奶油色单拱外屋面 `#DECAB0`、深棕金属格栅底面 `#5E4B42`、六道横向采光带（`#AEBAB2/#E5EBE4`），4 片 `#536575` 灰蓝芯（恰 8 个三角形）+ `#AE5A4A` 砖红边场地；保留白色 V 柱并新增深色长凳。 - 北区室外篮球场：15 片 5×3（中心 `(39.5,212.5)`、pitch 18×31、划线 15×28，红边 `#C4362A` 绿芯 `#2E875B`）；围网真实开口为南 `x=39.5` 与两侧 `y=197/228`，`half_gap=2.0`，北界为实网；`data.mjs prepareCourts` 的 `start` 改为 `[39.5,y0-2.1]` 且 `walkingView` 朝北，`barriers` 与 3D 开口一致（删 `x=48.5` 假北缺口）。 - 北区排球·羽毛球场馆（L 馆）：`CENTER=(35.5,307.5)`、`106×83`，7 点世界 `OUTLINE` 拆成 2 个凸多边形 `CONVEX_PARTS` 供 SAT 检查；19 个天窗（西 4 格 8×18 + 东 15 格 6.5×11，深灰 `#6A747B`）+ TEAL 青色采光区 `#3FB4A0`；屋面 `#8CA5B3/#6A8189/#E3EBEF`。 - 北区乒乓球场（蓝厅）：`CENTER=(46.4,426.2)`、`75×57`、`ANGLE=-0.5778`，钢蓝屋面 `#5E7898` + 6 个 `14×8` 深灰 `#5E707E` 天窗（局部 x=±15、y∈{-18,0,18}）；网页地图同步 14×8/`#5e707e`；西侧 `(-16,356.5)` 为长方波浪膜结构亭（非四棱锥大灰顶）。 - 校门与用地真相：用户裁决学校无“西北门保安亭”，`nwgate.py` 清空为 no-op，`places.js` 删除 `northwest-gate` 与 walkingTarget（不把假坐标改名洗白，也不盲建未定位的西南门）；720 #40 西南门保持 `confidence=unresolved`（宁缺毋滥、禁用同机位硬比对）；原“幼儿园”地块改为在建工地（钢筋承台底板+土堆+黄色塔吊+蓝压顶施工围挡，东侧留口 Y[172,184]）；30 栋/敬文园北楼改为 Maker Center（5 体量、大红框门洞 MAKER CENTER 字样、18 车位停车场，新增 POI `maker-center` 使地图可点可选且不入宿舍索引）。 - 民大路隧道与道路：走廊 `corridor.py` `WEST_RAMP_START=95.65`、`WEST_RAMP_END=109.65`、`EAST_RAMP_START=646.0`、`EAST_RAMP_END=660.0`（地下段约 x∈[109.65,646]，两端地面平层沥青 `SURFACE_Z=0.04`），甲板 `DECK_WEST=112.5`；民大路东段地面沥青延伸到 `EAST_RAMP_END=660` 消除假长坡；northroads 为 30 条 CAR + 23 条 PED 核验路网；博才路西至 `x=688`（w4.5）避开博才棕榈花坛 `(702.2,235)`；`x=170.5` 新增 7m 南北沥青路并删除旧 4m 米色路。 - 树木色板与 LOD：苗圃 3422 棵实例，Blender 实测苗圃实例总三角面 **1,538,404**（替身多边形口径 **979,559** ≤ 1,350,000 硬顶，较基线 1,897,873 多边形下降约 48%）；全场实例多边形由 3,752,625 降至 **2,842,070**（-24.3%）；`enforce_clearance` 幂等清理压路/入 OBB/贴墙/挡视廊树；85 棵紫叶李 `redbud`、昆明路 16 棵棕榈 + 48 段共享 mesh 绿篱、球场外林带 34 棵、梦云湖环树 43 棵。 - 材质 `classify`：`glassPalette` 补 `425d69`（`#425D69` 新图书馆玻璃，修复无“窗/幕墙”字立面组误判 `kind=0`），`nonGlassPalette` 保持框/肋/金属屋面不误判；新增 `redbud` 分支谓词 `r-g>22 && b-g>8 && r<125` 返回 `kind=2`（保紫红叶簇质感与风动、秋色混入仅 7% 不染黄），三种树干/涂白色返回 `0`；网页湖水色改 `#3B5443` 与 `.05+.32*fresnel` 混合，`surfaces.py` 补砖 `#8D4639` 与沥青 `#525C62`（不加 `_SQUARE`）。 - `check_site.py` 升级：遍历 `northhall.CONVEX_PARTS`、北田径场 `trk_poly+bg_poly`、同名豁免 `('室内运动中心','Maker Center')`、`width/depth` 守卫，保留 `min(w,5)` 路径口径（155 envelopes、545 paths、0 warnings）；`build.py` 导出 `infrastructure_reserves=p.reserved`、`road_surfaces`（真实沥青宽）、`right_of_way_reserves`（`p.infrastructure_reserves` 专用走廊预留）、`corridors`、`wall_segments`；新增真实沥青压路、民大路走廊 `Y[108,136]`、专用 `right_of_way_reserves`（重叠面积 >0.25m² 报错，显式白名单）、围墙穿球场/围网长度 >0.1m 报错，并在每次运行时强制执行故障注入自检。
+- 长期记忆 MEM-REALISM-007
+
+## 2026-12-26T07:25:04.979Z · completed · realism
+
+- 起始提交 未记录
+- 结束提交 65e84c01406962aae0779f86716957cfe48e0444
+- 结果 Round 2 修复北区行政楼南入口雨棚/R0.32钢柱/金字与 setQaPose 极角眼高钳制；Blender 5.3 串行重导，atlas 103/103、viewer 3/3、check_site 0 warnings、patch_windcourt --check、CI 同源构建与 memory 门禁全绿；更新 MEM-REALISM-007（未改 cameras.json/places.js，未跑 Chromium）
+- 长期记忆 本轮未标记可复用经验

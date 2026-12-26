@@ -124,9 +124,9 @@ STYLES = {
     'formal': ((6.8, 9.5), (3.6, 5.8), ('platanus', 'platanus', 'ginkgo', 'broad')),
     'park': ((10.0, 14.0), (4.8, 7.5), ('platanus', 'platanus', 'platanus', 'broad')),
 }
-TREE_LIMIT = 410
+TREE_LIMIT = 340
 CELL = 12
-SHRUBS = ('#416741', '#4F7447', '#5C804D', '#64864E')
+SHRUBS = ('#2F5134', '#35593A', '#3B5A37', '#41633C')
 GROUND = ('#5C7945', '#6C8950', '#7F9756', '#849E60')
 
 # Broken runs along lawns outside the pavement. A gap may also be opened by
@@ -172,7 +172,7 @@ def _hardscape(c):
     # General Campus.building fronts face local south and may have an offset
     # centre door. Keep their approaches clear past the actual entrance pad.
     for item in c.stats:
-        if 'kind' not in item:
+        if 'kind' not in item or 'width' not in item or 'depth' not in item or 'orientation' not in item:
             continue
         x, y = item['center']
         angle = item['orientation']
@@ -365,9 +365,16 @@ def enrich(c):
     hardscape = _hardscape(c)
     # Keep the three lake landings and their open lawns. The projected ring
     # protects the actual waterfront geometry as well as paths within parks.
-    variants = defaultdict(list)
-    for (kind, _), mesh in sorted(c.plants.cache.items()):
-        variants[kind].append(mesh)
+    variants = {'std': defaultdict(list), 'lite': defaultdict(list)}
+    for kind in ('platanus', 'broad', 'ginkgo'):
+        variants['std'][kind] = [c.plants.mesh_for(kind, v, 'std')
+                                 for v in range(4 if kind == 'ginkgo' else 6)]
+        variants['lite'][kind] = [c.plants.mesh_for(kind, v, 'lite') for v in range(6)]
+    for pool in variants.values():
+        for meshes in pool.values():
+            for mesh in meshes:
+                if mesh not in mesh_bounds:
+                    mesh_bounds[mesh] = _crown_bounds(mesh)
 
     def fits(x, y, radius):
         if not inside(x, y):
@@ -395,6 +402,7 @@ def enrich(c):
         low = G(grove_collection, f'绿地 · {zone}')
         low.group('灌木与草坪边缘')
         tall, young, kinds = STYLES[style]
+        pool = variants['lite' if style in ('court', 'park') else 'std']
         mature_fraction = .63 if style == 'formal' else .78
         for patch in patches:
             _, _, _, _, target = patch
@@ -404,10 +412,10 @@ def enrich(c):
                     break
                 x, y = _disk(rng, patch)
                 height = rng.uniform(*(tall if rng.random() < mature_fraction else young))
-                meshes = variants[rng.choice(kinds)]
+                meshes = pool[kinds[rng.randrange(len(kinds))]]
                 if not meshes:
                     continue
-                mesh = rng.choice(meshes)
+                mesh = meshes[rng.randrange(len(meshes))]
                 vz = height / 9.9
                 xy = vz * rng.uniform(.92, 1.12)
                 radius = mesh_bounds[mesh] * xy
@@ -465,3 +473,7 @@ def enrich(c):
     _finish_understory(edges)
 
     c.plants.n += added
+
+    import treelayout
+    treelayout.add_curated_belts(c)
+    treelayout.enforce_clearance(c)

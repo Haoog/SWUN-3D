@@ -2,14 +2,15 @@
 from math import ceil, cos, hypot, pi, sin, tau
 from random import Random
 
-from geo import G, circle, collection, link, make_mesh
+from geo import G, circle, collection, glyph, link, make_mesh
 import corridor
 
 
 AXIS_Y = 122
-DECK_WEST = 95.65
+DECK_WEST = 112.5
 DECK_EAST = 562.35
 DECK_Z = .052
+BRIDGE_RAIL_WOOD = '#7E352A'
 STONE = '#C4C0B3'
 CURB = '#A8A798'
 STEEL = '#515B54'
@@ -25,6 +26,86 @@ BRIDGE_DECK = 4.15
 BRIDGE_WIDTH = 3.30
 BRIDGE_TOP = 7.48
 APRON_Z = .057
+SOUTH_ENTRY_X = -5.0
+
+
+def _wall_text(g, text, center, size, color, theta=0.0, spacing=1.12):
+    """Raised vertical-plane glyphs facing outward normal (sin(theta), cos(theta))."""
+    cx, cy, cz = center
+    rx, ry = -cos(theta), sin(theta)
+    nx, ny = sin(theta), cos(theta)
+    count = len(text)
+    for i, char in enumerate(text):
+        verts, faces = glyph(char)
+        offset = (i - (count - 1) / 2) * size * spacing
+        ox, oy = cx + offset * rx, cy + offset * ry
+        start = len(g.v)
+        g.v.extend((ox + a * size * rx + r * size * nx,
+                    oy + a * size * ry + r * size * ny,
+                    cz + b * size) for a, b, r in verts)
+        g.f.extend(tuple(start + k for k in face) for face in faces)
+        g.c.extend([color.upper()] * len(faces))
+
+
+def _office_canopy(g, entry, half_d, side=1):
+    """16 m wide x 5.5 m projection silver-steel glass canopy at elevation 5.2 m."""
+    label = '北门' if side > 0 else '南入口'
+    y_wall = side * half_d
+    y_back = y_wall - side * .02
+    y_front = y_back + side * 5.5
+    mid_y = (y_back + y_front) / 2
+
+    g.group(f'{label} · 玻璃门斗与雨棚玻璃')
+    if side > 0:
+        g.box((entry, half_d - .48, 2.35), (7.6, 1.05, 4.4), '#334952')
+    else:
+        g.box((entry, side * (half_d - .30), 1.80), (7.64, .96, 3.60), '#334952')
+    g.box((entry, mid_y, 5.15), (16.0, 5.5, .10), '#B7C5C8')
+
+    g.group(f'{label} · 白钢框拉杆与银灰钢柱')
+    if side > 0:
+        for dx in (-2.4, -1.2, 0.0, 1.2, 2.4):
+            g.box((entry + dx, half_d + .06, 2.35), (.08, .05, 4.2), '#D9DCD9')
+        g.box((entry, half_d + .06, 4.48), (7.7, .06, .10), '#D9DCD9')
+        g.box((entry, y_back + .06, 5.10), (16.0, .12, .18), '#D9DCD9')
+    else:
+        door_front = side * (half_d - .30) + side * .48
+        mullion_y = door_front + side * .02
+        for dx in (-3.0, -1.5, 0.0, 1.5, 3.0):
+            g.box((entry + dx, mullion_y, 1.80), (.075, .06, 3.58), '#D9DCD9')
+        for z in (.08, 3.55):
+            g.box((entry, mullion_y, z), (7.7, .06, .08), '#D9DCD9')
+        g.box((entry, side * (half_d - .25), 3.63), (7.8, .30, .12), '#D9DCD9')
+        g.box((entry, side * (half_d - .10), 5.10), (16.0, .26, .18), '#D9DCD9')
+    g.box((entry, y_front - side * .06, 5.10), (16.2, .16, .18), '#D9DCD9')
+    for s in (-1, 1):
+        g.box((entry + s * 7.95, mid_y, 5.10), (.14, 5.5, .18), '#D9DCD9')
+    for i in range(9):
+        x = entry - 7.2 + i * 1.8
+        g.box((x, mid_y, 5.06), (.09, 5.5, .08), '#D9DCD9')
+    for dx in (-6.2, -2.1, 2.1, 6.2):
+        rod_y = y_back if side > 0 else side * (half_d - .12)
+        g.beam((entry + dx, rod_y, 6.95),
+               (entry + dx, y_front - side * .25, 5.22), .035, '#D9DCD9', n=8)
+        plate_y = half_d + .02 if side > 0 else rod_y
+        g.box((entry + dx, plate_y, 6.95), (.26, .08 if side > 0 else .10, .26), '#D9DCD9')
+    for s in (-1, 1):
+        cx, cy = entry + s * 6.6, y_front - side * .70
+        g.cyl((cx, cy, 2.55), .32, 5.10, '#BFC6C8', n=20)
+        g.cyl((cx, cy, .12), .42, .24, '#9EA6A8', n=20)
+    if side > 0:
+        bar_y = y_front - side * .55
+        g.box((entry, bar_y, 5.25), (5.4, .08, .10), '#D9DCD9')
+        for dx in (-1.1, 0.0, 1.1):
+            g.box((entry + dx, bar_y, 5.34), (.06, .06, .28), '#D9DCD9')
+        g.group('行政楼 · 棚上金字题字')
+        _wall_text(g, '行政楼', (entry, bar_y, 5.66), .85, '#C9A24E', theta=0.0)
+    else:
+        # Raised clear of the front fascia sightline from the y=151 720° anchor.
+        bar_y = y_front - side * .30
+        g.group('南入口 · 棚上金字题字')
+        g.box((entry, bar_y - side * .045, 5.70), (4.4, .05, 1.04), '#3B454B')
+        g.text('行政楼', (entry, bar_y, 5.78), .86, '#C9A24E', 0.0)
 
 
 def _sheet_y(g, x, y, z, w, h, side, color):
@@ -75,6 +156,14 @@ def _office_face(g, x0, x1, half_d, f, v, side):
         for row in range(f):
             low = max(z_base, row * story)
             high = (row + 1) * story
+            if not north and row == 0:
+                portal_l, portal_r = SOUTH_ENTRY_X - 3.8, SOUTH_ENTRY_X + 3.8
+                if b > portal_l and a < portal_r:
+                    if a < portal_l:
+                        masonry(a, portal_l, low, high, BRICK_SHADOW)
+                    if portal_r < b:
+                        masonry(portal_r, b, low, high, BRICK_SHADOW)
+                    continue
             if north and i in (8, 9) and row < 2:
                 if i == 8:
                     masonry(a, portal[0], low, high, BRICK_SHADOW)
@@ -123,24 +212,9 @@ def _office_face(g, x0, x1, half_d, f, v, side):
             g.box((entry, face + .046, z), (width, .13, .102), FRAME)
         g.box((entry, half_d - .46, .087), (width, 1.47, .172), '#8E8880')
 
-        lip = half_d + 2.03
-        shade_back = half_d - 1.11
-        middle = (lip + shade_back) / 2
-        for dx in (-width * .44, width * .44):
-            g.box((entry + dx, plane - .05, 3.65), (.66, .80, 7.10), GRANITE)
-            g.box((entry + dx, lip - .43, 1.84), (.43, .44, 3.59), GRANITE)
-        for i in range(5):
-            bay = (width + .69) / 5
-            x = entry + (i - 2) * bay
-            g.box((x, middle, 3.71), (bay - .066, lip - shade_back - .055, .081),
-                  '#6F858C' if i % 2 else '#647C84')
-            g.box((x - bay / 2, middle, 3.64), (.101, lip - shade_back, .14), '#4A4C4B')
-        g.box((entry + (width + .69) / 2, middle, 3.64),
-              (.101, lip - shade_back, .14), '#4A4C4B')
-        g.box((entry, lip - .038, 3.65), (width + .81, .15, .24), '#363C3B')
-        g.group('行政大楼 · 金字题字')
-        for i, char in enumerate('行政大楼'):
-            g.text(char, (entry + (1.5 - i) * .92, lip + .049, 4.13), .91, GOLD, pi)
+        _office_canopy(g, entry, half_d, side=1)
+    else:
+        _office_canopy(g, SOUTH_ENTRY_X, half_d, side=-1)
 
 
 def _office_east(g, half_w, half_d, wrap, h, f):
@@ -303,6 +377,44 @@ def _hall_roof(g, point, start, h):
     g.poly(contours[-1], h - .035, h - .035, '#BBB8AC')
 
 
+RIBBON_GLASS = '#364A54'
+RIBBON_FRAME = '#DDD8CC'
+
+
+def _hall_ribbon(g, point, a, b, bottom, top, speed):
+    """Curved white-framed horizontal ribbon window on the arc wall."""
+    _arc(g, point, a, b, bottom, top, RIBBON_GLASS, .24)
+    for theta, direction in ((a, 1), (b, -1)):
+        p, q = point(theta, .212), point(theta, .24)
+        vertices = [(*p, bottom), (*q, bottom), (*q, top), (*p, top)]
+        g.mesh(vertices, [(0, 1, 2, 3) if direction == 1 else (3, 2, 1, 0)], RIBBON_FRAME)
+    _arc(g, point, a, b, bottom, bottom + .10, RIBBON_FRAME, .212)
+    _arc(g, point, a, b, top - .10, top, RIBBON_FRAME, .212)
+    mid = (bottom + top) * .5
+    _arc(g, point, a, b, mid - .0275, mid + .0275, RIBBON_FRAME, .218)
+    panes = max(2, round((b - a) * speed / 1.30))
+    half_da = .04 / speed
+    for i in range(1, panes):
+        am = a + (b - a) * i / panes
+        _arc(g, point, am - half_da, am + half_da, bottom, top, RIBBON_FRAME, .222)
+
+
+def _hall_ribbon_flat(g, x_center, y, length, bottom, top, side):
+    """Surface-mounted flat ribbon window on a straight annex wall."""
+    height = top - bottom
+    z_mid = (bottom + top) * .5
+    _sheet_y(g, x_center, y + side * .025, z_mid, length, height, side, RIBBON_GLASS)
+    _sheet_y(g, x_center, y + side * .048, bottom + .05, length, .10, side, RIBBON_FRAME)
+    _sheet_y(g, x_center, y + side * .048, top - .05, length, .10, side, RIBBON_FRAME)
+    for end in (-1, 1):
+        xx = x_center + end * (length / 2 - .04)
+        _sheet_y(g, xx, y + side * .048, z_mid, .08, height, side, RIBBON_FRAME)
+    _sheet_y(g, x_center, y + side * .038, z_mid, length - .16, .055, side, RIBBON_FRAME)
+    for i in (1, 2, 3):
+        xx = x_center - length / 2 + length * i / 4
+        _sheet_y(g, xx, y + side * .042, z_mid, .07, height, side, RIBBON_FRAME)
+
+
 def _hall_entry(g, x, y, h, v):
     """East chord with a stone stair and returning metal guardrail."""
     step = .155
@@ -326,14 +438,34 @@ def _hall_entry(g, x, y, h, v):
             zz = landing - .90 * max(0, t - .21) + .92
             rail.append((xx, yy, zz))
         for a, b in zip(rail, rail[1:]):
-            g.beam(a, b, .043, '#898F8B', 7)
+            g.beam(a, b, .043, '#C9CECE', 7)
             g.beam((a[0], a[1], a[2] - .35), (b[0], b[1], b[2] - .35),
-                   .021, '#777E7D', 6)
+                   .021, '#C9CECE', 6)
         for j in (0, 3, 6, 9, 12):
             xx, yy, zz = rail[j]
             riser = min(5, max(0, int((x + 2.96 - xx) / .345)))
             g.beam((xx, yy, APRON_Z + step * (riser + 1)), (xx, yy, zz),
-                   .036, '#707678', 7)
+                   .036, '#C9CECE', 7)
+
+    rx0, rx1 = x + .25, x + 2.35
+    ry0, ry1 = y + .42, y + 9.3
+    zb = APRON_Z - .06
+    top_pts = [(rx0, ry0, landing), (rx1, ry0, landing),
+               (rx1, ry1, APRON_Z), (rx0, ry1, APRON_Z)]
+    bot_pts = [(px, py, zb) for px, py, _ in top_pts]
+    g.group('东门 · 无障碍坡道与浅灰扶手')
+    g.mesh(bot_pts + top_pts,
+           [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
+            (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], '#BEB9AE')
+    for xx in (rx0, rx1):
+        for lift, thick in ((.90, .042), (.50, .026)):
+            g.beam((xx, ry0, landing + lift), (xx, ry1, APRON_Z + lift),
+                   thick, '#C9CECE', 8)
+        for k in range(7):
+            t = k / 6
+            yy = ry0 + (ry1 - ry0) * t
+            zz = landing + (APRON_Z - landing) * t
+            g.beam((xx, yy, zz - .03), (xx, yy, zz + .90), .028, '#C9CECE', 7)
 
     g.group('东门 · 暗色门厅与博知堂金字')
     width = 2 * y - 1.24
@@ -378,19 +510,10 @@ def _hall_annex(g, w, d, h, v):
 
     for side in (-1, 1):
         y = a if side < 0 else b
-        previous = left
-        for i in range(4):
-            x = left + (i + .65) * (join - left) / 4.4
-            z0, z1 = (1.45 + .52 * (i % 2), 4.53 + .70 * ((i + 1) % 2))
-            wall(previous, x - .33, y, side, .62, wing_h)
-            wall(x - .33, x + .33, y, side, .62, z0)
-            wall(x - .33, x + .33, y, side, z1, wing_h)
-            z = (z0 + z1) / 2
-            _sheet_y(g, x, y - side * .31, z, .66, z1 - z0, side, FRAME)
-            _sheet_y(g, x, y - side * .27, z, .52, z1 - z0 - .13, side,
-                     GLASS[(i // 2 + v) % len(GLASS)])
-            previous = x + .33
-        wall(previous, join, y, side, .62, wing_h)
+        wall(left, join, y, side, .0, wing_h)
+        for xc in (left + 2.9, join - 2.9):
+            for bottom, top in ((1.35, 3.15), (4.45, 6.25)):
+                _hall_ribbon_flat(g, xc, y + side * .0065, 4.5, bottom, top, side)
     # Shadowed flush doorway sealing the exterior model at the bridge threshold.
     g.box((left + .019, d * .395, (BRIDGE_DECK + BRIDGE_TOP) / 2),
           (.066, BRIDGE_WIDTH + .015, BRIDGE_TOP - BRIDGE_DECK), FRAME)
@@ -411,36 +534,36 @@ def hall(g, w, d, f, v):
     g.group('博知堂 · 弧形红砖墙与石基')
     g.poly([point(a, .005) for a in angles], -.011, .63, '#928479')
     g.poly([point(a, .34) for a in angles], .50, h - .35, BRICK_SHADOW)
-    slots = sorted([(a, bottom, top, .033 if tall else .028)
-                    for a, bottom, top, tall in (
-                        (.46, 1.37, h - .82, True), (.67, 1.28, h - .98, True),
-                        (.99, 2.24, h - 1.85, False), (1.52, 3.07, h - 1.46, False),
-                        (1.73, 2.40, h - 1.81, False), (2.03, 2.89, h - 2.43, False),
-                        (2.53, 2.50, h - 1.30, False), (3.60, 2.40, h - 2.05, False),
-                        (tau - .67, 1.28, h - .98, True), (tau - .46, 1.37, h - .82, True))])
-    port_angles = (4.13, 4.71, 5.29)
-    features = sorted([(a, 'slot', (lo, hi, aw)) for a, lo, hi, aw in slots]
-                      + [(a, 'round', None) for a in port_angles])
+    openings = []
+    for a, bottom, top, tall in (
+            (.46, 1.37, h - .82, True), (.67, 1.28, h - .98, True),
+            (tau - .67, 1.28, h - .98, True), (tau - .46, 1.37, h - .82, True)):
+        width = .033 if tall else .028
+        openings.append((a - width, a + width, [(bottom, top, 'slot', None)]))
+    for theta in (1.08, 1.66, 2.24, 2.82, 3.40, 3.98, 4.56, 5.14):
+        speed = hypot(rx * sin(theta), ry * cos(theta))
+        half_a = 2.7 / speed
+        bands = [(low, high, 'ribbon', speed) for low, high in ((1.35, 3.15), (4.55, 6.35))]
+        openings.append((theta - half_a, theta + half_a, bands))
+    openings.sort(key=lambda item: item[0])
     end = start
-    for theta, style, spec in features:
-        if style == 'slot':
-            low, high, width = spec
-            _arc(g, point, end, theta - width, .62, h - .35, BRICK)
-            _arc(g, point, theta - width, theta + width, .62, low, BRICK)
-            _arc(g, point, theta - width, theta + width, high, h - .35, BRICK)
-            _hall_slots(g, point, theta - width, theta + width, low, high, v)
-        else:
-            speed = hypot(rx * sin(theta), ry * cos(theta))
-            g.group('南弧墙 · 两排三孔白边圆窗')
-            bottom, top = h * .38, h * .68
-            width, rim = _hall_round(g, point, theta, bottom, .73, speed, v)
-            _hall_round(g, point, theta, top, .73, speed, v + 1)
+    for a, b, items in openings:
+        assert a > end + 1e-6, f'hall opening overlap: {a} <= {end}'
+        _arc(g, point, end, a, .62, h - .35, BRICK)
+        cur_z = .62
+        for low, high, style, speed in sorted(items, key=lambda it: it[0]):
+            _arc(g, point, a, b, cur_z, low, BRICK)
             g.group('博知堂 · 弧形红砖墙与石基')
-            _arc(g, point, end, theta - width, .62, h - .35, BRICK)
-            for low, high in ((.62, bottom - rim), (bottom + rim, top - rim),
-                              (top + rim, h - .35)):
-                _arc(g, point, theta - width, theta + width, low, high, BRICK)
-        end = theta + width
+            if style == 'slot':
+                _hall_slots(g, point, a, b, low, high, v)
+            else:
+                g.group('博知堂 · 横向成组白框玻璃带窗')
+                _hall_ribbon(g, point, a, b, low, high, speed)
+            cur_z = high
+        g.group('博知堂 · 弧形红砖墙与石基')
+        _arc(g, point, a, b, cur_z, h - .35, BRICK)
+        end = b
+    assert end < tau - start
     _arc(g, point, end, tau - start, .62, h - .35, BRICK)
     _arc(g, point, start, tau - start, .63, .74, '#B58672', -.036)
     g.group('博知堂 · 弧形挑檐与浅色屋面')
@@ -553,10 +676,12 @@ def _paving_bay(length, phase):
 def _paving(c, g, coll):
     g.group('平层步行轴 · 浅灰石铺装')
     # Crossings connect into the original two campus banks and the west loop.
-    crossings = (103, 156, 203, 248, 304, 343, 396, 423, 465, 499, 541, 548)
+    crossings = tuple(x for x in (103, 156, 203, 248, 304, 343, 396, 423, 465, 499, 541, 548)
+                      if DECK_WEST + 4 <= x <= DECK_EAST - 4)
     for x in crossings:
         width = 6.4 if x >= 396 else 4.5
         y0, y1 = (101.4, 145.4) if x >= 396 else (111.5, 140.1)
+        y0, y1 = max(109.8, y0), min(134.2, y1)
         g.box((x, (y0 + y1) / 2, .021), (width, y1 - y0, .059), '#C6C3B8')
         for y in (y0 + .31, y1 - .31):
             g.box((x, y, .052), (width -.16, .32, .012), '#B1A89A')
@@ -596,9 +721,16 @@ def _beds(c, g):
         (532, 1, 10, 3.0, ()),
         (557.4, -1, 8.5, 8.5, (5.8,)), (557.4, 1, 8.5, 8.5, (6.4,)),
     )
+    sq_x0, sq_y0, sq_x1, sq_y1 = 466.0, 135.0, 518.0, 155.0
+
+    def hits_sq(ax0, ay0, ax1, ay1):
+        return ax1 > sq_x0 and ax0 < sq_x1 and ay1 > sq_y0 and ay0 < sq_y1
+
     g.group('门前外缘 · 低花坛')
     for x, y, w in ((438, 103.5, 19), (453, 142.0, 15), (481, 103.5, 18),
                     (479, 142.0, 13), (520, 103.5, 21), (522, 142.0, 19)):
+        if hits_sq(x - w / 2, y - 1.8, x + w / 2, y + 1.8):
+            continue
         for inset, z0, z1, color in ((0, .025, .21, CURB), (.26, .20, .28, '#849754')):
             a, b = w/2 - inset, 1.7 - inset
             points = [(x-a+1.2, y-b), (x+a-1.1, y-b), (x+a, y-b*.2),
@@ -614,7 +746,13 @@ def _beds(c, g):
         if 155 < x < 494:
             depth += (1.7, .6, 1.1)[i % 3]
         offset = 9.0 if x > 550 else 10.72 if x >= 500 else 10.49
+        half_l = length / 2
+        x = min(max(x, DECK_WEST + half_l + .5), DECK_EAST - half_l - .5)
         y = AXIS_Y + bank * offset
+        if hits_sq(x - half_l - .25, y - depth / 2 - .25,
+                   x + half_l + .25, y + depth / 2 + .25):
+            if bank > 0:
+                y = (sq_y0 - .25) - (depth / 2 + .25)
         g.group('树池 · 石缘与草地')
         for inset, z0, z1, color in ((0, .027, .21, CURB), (.13, .19, .27, STONE),
                                      (.29, .25, .294, '#7C904C')):
@@ -669,10 +807,12 @@ def _furniture(g, coll):
     h = G()
     _seat(h)
     seat = make_mesh('民大路 · 石脚木座椅', h.v, h.f, h.c)
-    for x, bank in ((111,-1), (148,1), (171,-1), (194,1), (217,-1), (239,1),
+    for x, bank in ((117,-1), (148,1), (171,-1), (194,1), (217,-1), (239,1),
                     (264,-1), (285,1), (318,-1), (339,1), (357,-1), (380,1),
                     (416,-1), (437,1), (457,-1), (487,1), (503,-1), (530,1),
                     (552,-1)):
+        if not DECK_WEST + 2 <= x <= DECK_EAST - 2:
+            continue
         y = AXIS_Y + bank * 13.01
         link(coll, '民大路 · 双头步行灯', lamp, (x, y, DECK_Z))
     for x, bank in ((127,-1), (136,1), (174,1), (182,-1), (225,-1), (268,1),
@@ -680,7 +820,9 @@ def _furniture(g, coll):
         y = AXIS_Y + bank * 6.42
         link(coll, '民大路 · 石脚木座椅', seat, (x, y, DECK_Z), 0 if bank > 0 else tau/2)
     g.group('广场 · 排水格栅与低灯')
-    for x in (112, 153, 199, 243, 300, 346, 393, 418, 462, 495, 545):
+    for x in (116, 153, 199, 243, 300, 346, 393, 418, 462, 495, 545):
+        if not DECK_WEST + 2 <= x <= DECK_EAST - 2:
+            continue
         for bank in (-1, 1):
             y = AXIS_Y + bank * 11.96
             g.box((x, y, .058), (.76, .30, .025), '#65665E')
@@ -704,76 +846,59 @@ def _hedge():
 
 
 def _portals(c, g, coll):
-    g.group('下穿 · 双孔洞口与护栏')
-    for x, bank in ((95, -1), (563, 1)):
-        # Thin returns emphasize the two dark openings in the existing structure.
-        fascia_x = x + bank * .64
-        g.box((fascia_x, AXIS_Y, -.54), (.12, 26.3, 1.27), '#A1A69C')
-        g.box((fascia_x + bank*.07, AXIS_Y, .115), (.25, 26.75, .23), '#D0CFC2')
-        for y in (109.06, AXIS_Y, 134.94):
-            g.box((fascia_x, y, -3.72), (.14, 1.01, 4.97), '#969D93')
-        # The end guards are beyond the deck through-route (X=100…561).
-        guard_x = x + bank * .05
-        for y in (108.98, 135.02):
-            g.box((guard_x, y, .28), (.72, .64, .55), STONE)
-        for z in (.54, 1.01):
-            g.box((guard_x, AXIS_Y, z), (.077, 25.98, .063), STEEL)
-        for j in range(41):
-            g.box((guard_x, 109.11 + j*.644, .55), (.052, .052, 1.01), STEEL)
+    # West ground corridor edge strips between C15 asphalt (Y=111..131) and
+    # the flanking side strips; they stop before C24's X=98 side strip.
+    g.group('民大路西地面段 · 平层边石带')
+    wx0, wx1 = -204.0, corridor.WEST_RAMP_START
+    wlen, wmid = wx1 - wx0, (wx0 + wx1) / 2
+    for y in (109.2, 132.5):
+        g.box((wmid, y, .012), (wlen, 2.6, .072), '#BFBEB2')
+        for x in range(-200, int(wx1) - 2, 5):
+            g.box((x, y, .051), (.028, 2.5, .01), '#A7A79C')
 
-    g.group('下穿 · 西侧地面引道边石')
-    flat_length = corridor.WEST_RAMP_START - (-179.0)
-    flat_mid = (-179.0 + corridor.WEST_RAMP_START) / 2
+    # East flat ground stretches outside the open-cut ramp (646..660) and
+    # clear of C19 (X=717..729).
+    g.group('民大路东地面段 · 平层边石带')
+    for x0, x1 in ((DECK_EAST, corridor.EAST_RAMP_START), (corridor.EAST_RAMP_END, 714.0)):
+        length, mid = x1 - x0, (x0 + x1) / 2
+        for y in (113.0, 133.0):
+            g.box((mid, y, .012), (length, 2.8, .072), '#BFBEB2')
+            g.box((mid, y + (1.32 if y > 123 else -1.32), .050),
+                  (length, .11, .064), '#A6A89B')
+
+    # Only the eastern open-cut ramp gets side posts, horizontal rails and
+    # a grade-following drain. Nothing spans across any carriageway.
+    g.group('东明挖坡道 · 侧柱横杆与排水沟')
+    x0, x1 = corridor.EAST_RAMP_START, corridor.EAST_RAMP_END
+    z0, z1 = corridor.DEPTH_Z, corridor.SURFACE_Z
+    length = x1 - x0
     for bank in (-1, 1):
-        y = AXIS_Y + bank*15.96
-        g.box((flat_mid, y, .004), (flat_length, 2.83, .083), '#BFBEB2')
-        g.box((flat_mid, y + bank*1.35, .050), (flat_length, .115, .066), '#A6A89B')
-        for x in range(-175, int(corridor.WEST_RAMP_START) - 2, 5):
-            g.box((x, y, .046), (.029, 2.7, .014), '#A7A79C')
-
-    g.group('下穿 · 平行边道、护墙压顶与缝')
-    hedge = _hedge()
-    for x0, x1, z0, z1 in (
-        (corridor.WEST_RAMP_START, corridor.WEST_RAMP_END,
-         corridor.SURFACE_Z, corridor.DEPTH_Z),
-        (corridor.EAST_RAMP_START, corridor.EAST_RAMP_END,
-         corridor.DEPTH_Z, corridor.SURFACE_Z),
-    ):
-        length = x1 - x0
-        mid = (x0 + x1) / 2
-        for bank in (-1, 1):
-            y = AXIS_Y + bank*15.96
-            g.box((mid, y, .004), (length, 2.83, .083), '#BFBEB2')
-            g.box((mid, y + bank*1.35, .050), (length, .115, .066), '#A6A89B')
-            wall_y = AXIS_Y + bank*13.35
-            g.box((mid, wall_y, .984), (length, 1.37, .073), '#C1C3B3')
-            g.box((mid, wall_y+bank*.25, 1.039), (length, .80, .105), '#748754')
-            for x in range(int(x0 + 4), int(x1 - 2), 5):
-                link(coll, '民大路 · 坡道顶绿篱', hedge, (x, wall_y + bank*.25, 1.061))
-            for x in range(int(x0 + 4), int(x1), 5):
-                g.box((x, y, .046), (.029, 2.7, .014), '#A7A79C')
-                g.box((x, wall_y, 1.028), (.025, 1.26, .019), '#A0A691')
-            # Longitudinal drain follows the existing roadway grade.
-            drain_y = AXIS_Y + bank*12.38
-            drain = [(x0, drain_y-.10, z0+.039), (x1, drain_y-.10, z1+.039),
-                     (x1, drain_y+.10, z1+.039), (x0, drain_y+.10, z0+.039)]
-            g.mesh(drain, [(0, 1, 2, 3)], '#656B6A')
-            # Small wall recesses stay above the base and outside the travel lanes.
-            for x in range(int(x0 + 12), int(x1 - 7), 9):
-                road_z = z0 + (z1 - z0) * (x - x0) / length
-                if road_z < -1.15:
-                    g.box((x, AXIS_Y + bank*12.68, road_z+.56), (.27, .072, .19), '#F0E5C6')
-        for x in range(int(x0 + 8), int(x1 - 4), 13):
-            z = z0 + (z1 - z0) * (x - x0) / length
-            g.box((x, AXIS_Y, z+.737), (.14, .094, .09), '#E2D4A1')
+        wall_y = AXIS_Y + bank * 13.35
+        for z in (.58, 1.04):
+            g.box(((x0 + x1) / 2, wall_y, z), (length, .065, .06), STEEL)
+        count = max(2, round(length / 2.4))
+        for i in range(count + 1):
+            xx = x0 + length * i / count
+            g.box((xx, wall_y, .54), (.075, .075, 1.08), STEEL)
+        drain_y = AXIS_Y + bank * 12.38
+        drain = [(x0, drain_y - .10, z0 + .035), (x1, drain_y - .10, z1 + .035),
+                 (x1, drain_y + .10, z1 + .035), (x0, drain_y + .10, z0 + .035)]
+        g.mesh(drain, [(0, 1, 2, 3)], '#656B6A')
+        for x in range(int(x0 + 2), int(x1 - 1), 4):
+            road_z = z0 + (z1 - z0) * (x - x0) / length
+            g.box((x, AXIS_Y + bank * 12.72, road_z + .48), (.24, .07, .16), '#F0E5C6')
+    for x in range(int(x0 + 2), int(x1 - 1), 3):
+        z = z0 + (z1 - z0) * (x - x0) / length
+        g.box((x, AXIS_Y, z + .735), (.14, .094, .09), '#E2D4A1')
 
     g.group('东侧辅路 · 沿线种植')
-    # Leave the X=578/661 cross routes and the teaching frontage traversable.
+    # Keep clear of C19/C20, the X=578 cross routes and the new supermarket
+    # footprint X[660,694], Y[152.2,164.2].
     groves = (
         (87.8, (587, 598, 610, 621, 633, 645, 678, 687, 697, 709, 721,
                 732, 742, 752, 764, 775, 786)),
         (80.2, (594, 608, 622, 638, 681, 699, 715, 732, 746, 762, 780)),
-        (153.3, (591, 600, 611, 622, 634, 644, 655, 668, 679, 690)),
+        (153.3, (591, 600, 611, 622, 634, 644, 655)),
     )
     for row, (y, positions) in enumerate(groves):
         for i, x in enumerate(positions):
@@ -794,6 +919,24 @@ def _portals(c, g, coll):
             g.ell((x+dx, 151.35, .36), (.90, .64, .48), LEAVES[x % 4], 9, 5)
 
 
+def _office_south_square(g, c):
+    """Continuous granite forecourt south of the administration building."""
+    x0, x1, y0, y1 = 466.0, 518.0, 135.0, 155.0
+    g.group('行政楼南广场 · 花岗岩铺装')
+    g.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], .016, .060, '#C8C5BC')
+    g.group('行政楼南广场 · 草带与红褐窄带')
+    for y in (138.0, 152.0):
+        gx0, gx1 = 469.0, 515.0
+        g.poly([(gx0, y - 1.05), (gx1, y - 1.05), (gx1, y + 1.05), (gx0, y + 1.05)],
+               .060, .075, '#B9B6AC')
+        g.poly([(gx0, y - .90), (gx1, y - .90), (gx1, y + .90), (gx0, y + .90)],
+               .075, .082, '#567B45')
+    for y in (141.0, 149.0):
+        g.poly([(469.0, y - .175), (515.0, y - .175), (515.0, y + .175), (469.0, y + .175)],
+               .060, .064, '#A87566')
+    c.reserve((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0 + 2, y1 - y0 + 2)
+
+
 def build(c):
     """Add the deck and portal details to Campus before automatic landscaping."""
     coll = collection('民大路 · 步行广场与隧道口', c.c[10])
@@ -803,4 +946,5 @@ def build(c):
     _furniture(g, coll)
     _portals(c, g, coll)
     _north_frontages(c, g)
+    _office_south_square(g, c)
     g.finish()

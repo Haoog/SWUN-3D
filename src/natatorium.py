@@ -24,7 +24,7 @@ _PAVING = ((-38.6, -8.0), (-11.7, -38.0), (36.9, -14.4), (38.4, -9.5),
 
 _WALL = "#C8BFB1"
 _BASE = "#9F988B"
-_SILVER = "#CBD0D1"
+_SILVER = "#9B9B8C"
 _EDGE = "#AEB5B7"
 _COPING = "#D4C9BC"
 _TERRACE = "#BFB9AB"
