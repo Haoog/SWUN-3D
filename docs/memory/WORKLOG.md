@@ -120,3 +120,10 @@
 - 结束提交 20fc9abad5f845cdc1abf2e23af499dc92f21772
 - 结果 完成北区26场景720yun同机位对照审计：E1抓104视图26板(scene.gz SHA未改/模型零改动)，E2代码盘点，Kimi-Flash分5区看图(只读+effort low+精简)，Qwen4-Max独立复核12板。产出7吐槽裁决+P1–P12确认问题+16机位校准+可视化dossier已发Alma。根因:Wave3靠卫星推断+测试断言改模型从未真实视觉验收。全程未改模型,待用户逐条确认再建模。
 - 长期记忆 MEM-REALISM-008
+
+## 2026-12-26T18:23:33.885Z · completed · realism
+
+- 起始提交 未记录
+- 结束提交 b49682fd6dd8981d107de2ebc998a60a6d0a8af4
+- 结果 北区五波写实修正完成并发布 b49682f(push main，Pages自动重建+swun.waynote.ink iframe跟随，双域名真实浏览器验收通过)。W1移除对面高楼/W2封闭馆改露天/W3 Maker形体+KFC/W4路网连通/W5行政楼超市博才春晖资产。atlas106/106 viewer3/3 check_site0警告。Kimi-Flash执行+Qwen-Max逐波独立复核+最终累计复核。回滚tag pre-north-fix-20261227，新release tag north-realism-20261227。待用户确认:蓝厅运动类型/尺度、KFC方位；后续:行政楼周边临路、横向支路、桥需测绘。
+- 长期记忆 本轮未标记可复用经验
