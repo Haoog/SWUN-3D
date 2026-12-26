@@ -1,13 +1,13 @@
-"""Covered volleyball and badminton hall south-west of the north wind court.
+"""北区露天羽毛球/排球球场群 south-west of the north wind court (D1).
 
-Surveyed outline from Esri: a sloping west wing plus an east block with a
-small clipped top corner, separated by a longitudinal roof seam. 19 white-
-framed grey skylights (4 in the west wing, 3x5 in the east wing) and one teal
-glazed triangle follow the satellite layout. OUTLINE and feature coordinates
-are world coordinates; ``_Local`` re-centres them on CENTER.
+Satellite z19 confirms the former L-shaped hall footprint is an open-air
+light-blue court cluster plus a ground-level teal triangular playing area.
+No roof, skylights or enclosing walls: open mesh fencing and light poles only.
+OUTLINE and court coordinates are world coordinates; ``_Local`` re-centres
+them on CENTER.
 """
 
-from math import atan2, cos, hypot, sin
+from math import atan2, hypot
 
 
 OUTLINE = ((-17.5, 266.0), (88.5, 266.0), (88.5, 349.0), (63.0, 349.0),
@@ -23,43 +23,29 @@ WIDTH = 106.0
 DEPTH = 83.0
 ANGLE = 0.0
 
-ROOF_Z = 9.10
-EAVE_Z = 8.45
-ROOF_BLUE = "#8CA5B3"
-ROOF_RIB = "#6A8189"
-ROOF_FASCIA = "#E3EBEF"
-FLOOR = "#AEB8B3"
-PLINTH = "#B7B3A8"
-STEEL = "#DDE3E3"
-STEEL_DARK = "#8B9AA2"
-FENCE_POST = "#4C625F"
-FENCE_RAIL = "#5D7470"
-FENCE_WIRE = "#6D8580"
-SKYLIGHT = "#6A747B"
-SKYLIGHT_FRAME = "#DCE5EA"
-SKYLIGHT_MULLION = "#C9D3D3"
+FLOOR_Z = 0.22
+FENCE_HEIGHT = 3.6
+LAMP_HEIGHT = 8.0
+
+FLOOR = "#8FB5D2"
+STEEL_DARK = "#3F5E63"
+FENCE_POST = "#36584D"
+FENCE_RAIL = "#56766B"
+FENCE_WIRE = "#7A968D"
+POLE = "#D6DCD8"
+LAMP = "#F4F1DE"
 TEAL = "#3FB4A0"
-TEAL_FRAME = "#DDE8E5"
-VOLLEY_APRON = "#B87358"
-VOLLEY_COURT = "#4E8290"
-BADMINTON_APRON = "#356C5A"
-BADMINTON_COURT = "#42826B"
-LINE = "#E4EBE4"
-NET = "#D8DEDB"
+VOLLEY_APRON = "#76A5CC"
+VOLLEY_COURT = "#4688C0"
+BADMINTON_APRON = "#7FADD0"
+BADMINTON_COURT = "#5494C8"
+LINE = "#EDF4F8"
+NET = "#E1EAF0"
 
-GROUPS = ("场馆基座与内部场地", "蓝灰金属屋面与檐口",
-          "成排矩形采光窗与青色采光区", "白色钢柱、围网与低墙")
+GROUPS = ("露天球场地面划线与球网", "周边围网与灯杆")
 
-# West wing: 4 skylights (8x18). East block: 3 columns x 5 rows (6.5x11).
-# Column x=(59, 69.5, 80) keeps the (336±5.5) top-left corners inside the
-# (63,349)-(44,334) diagonal with >1 m margin (x=54 would cross the diagonal).
-WEST_SKYLIGHTS = tuple((x, 284.0, 8.0, 18.0) for x in (-6.0, 8.5, 23.0, 36.5))
-EAST_COLUMNS = (59.0, 69.5, 80.0)
-EAST_ROWS = (276.0, 291.0, 306.0, 321.0, 336.0)
-EAST_SKYLIGHTS = tuple((x, y, 6.5, 11.0) for x in EAST_COLUMNS for y in EAST_ROWS)
-SKYLIGHT_POSITIONS = tuple((x, y, w, d, 0.0) for x, y, w, d in
-                           WEST_SKYLIGHTS + EAST_SKYLIGHTS)
-SKYLIGHT_COUNT = len(SKYLIGHT_POSITIONS)
+SKYLIGHT_POSITIONS = ()
+SKYLIGHT_COUNT = 0
 
 TEAL_POLYGON = ((-15.0, 305.0), (22.0, 304.5), (-15.0, 327.0))
 
@@ -73,6 +59,9 @@ BADMINTON = tuple(
 )
 BADMINTON_APRON_SIZE = (14.4, 6.9)
 BADMINTON_COURT_SIZE = (13.4, 6.1)
+
+LAMP_POSITIONS = ((-14.5, 270.0), (14.0, 270.0), (44.0, 270.0), (83.5, 270.0),
+                  (-14.0, 331.0), (36.0, 300.0), (82.0, 343.0), (61.0, 344.5))
 
 
 def _inside(x, y, margin=1.0):
@@ -97,7 +86,7 @@ def _inside(x, y, margin=1.0):
 
 def _assert_inside(points, margin, label):
     for x, y in points:
-        assert _inside(x, y, margin), f"{label} 越出场馆轮廓: ({x:.2f}, {y:.2f})"
+        assert _inside(x, y, margin), f"{label} 越出露天球场轮廓: ({x:.2f}, {y:.2f})"
 
 
 def _corners(cx, cy, w, d):
@@ -105,27 +94,13 @@ def _corners(cx, cy, w, d):
             (cx + w / 2, cy + d / 2), (cx - w / 2, cy + d / 2)]
 
 
-def _x_spans(y, margin=0.6):
-    """Interior x intervals of OUTLINE along the scan line at height y."""
-    cuts = []
-    count = len(OUTLINE)
-    for i in range(count):
-        (ax, ay), (bx, by) = OUTLINE[i], OUTLINE[(i + 1) % count]
-        if (ay > y) != (by > y):
-            cuts.append(ax + (bx - ax) * (y - ay) / (by - ay))
-    cuts.sort()
-    return [(a + margin, b - margin) for a, b in zip(cuts[::2], cuts[1::2])
-            if b - a > 2 * margin + 0.5]
-
-
-# Every skylight, the teal bay and every court must stay inside the outline.
-for _cx, _cy, _w, _d, _angle in SKYLIGHT_POSITIONS:
-    _assert_inside(_corners(_cx, _cy, _w, _d), 1.0, "采光窗")
-_assert_inside(TEAL_POLYGON, 1.0, "青色采光区")
+_assert_inside(TEAL_POLYGON, 0.5, "青色三角场地")
 for _cx, _cy in VOLLEYBALL:
     _assert_inside(_corners(_cx, _cy, 13.2, 22.0), 0.5, "排球场")
 for _cx, _cy in BADMINTON:
     _assert_inside(_corners(_cx, _cy, *BADMINTON_APRON_SIZE), 0.5, "羽毛球场")
+for _lx, _ly in LAMP_POSITIONS:
+    assert _inside(_lx, _ly, 1.0), f"灯杆越界: ({_lx}, {_ly})"
 
 
 def _rect(g, cx, cy, w, d, z0, z1, color):
@@ -147,20 +122,8 @@ def _frame_rect(g, cx, cy, w, d, z, color=LINE, thick=0.08):
     _line(g, cx + w / 2, cx + w / 2, cy - d / 2, cy + d / 2, z, color, thick)
 
 
-def _skylight(g, cx, cy, w, d, z):
-    _rect(g, cx, cy, w, d, z, z + 0.045, SKYLIGHT)
-    fz = z + 0.075
-    for dy in (-d / 2, d / 2):
-        g.box((cx, cy + dy, fz), (w + 0.28, 0.22, 0.075), SKYLIGHT_FRAME)
-    for dx in (-w / 2, w / 2):
-        g.box((cx + dx, cy, fz), (0.22, d + 0.28, 0.075), SKYLIGHT_FRAME)
-    for dx in (-w / 6, w / 6):
-        g.box((cx + dx, cy, z + 0.085), (0.085, d, 0.03), SKYLIGHT_MULLION)
-    g.box((cx, cy, z + 0.085), (w, 0.085, 0.03), SKYLIGHT_MULLION)
-
-
 def _volleyball(g, cx, cy):
-    _rect(g, cx, cy, 13.2, 22.0, 0.22, 0.245, VOLLEY_APRON)
+    _rect(g, cx, cy, 13.2, 22.0, FLOOR_Z, 0.245, VOLLEY_APRON)
     _rect(g, cx, cy, 9.0, 18.0, 0.245, 0.262, VOLLEY_COURT)
     z = 0.268
     _frame_rect(g, cx, cy, 9.0, 18.0, z)
@@ -176,7 +139,7 @@ def _volleyball(g, cx, cy):
 def _badminton(g, cx, cy):
     aw, ad = BADMINTON_APRON_SIZE
     cw, cd = BADMINTON_COURT_SIZE
-    _rect(g, cx, cy, aw, ad, 0.22, 0.245, BADMINTON_APRON)
+    _rect(g, cx, cy, aw, ad, FLOOR_Z, 0.245, BADMINTON_APRON)
     _rect(g, cx, cy, cw, cd, 0.245, 0.262, BADMINTON_COURT)
     z = 0.268
     for dx in (-cw / 2, cw / 2):
@@ -196,7 +159,7 @@ def _badminton(g, cx, cy):
     g.box((cx, cy, 2.04), (4.26, 0.075, 0.065), "#F0F2EF")
 
 
-def _inset_edges(inset=0.35, trim=0.45):
+def _inset_edges(inset=0.55, trim=0.45):
     """Outline edges moved inside the footprint so nothing leaves OUTLINE."""
     count = len(OUTLINE)
     for i in range(count):
@@ -210,27 +173,46 @@ def _inset_edges(inset=0.35, trim=0.45):
         yield a, b, length - 2 * trim, atan2(dy, dx)
 
 
+def _fence_run(g, a, b, angle, skip=None):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = hypot(dx, dy)
+    if length < 0.5:
+        return
+    panels = max(1, round(length / 4.0))
+    step = length / panels
+    for i in range(panels):
+        t0, t1 = i / panels, (i + 1) / panels
+        tm = (t0 + t1) / 2
+        mx, my = a[0] + dx * tm, a[1] + dy * tm
+        if skip and hypot(mx - skip[0], my - skip[1]) < skip[2]:
+            continue
+        seg_len = step - 0.08
+        cx, cy = a[0] + dx * (t0 + t1) / 2, a[1] + dy * (t0 + t1) / 2
+        px, py = a[0] + dx * t0, a[1] + dy * t0
+        g.box((px, py, FLOOR_Z + FENCE_HEIGHT / 2),
+              (0.14, 0.14, FENCE_HEIGHT), FENCE_POST, angle)
+        for z in (FLOOR_Z + 0.55, FLOOR_Z + FENCE_HEIGHT * 0.55,
+                  FLOOR_Z + FENCE_HEIGHT - 0.08):
+            g.box((cx, cy, z), (seg_len, 0.065, 0.065), FENCE_RAIL, angle)
+        wires = max(1, int(seg_len / 1.5))
+        for k in range(1, wires):
+            wt = (i + k / wires) / panels
+            wx, wy = a[0] + dx * wt, a[1] + dy * wt
+            g.box((wx, wy, FLOOR_Z + FENCE_HEIGHT * 0.52),
+                  (0.024, 0.024, FENCE_HEIGHT - 0.25), FENCE_WIRE, angle)
+
+
 def _perimeter(g):
-    for a, b, length, angle in _inset_edges():
-        mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-        g.box((mx, my, 0.70), (length, 0.32, 1.06), PLINTH, angle)
-        for z in (1.42, 2.74, 4.06):
-            g.box((mx, my, z), (length, 0.075, 0.09), FENCE_RAIL, angle)
-        panels = max(2, round(length / 8.4))
-        for i in range(panels):
-            t = (i + 0.5) / panels
-            g.box((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 4.55),
-                  (0.34, 0.34, 8.2), STEEL, angle)
-        mesh_panels = max(2, round(length / 2.6))
-        for i in range(mesh_panels + 1):
-            t = i / mesh_panels
-            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-            g.beam((x, y, 1.24), (x, y, 4.12), 0.045, FENCE_POST, n=6)
-        wires = int(length / 0.62)
-        for i in range(1, wires):
-            t = i / wires
-            x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-            g.beam((x, y, 1.44), (x, y, 4.04), 0.018, FENCE_WIRE, n=4)
+    for a, b, _length, angle in _inset_edges():
+        skip = (88.5, 332.0, 4.0) if abs(a[0] - b[0]) < 0.5 and a[0] > 80 else None
+        _fence_run(g, a, b, angle, skip=skip)
+
+
+def _lamp(g, x, y):
+    g.box((x, y, FLOOR_Z + LAMP_HEIGHT / 2), (0.2, 0.2, LAMP_HEIGHT), POLE)
+    g.box((x, y, FLOOR_Z + LAMP_HEIGHT), (1.8, 0.14, 0.14), POLE)
+    for dx in (-0.7, 0.7):
+        g.box((x + dx, y, FLOOR_Z + LAMP_HEIGHT - 0.14), (0.5, 0.38, 0.18), LAMP)
 
 
 class _Local:
@@ -255,43 +237,15 @@ class _Local:
 
 def build(g):
     g = _Local(g)
-    g.group("场馆基座与内部场地")
-    g.poly(OUTLINE, -0.02, 0.22, FLOOR)
+    g.group("露天球场地面划线与球网")
+    g.poly(OUTLINE, -0.02, FLOOR_Z, FLOOR)
+    g.poly(list(TEAL_POLYGON), FLOOR_Z + 0.005, FLOOR_Z + 0.03, TEAL)
     for cx, cy in VOLLEYBALL:
         _volleyball(g, cx, cy)
     for cx, cy in BADMINTON:
         _badminton(g, cx, cy)
 
-    g.group("蓝灰金属屋面与檐口")
-    g.poly(OUTLINE, ROOF_Z - 0.30, ROOF_Z, ROOF_BLUE)
-    for y in (271.0, 298.0, 315.0, 332.0, 344.0):
-        for x0, x1 in _x_spans(y):
-            g.box(((x0 + x1) / 2, y, ROOF_Z + 0.020), (x1 - x0, 0.16, 0.040), ROOF_RIB)
-    g.box((42.0, 285.5, ROOF_Z + 0.016), (0.28, 37.0, 0.032), ROOF_RIB)
-    count = len(OUTLINE)
-    for i in range(count):
-        (ax, ay), (bx, by) = OUTLINE[i], OUTLINE[(i + 1) % count]
-        dx, dy = bx - ax, by - ay
-        length = hypot(dx, dy)
-        g.box(((ax + bx) / 2 - 0.18 * dy / length, (ay + by) / 2 + 0.18 * dx / length,
-               ROOF_Z - 0.17), (length, 0.36, 0.52), ROOF_FASCIA, atan2(dy, dx))
-
-    g.group("成排矩形采光窗与青色采光区")
-    for cx, cy, w, d in WEST_SKYLIGHTS + EAST_SKYLIGHTS:
-        _skylight(g, cx, cy, w, d, ROOF_Z + 0.03)
-    teal = list(TEAL_POLYGON)
-    g.poly(teal, ROOF_Z + 0.05, ROOF_Z + 0.095, TEAL)
-    for i, a in enumerate(teal):
-        b = teal[(i + 1) % len(teal)]
-        g.beam((a[0], a[1], ROOF_Z + 0.12), (b[0], b[1], ROOF_Z + 0.12),
-               0.085, TEAL_FRAME, n=6)
-    for t in (0.34, 0.68):
-        a = (teal[0][0] + (teal[2][0] - teal[0][0]) * t,
-             teal[0][1] + (teal[2][1] - teal[0][1]) * t)
-        b = (teal[1][0] + (teal[2][0] - teal[1][0]) * t,
-             teal[1][1] + (teal[2][1] - teal[1][1]) * t)
-        g.beam((a[0], a[1], ROOF_Z + 0.125), (b[0], b[1], ROOF_Z + 0.125),
-               0.055, TEAL_FRAME, n=6)
-
-    g.group("白色钢柱、围网与低墙")
+    g.group("周边围网与灯杆")
     _perimeter(g)
+    for lx, ly in LAMP_POSITIONS:
+        _lamp(g, lx, ly)

@@ -20,7 +20,7 @@ _ROOF_INSET = "#B3B2AA"
 _FRAME = "#4F585B"
 _GLASS = ("#526D7C", "#627F90", "#5B7689", "#688395")
 _PAVER = "#D2D0C8"
-_INLAY = "#777975"
+_INLAY = "#8C8D85"
 
 _MAIN_WINGS = frozenset(
     f"{name} · {side}" for name in ("博学楼", "博闻楼") for side in ("西", "东")
@@ -505,16 +505,16 @@ def _court_ground(g):
                    (11.9, 19.4), (11.9, 6.3), (37.8, 6.3), (37.8, 4.4),
                    (33.5, 4.4), (33.5, 2.7), (52.9, 2.7), (52.9, 3.7),
                    (67.2, 3.7)]
-            _ribbon(g, [(sx * x, sy * y) for x, y in run], .29, .082, _INLAY)
+            _ribbon(g, [(sx * x, sy * y) for x, y in run], .20, .082, _INLAY)
 
-    g.group("春晖广场 · 深灰方形回纹铺装阵列")
-    lw, line_z = .28, .084
+    g.group("春晖广场 · 浅灰低对比方形回纹铺装")
+    lw, line_z = .16, .084
     island = (-2.05, 2.05, 7.80, 11.68)
     for origin_y in ((244.0 - _COURT_Y), (268.0 - _COURT_Y)):
         for ox in (-4.6, 0.0, 4.6):
             for oy in (-4.6, 0.0, 4.6):
                 cx, cy = ox, origin_y + oy
-                for side in (3.2, 2.2, 1.2):
+                for side in (3.2, 1.8):
                     h1, h2 = side / 2 + lw / 2, side / 2 - lw / 2
                     bars = (
                         (cx - h1, cx + h1, cy - h1, cy - h2),
@@ -528,13 +528,13 @@ def _court_ground(g):
                             continue
                         g.mesh([(bx0, by0, line_z), (bx1, by0, line_z),
                                 (bx1, by1, line_z), (bx0, by1, line_z)],
-                               [(0, 1, 2, 3)], "#5F6361")
+                               [(0, 1, 2, 3)], "#B5B3AA")
 
     g.group("春晖广场 · 门廊前绿篱")
     hedge_palette = ("#2E4F32", "#29482D", "#2E4F32")
     for sy in (-1, 1):
         for x0, x1 in ((-9.8, -5.4), (5.4, 9.8)):
-            _hedge(g, (x0, sy * 15.7), (x1, sy * 15.7), .86, .074, .65, hedge_palette)
+            _hedge(g, (x0, sy * 15.7), (x1, sy * 15.7), .46, .074, .36, hedge_palette)
 
     g.group("四块绿地 · 酒红与黄绿双层绿篱")
     dark = ("#693B43", "#704049", "#673E48")
@@ -599,6 +599,23 @@ def _palm_planter(g):
     g.poly(soil, .36, .40, "#4B3B30")
 
 
+def _bocai_plaza(g):
+    """Light-grey stone-paved forecourt from the west walk to the colonnade."""
+    g.group("浅灰砖石广场与分缝")
+    w, d = 27.7, 34.0
+    g.box((0, 0, .026), (w, d, .052), "#ABA89F")
+    nx, ny = 19, 28
+    dx, dy = w / nx, d / ny
+    tones = ("#CDD0C8", "#C7C4BB", "#CFCCC2", "#C3C0B7")
+    for i in range(nx):
+        for j in range(ny):
+            cx = -w / 2 + (i + .5) * dx
+            cy = -d / 2 + (j + .5) * dy
+            border = i in (0, nx - 1) or j in (0, ny - 1)
+            color = "#B9B6AD" if border else tones[(i * 3 + j * 5) % 4]
+            g.box((cx, cy, .056), (dx - .018, dy - .018, .012), color)
+
+
 def court(campus):
     """Install the new pair of arc bridges, the two axes and the Bóshí forecourt."""
     for name, y in zip(("博学楼", "博闻楼"), _MAIN_Y):
@@ -637,5 +654,7 @@ def court(campus):
     px, py = 702.2, 235.0
     campus.put(8, "博才楼西侧棕榈花坛", (px, py), _palm_planter)
     campus.reserve(px, py, 7.2, 7.2)
+    campus.put(8, "博才楼西侧砖石广场", (706.65, 237.0), _bocai_plaza)
+    campus.reserve(706.65, 237.0, 27.7, 34.0)
     campus.plants.plant(px - .85, py - .55, 7.5, "palm", z=.40)
     campus.plants.plant(px + .75, py + .65, 9.0, "palm", z=.40)

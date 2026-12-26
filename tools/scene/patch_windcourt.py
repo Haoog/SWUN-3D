@@ -137,33 +137,37 @@ def check(scene: dict, report: dict) -> None:
         raise SystemExit("北区乒乓球场中心偏离卫星位置")
     if (abs(bluehall.get("width", 0) - bluehall_spec.WIDTH) > 0.5
             or abs(bluehall.get("depth", 0) - bluehall_spec.DEPTH) > 0.5):
-        raise SystemExit("北区乒乓球场尺寸与实测屋面不符")
-    bluehall_roof = by_name.get("北区乒乓球场 · 屋面与采光天窗")
-    if bluehall_roof is None or colour("#5E7898") not in mesh_colors(bluehall_roof):
-        raise SystemExit("北区乒乓球场缺少钢蓝屋面与采光天窗")
-    if bluehall_roof is not None and colour("#5E707E") not in mesh_colors(bluehall_roof):
-        raise SystemExit("北区乒乓球场天窗玻璃应为深灰 #5E707E")
+        raise SystemExit("北区乒乓球场尺寸与露天场设定不符")
+    bh_prefix = "北区乒乓球场 · "
+    if any(n.startswith(bh_prefix) and any(k in n for k in ("屋面", "天窗", "外墙"))
+           for n in by_name):
+        raise SystemExit("北区乒乓球场仍保留封闭馆屋面/天窗/外墙")
+    bluehall_floor = by_name.get(f"{bh_prefix}露天场地与划线")
+    if bluehall_floor is None or not {colour("#6D9CC4"), colour("#3A78B8"), colour("#EDF3F7")} <= mesh_colors(bluehall_floor):
+        raise SystemExit("北区乒乓球场缺少露天蓝色丙烯酸面层与划线")
+    bluehall_tables = by_name.get(f"{bh_prefix}乒乓球台与球网")
+    if bluehall_tables is None or colour("#1B4780") not in mesh_colors(bluehall_tables):
+        raise SystemExit("北区乒乓球场缺少乒乓球台")
+    if by_name.get(f"{bh_prefix}周边围网与灯杆") is None:
+        raise SystemExit("北区乒乓球场缺少露天围网与灯杆")
 
-    hall_roof = by_name.get("北区排球·羽毛球场馆 · 蓝灰金属屋面与檐口")
-    if hall_roof is None or not {colour("#8CA5B3"), colour("#6A8189"), colour("#E3EBEF")} <= mesh_colors(hall_roof):
-        raise SystemExit("北区排球·羽毛球场馆缺少灰蓝金属屋面与白色檐口")
-    hall_skylights = by_name.get("北区排球·羽毛球场馆 · 成排矩形采光窗与青色采光区")
-    if hall_skylights is None or not {colour("#6A747B"), colour("#3FB4A0"), colour("#DCE5EA")} <= mesh_colors(hall_skylights):
-        raise SystemExit("北区排球·羽毛球场馆缺少成排矩形采光窗与青色采光区")
-    hall_courts = by_name.get("北区排球·羽毛球场馆 · 场馆基座与内部场地")
-    if hall_courts is None or not {colour("#4E8290"), colour("#42826B"), colour("#E4EBE4")} <= mesh_colors(hall_courts):
-        raise SystemExit("北区排球·羽毛球场馆缺少排球与羽毛球场地面层")
-    hall_columns = by_name.get("北区排球·羽毛球场馆 · 白色钢柱、围网与低墙")
-    if hall_columns is None or colour("#DDE3E3") not in mesh_colors(hall_columns):
-        raise SystemExit("北区排球·羽毛球场馆缺少白色钢柱与围网")
-    if any(item["name"].startswith(("北区小足球场", "北区网球场")) for item in scene["meshes"]):
-        raise SystemExit("仍旧保留已被 L 形采光顶棚场馆取代的网球场/小足球场网格")
+    nh_prefix = "北区排球·羽毛球场馆 · "
+    if any(n.startswith(nh_prefix) and any(k in n for k in ("屋面", "天窗", "檐口", "白色钢柱"))
+           for n in by_name):
+        raise SystemExit("北区排球·羽毛球场馆仍保留封闭馆屋面/天窗/钢柱")
+    hall_courts = by_name.get(f"{nh_prefix}露天球场地面划线与球网")
+    if hall_courts is None or not {colour("#8FB5D2"), colour("#4688C0"), colour("#5494C8"), colour("#3FB4A0"), colour("#EDF4F8")} <= mesh_colors(hall_courts):
+        raise SystemExit("北区排球·羽毛球场馆缺少露天蓝色球场群面层、青色场地或划线")
+    if by_name.get(f"{nh_prefix}周边围网与灯杆") is None:
+        raise SystemExit("北区排球·羽毛球场馆缺少露天围网与灯杆")
     if not any(item["name"] == "北区排球·羽毛球场馆" for item in report["components"]):
         raise SystemExit("report 缺少北区排球·羽毛球场馆组件")
     hall_component = next(item for item in report["components"]
                           if item["name"] == "北区排球·羽毛球场馆")
-    if len(hall_component.get("skylights", ())) != northhall_spec.SKYLIGHT_COUNT:
-        raise SystemExit("北区排球·羽毛球场馆天窗数与模块 SKYLIGHT_COUNT 不符")
+    if len(hall_component.get("skylights", ())) != 0:
+        raise SystemExit("北区排球·羽毛球场馆露天化后不应再有天窗")
+    if northhall_spec.SKYLIGHT_COUNT != 0:
+        raise SystemExit("northhall.SKYLIGHT_COUNT 应为 0")
 
     basketball = next((item for item in report["components"]
                        if item["name"] == "北区室外篮球场"), None)

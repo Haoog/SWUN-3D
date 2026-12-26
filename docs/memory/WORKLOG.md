@@ -106,3 +106,17 @@
 - 结束提交 65e84c01406962aae0779f86716957cfe48e0444
 - 结果 Round 2 修复北区行政楼南入口雨棚/R0.32钢柱/金字与 setQaPose 极角眼高钳制；Blender 5.3 串行重导，atlas 103/103、viewer 3/3、check_site 0 warnings、patch_windcourt --check、CI 同源构建与 memory 门禁全绿；更新 MEM-REALISM-007（未改 cameras.json/places.js，未跑 Chromium）
 - 长期记忆 本轮未标记可复用经验
+
+## 2026-12-26T08:19:52.342Z · completed · deployment
+
+- 起始提交 65e84c01406962aae0779f86716957cfe48e0444
+- 结束提交 65e84c01406962aae0779f86716957cfe48e0444
+- 结果 Wave 3 已推送上线并真实验收：commit 20fc9abad5f845cdc1abf2e23af499dc92f21772（54 文件，仅在 /private/tmp 新 clone 提交推送，主仓零 git 写操作）。Actions Campus quality checks run 51917486933 与 pages build and deployment run 51917485553 均 success；Pages 四资源线上 SHA-256 与本地一致（scene 8bf40f79…、index 088687c0…、details 8300fa82…、sky f9d73a72…）。纯公网无拦截 Chromium 下 Pages 桌面/手机 0 pageerror/0 console/0 HTTP≥400/requestfailed、loading 隐藏、scrollWidth===innerWidth、__atlasQA undefined；swun.waynote.ink iframe 内外与视口断言全过，唯一 1 条 console 为外层 Caddy 包装页既有 /favicon.ico 404（curl 核实，非本次发布引入）。QA 实拍行政楼金字雨棚双柱、奶油拱、L 馆 19 天窗、工地塔吊、超市街景 z=1.65 均生效且肉眼审图通过。回滚 revert 树与 65e84c0 一致已在 clone 实测。报告 /tmp/swun-w3-release/REPORT.md。
+- 长期记忆 本轮未标记可复用经验
+
+## 2026-12-26T15:47:10.664Z · completed · realism
+
+- 起始提交 20fc9abad5f845cdc1abf2e23af499dc92f21772
+- 结束提交 20fc9abad5f845cdc1abf2e23af499dc92f21772
+- 结果 完成北区26场景720yun同机位对照审计：E1抓104视图26板(scene.gz SHA未改/模型零改动)，E2代码盘点，Kimi-Flash分5区看图(只读+effort low+精简)，Qwen4-Max独立复核12板。产出7吐槽裁决+P1–P12确认问题+16机位校准+可视化dossier已发Alma。根因:Wave3靠卫星推断+测试断言改模型从未真实视觉验收。全程未改模型,待用户逐条确认再建模。
+- 长期记忆 MEM-REALISM-008

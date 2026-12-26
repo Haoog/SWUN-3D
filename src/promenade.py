@@ -48,10 +48,41 @@ def _wall_text(g, text, center, size, color, theta=0.0, spacing=1.12):
 
 
 def _office_canopy(g, entry, half_d, side=1):
-    """16 m wide x 5.5 m projection silver-steel glass canopy at elevation 5.2 m."""
+    """North 16 m glass canopy or restrained south 13.2 x 3.6 m solid roof."""
     label = '北门' if side > 0 else '南入口'
     y_wall = side * half_d
     y_back = y_wall - side * .02
+    if side < 0:
+        # Restrained light solid flat roof, 13.2 m wide x 3.6 m projection,
+        # slim R0.18 steel columns and gold lettering above the roof sightline.
+        y_front = y_back - 3.6
+        mid_y = (y_back + y_front) / 2
+        g.group('南入口 · 玻璃门斗与雨棚玻璃')
+        g.box((entry, side * (half_d - .30), 1.80), (7.64, .96, 3.60), '#334952')
+        g.box((entry, side * (half_d - .24), 3.62), (7.84, .22, .12), '#D9DCD9')
+
+        g.group('南入口 · 浅色实体平顶雨棚')
+        g.box((entry, mid_y, 4.68), (13.2, 3.6, .36), '#D8D4CA')
+        g.box((entry, y_front + .035, 4.68), (13.24, .07, .38), '#E3E0D7')
+        g.box((entry, mid_y, 4.51), (12.9, 3.45, .04), '#C9C4B8')
+
+        g.group('南入口 · 白钢框拉杆与银灰钢柱')
+        for s in (-1, 1):
+            cx, cy = entry + s * 4.9, y_front + .55
+            g.cyl((cx, cy, 2.25), .18, 4.50, '#BFC6C8', n=20)
+            g.cyl((cx, cy, .09), .26, .18, '#9EA6A8', n=20)
+            g.box((entry + s * 6.52, mid_y, 4.50), (.12, 3.5, .14), '#D9DCD9')
+        g.box((entry, y_front + .10, 4.48), (13.0, .12, .14), '#D9DCD9')
+        for dx in (-4.9, 4.9):
+            g.box((entry + dx, mid_y, 4.46), (.10, 3.3, .10), '#D9DCD9')
+
+        bar_y = y_front + .30
+        g.group('南入口 · 棚上金字题字')
+        g.box((entry, bar_y + .02, 5.35), (4.6, .08, 1.50), '#3B454B')
+        for dx in (-1.7, 1.7):
+            g.box((entry + dx, bar_y + .06, 4.90), (.12, .12, .24), '#4A555C')
+        g.text('行政楼', (entry, bar_y - .04, 5.62), .80, '#C9A24E', 0.0)
+        return
     y_front = y_back + side * 5.5
     mid_y = (y_back + y_front) / 2
 
@@ -313,6 +344,7 @@ def office(g, w, d, f, v):
     for side in (-1, 1):
         _office_face(g, x0, x1, half_d, f, v, side)
     east_north = _office_east(g, half_w, half_d, wrap, h, f)
+    _office_west_glass_tower(g, half_d, h)
 
     g.group('行政楼屋面与压顶')
     south, north, west, east = -half_d + .20, half_d - .20, -half_w + .21, half_w - .21
@@ -321,6 +353,62 @@ def office(g, w, d, f, v):
     g.poly(outline, h - .08, h + .13, '#B3AA9E')
     _parapet(g, outline, h + .102)
     g.box((-w * .27, .64, h + .62), (w * .113, d * .29, .99), '#B2A59B')
+
+
+def _office_west_glass_tower(g, half_d, h):
+    """Dark vertical curtain-wall tower west of the south entry plus glass link."""
+    g.group('西侧深色玻璃竖塔与玻璃连廊')
+    cx, tw = -12.4, 6.2
+    x0, x1 = cx - tw / 2, cx + tw / 2
+    y_front, y_back = -half_d - 1.32, -half_d - .16
+    y_mid = (y_front + y_back) / 2
+    g.box((cx, y_mid, h / 2), (tw, y_back - y_front, h), '#222D35')
+    g.box((cx, y_mid, .34), (tw + .16, y_back - y_front + .12, .68), '#3C3E40')
+    pane_w = (tw - .56) / 3
+    for row in range(int(h / 3.65)):
+        z0 = max(.70, row * 3.65 + .34)
+        z1 = min(h - .38, (row + 1) * 3.65 - .28)
+        if z1 <= z0:
+            continue
+        for i in range(3):
+            px = x0 + .28 + (i + .5) * pane_w
+            tone = ('#1F2D37', '#253844', '#1B2831')[(row + i) % 3]
+            g.box((px, y_front - .02, (z0 + z1) / 2),
+                  (pane_w - .075, .05, z1 - z0), tone)
+        if row:
+            g.box((cx, y_front - .035, row * 3.65), (tw - .12, .06, .16), '#3A464E')
+    for i in range(4):
+        px = x0 + .24 + i * pane_w
+        g.box((px, y_front - .045, h / 2), (.085, .08, h - .9), '#3E4B53')
+    for side_x in (x0 - .06, x1 + .06):
+        g.box((side_x, y_mid - .04, h / 2), (.20, y_back - y_front + .06, h), '#2B373F')
+    for row in range(1, int(h / 3.65)):
+        for k in range(2):
+            z0, z1 = row * 3.65 + .4, min(h - .4, (row + 1) * 3.65 - .3)
+            g.box((x0 - .175, y_front + .28 + k * .42, (z0 + z1) / 2),
+                  (.04, .34, z1 - z0), '#314754')
+
+    gx0, gx1 = -22.8, x0 - .04
+    gc = (gx0 + gx1) / 2
+    gy_front, gy_back = -half_d - 1.18, -half_d - .22
+    gy_mid = (gy_front + gy_back) / 2
+    g.box((gc, gy_mid, 4.70), (gx1 - gx0, gy_back - gy_front, .16), '#D5D1C6')
+    g.box((gc, gy_mid, 8.18), (gx1 - gx0, gy_back - gy_front + .08, .18), '#DDD9CF')
+    bays = 6
+    bw = (gx1 - gx0) / bays
+    for i in range(bays):
+        bx = gx0 + (i + .5) * bw
+        g.box((bx, gy_front, 6.44), (bw - .075, .05, 3.26),
+              ('#506E79', '#5B7A85', '#4B6873')[i % 3])
+        g.box((bx, gy_back, 6.44), (bw - .075, .05, 3.26), '#587680')
+    for i in range(bays + 1):
+        bx = gx0 + i * bw
+        g.box((bx, gy_front - .03, 6.44), (.075, .08, 3.34), '#C7C4BA')
+    for zz in (4.84, 8.06):
+        g.box((gc, gy_front - .03, zz), (gx1 - gx0, .09, .10), '#C7C4BA')
+    for px in (gx0 + .45, gc, gx1 - .45):
+        py = gy_front + .16
+        g.cyl((px, py, 2.32), .13, 4.64, '#D6D8D4', n=14)
 
 
 def _arc(g, point, a, b, z0, z1, color, inset=0):

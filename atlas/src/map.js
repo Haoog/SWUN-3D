@@ -51,11 +51,9 @@ export function drawFeature(feature) {
       <polygon points="${points(localOutline)}" fill="none" stroke="#e3ebef" stroke-width="1.1"/>
     </g>`;
   } else if (name === '北区乒乓球场') {
-    const sky = [-15,15].flatMap((sx) => [-18,0,18].map((sy) =>
-      `<rect class="bluehall-skylight" x="${sx-7}" y="${-sy-4}" width="14" height="8" rx=".4"/>`)).join('');
-    contents = `<g class="bluehall-map" data-skylights="6">
-      <rect x="${-width/2}" y="${-depth/2}" width="${width}" height="${depth}" rx="1.2" fill="#5e7898" stroke="#4f6885"/>
-      <g fill="#5e707e" stroke="#dde4e8" stroke-width=".4">${sky}</g>
+    contents = `<g class="bluehall-map" data-skylights="0">
+      <rect x="${-width/2}" y="${-depth/2}" width="${width}" height="${depth}" rx="1.2" fill="#6d9cc4" stroke="#4a6e62"/>
+      <rect x="${-width/2+2}" y="${-depth/2+2}" width="${width-4}" height="${depth-4}" fill="#3a78b8" stroke="#edf3f7" stroke-width=".35"/>
     </g>`;
   } else if (name.includes('田径场')) {
     contents = `<rect x="-91" y="-49" width="182" height="98" rx="48" fill="#bb7c69" stroke="#f8e4cd" stroke-width="2"/>

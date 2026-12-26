@@ -217,6 +217,10 @@ class Campus:
         # unresolved south-gate mapping.
         b(8,'后勤服务大厅 · 民大超市','service',677,158.2,34,12,2)
         b(7,'六食堂','canteen',306,392,58,46,3,-.48)
+        klx,kly,kw,kd,kh=dining.KFC_LOCAL;ka=-.48
+        kwx=306+klx*cos(ka)-kly*sin(ka);kwy=392+klx*sin(ka)+kly*cos(ka)
+        self.stats[-1]['volumes']=[(round(kwx,4),round(kwy,4),kw,kd,ka,0.0,kh)]
+        self.reserve(kwx,kwy,abs(kw*cos(ka))+abs(kd*sin(ka))+2,abs(kw*sin(ka))+abs(kd*cos(ka))+2)
         b(7,'五食堂','canteen',377,358,49,28,3,-.48)
     def homes(self):
         b=self.building
@@ -256,159 +260,123 @@ class Campus:
     def _maker_center(self):
         ang=-0.5778;ca,sa=cos(ang),sin(ang)
         brick='#A65140';line='#D8D4CA';glass='#3E5866';roof_col='#8E4338'
-        def loc(wx,wy):
-            dx,dy=wx-134.0,wy-545.0
-            return (dx*ca+dy*sa,-dx*sa+dy*ca)
+        steel='#ECEEE9';red='#C93328'
         def win_y(g,ly,sign,xc,z,w,h):
             g.box((xc,ly+sign*.045,z),(w,.05,h),glass)
             g.box((xc,ly+sign*.062,z-h/2-.055),(w+.14,.11,.08),line)
         def win_x(g,lx,sign,yc,z,w,h):
             g.box((lx+sign*.045,yc,z),(.05,w,h),glass)
             g.box((lx+sign*.062,yc,z-h/2-.055),(.11,w+.14,.08),line)
-        wc_x,wc_y=loc(112,535);nc_x,nc_y=loc(135,568);sc_x,sc_y=loc(138,527)
-        fx=sc_x
-        # Red portal frame local Y bounds: front -21.49, back embedded .14 into skirt wall.
-        rf_y0,rf_y1=-21.49,-17.75;rf_yc=(rf_y0+rf_y1)/2;rf_d=rf_y1-rf_y0
+        fx=5.5
+        rf_y0,rf_y1=-19.5,-15.9;rf_yc=(rf_y0+rf_y1)/2;rf_d=rf_y1-rf_y0
         def build_maker(g):
-            # Main 5-storey red-brick hall (slightly inset east wall avoids tower coplanarity).
+            # Compact 2-storey red-brick main hall set behind the entrance forecourt.
             g.group('红砖主楼与暗红檐口')
-            g.box((-.1,0,9.2),(53.8,20.0,18.4),brick)
-            g.box((-.1,0,18.52),(53.8,20.24,.24),roof_col)
-            # Roof emblem discs (stepped layers, no coplanar faces).
-            g.cyl((0,-4.0,18.68),1.6,.08,'#D4D2CA',32)
-            g.cyl((0,-4.0,18.745),1.08,.05,'#5A6468',32)
-            g.cyl((0,-4.0,18.785),.45,.03,'#D4D2CA',24)
-            # Front wall windows clear of west wing and skirt footprints.
-            for xc in (-25.2,-22.6,-20.4):
-                if xc>-19.6:continue
-                for z in (1.9,5.3,8.7,12.1,15.5):
-                    win_y(g,-10.0,-1,xc,z,1.8,2.0)
-            for xc in (-5.0,-2.4):
-                for z in (8.7,12.1,15.5):
-                    win_y(g,-10.0,-1,xc,z,1.8,2.0)
-            for z in (3.55,6.95,10.35,13.75):
-                g.box((-23.2,-10.05,z),(7.6,.10,.2),line)
-            # North and west walls.
-            for xc in (-23,-18.5,-14,-9.5,-5,-.5,4,8.5,13):
-                for z in (1.9,5.3,8.7,12.1,15.5):
-                    win_y(g,10.0,1,xc,z,1.9,2.0)
-            for z in (3.55,6.95,10.35,13.75):
-                g.box((-.1,10.05,z),(53.4,.10,.2),line)
-            for yc in (-8.0,8.0):
-                for z in (1.9,5.3,15.5):
-                    win_x(g,-27.0,-1,yc,z,1.8,2.0)
-            g.box((-27.05,0,3.55),(.10,19.4,.2),line)
-            g.box((-27.05,0,6.95),(.10,19.4,.2),line)
-            g.box((-27.05,0,16.4),(.10,19.4,.2),line)
-            # Grey striped corner tower inside main +X end (13x18, H=22).
+            g.box((-6,4,4.6),(26.0,16.0,9.2),brick)
+            g.box((-6,4,9.32),(26.0,16.0,.24),roof_col)
+            g.box((-6,4,4.5),(26.06,16.06,.16),line)
+            for xc in (-16,-11.5,-7,-2.5,2):
+                for z in (2.2,6.5):
+                    win_y(g,12.0,1,xc,z,1.8,2.0)
+            for yc in (-1.0,4.0,9.0):
+                for z in (2.2,6.5):
+                    win_x(g,-19.0,-1,yc,z,1.8,2.0)
+            # Grey-white striped accent block on the west flank (H=13.2).
             g.group('灰色条纹角楼')
-            g.box((20.5,0,11.0),(13.0,18.0,22.0),'#B9BAB4')
-            for i in range(1,10):
-                z=i*2.2
-                g.box((20.5,0,z),(13.16,18.16,.24),'#E5E4DC')
-            for yc in (-5.4,-1.8,1.8,5.4):
-                for i in range(0,9):
-                    zc=1.15+i*2.2
-                    g.box((27.012,yc,zc),(.05,1.05,1.42),glass)
-            for xc in (16.8,20.5,24.2):
-                g.box((xc,-9.012,20.5),(1.1,.05,1.6),glass)
+            g.box((-21.5,4,6.6),(5.0,9.0,13.2),'#B9BAB4')
+            for i in range(1,8):
+                z=i*1.55
+                g.box((-21.5,4,z),(5.08,9.08,.18),'#E5E4DC')
+            for yc in (1.5,4.0,6.5):
+                for i in range(7):
+                    g.box((-24.02,yc,1.0+i*1.55),(.04,.85,.95),glass)
 
+            # 1-2 storey street-facing brick long wing with white parapet, hoods and rails.
+            g.group('沿街低层红砖长翼')
+            g.box((18.0,-26.9,2.95),(18.0,6.2,5.9),brick)
+            g.box((18.0,-26.9,5.98),(18.0,6.3,.16),line)
+            for py in (-29.92,-23.88):
+                g.box((18.0,py,6.22),(18.0,.16,.26),line)
+            for px in (9.08,26.92):
+                g.box((px,-26.9,6.22),(.16,6.2,.26),line)
+            for xc in (15.8,20.2,24.4):
+                g.box((xc,-30.03,1.35),(1.35,.06,2.55),'#2F3E46')
+                g.box((xc,-30.03,4.35),(1.2,.05,1.2),glass)
+                g.box((xc,-30.4,3.05),(2.8,.8,.12),'#CFCFC8')
+            g.box((18.0,-30.02,3.6),(17.8,.06,.14),line)
+            for zz in (6.55,6.82):
+                g.box((18.0,-29.75,zz),(17.6,.05,.05),steel)
+            for k in range(11):
+                g.box((9.4+k*1.72,-29.75,6.53),(.05,.05,.64),steel)
+            g.box((18.0,-30.68,0.45),(17.6,.16,.9),'#B7B2A6')
+            for zz in (1.08,1.38):
+                g.box((18.0,-30.75,zz),(17.6,.055,.055),steel)
+            for k in range(11):
+                g.box((9.4+k*1.72,-30.75,1.16),(.055,.055,.5),steel)
+
+            # Exposed LED panel on the left-hand bay beside the main entrance.
+            g.group('LED 大屏')
+            g.box((11.6,-30.05,3.85),(3.0,.08,2.3),'#6A7377')
+            g.box((11.6,-30.11,3.85),(2.7,.04,2.0),'#14181B')
+
+            # Narrow deep-set red portal frame with MAKER CENTER white lettering.
             g.group('大红框门洞与玻璃大堂')
             for side in (-1,1):
-                px=fx+side*11.9
-                g.box((px,rf_yc,8.25),(2.2,rf_d,16.5),'#C93328')
-            g.box((fx,rf_yc,15.4),(26.0,rf_d,2.2),'#C93328')
-            # Recessed glass curtain wall (3 m behind frame front), white mullions and steps.
-            gy=rf_y0+3.0
-            g.box((fx,gy,(.36+14.3)/2),(21.5,.12,14.3-.36),'#3E5866')
-            for i in range(13):
-                mx=fx-10.2+i*1.7
-                g.box((mx,gy-.085,7.33),(.08,.06,13.9),line)
-            for z in (3.5,7.0,10.5):
-                g.box((fx,gy-.085,z),(21.4,.06,.09),line)
-            g.box((fx,-18.52,3.42),(20.6,1.98,.24),line)
-            for cx in (-7.5,-2.5,2.5,7.5):
-                g.cyl((fx+cx,-19.35,1.66),.11,3.32,line,10)
-            for i,(yy,hh) in enumerate(((-20.85,.12),(-20.15,.24),(-19.45,.36))):
-                g.box((fx,yy,hh/2),(21.0,.72,hh),line)
-            g.poly([(fx-10.8,-21.5),(fx+10.8,-21.5),(fx+10.8,-17.89),(fx-10.8,-17.89)],0,.021,'#C9C5BA')
-            promenade._wall_text(g,'MAKER CENTER',(fx,rf_y0-.06,14.86),1.05,'#F0EEE6',theta=pi,spacing=1.08)
+                px=fx+side*5.3
+                g.box((px,rf_yc,4.3),(1.6,rf_d,8.6),red)
+            g.box((fx,rf_yc,9.4),(12.4,rf_d,1.6),red)
+            g.box((fx,-9.85,4.3),(11.0,11.7,8.6),brick)
+            gy=-15.80
+            g.box((fx,gy,4.48),(8.8,.06,8.24),'#2B3B42')
+            for i in range(7):
+                mx=fx-4.2+i*1.4
+                g.box((mx,gy-.045,4.48),(.07,.04,8.1),'#5B6468')
+            for z in (3.0,6.0):
+                g.box((fx,gy-.045,z),(8.6,.04,.07),'#5B6468')
+            for i,(yy,hh) in enumerate(((-19.1,.12),(-18.55,.24),(-18.0,.36))):
+                g.box((fx,yy,hh/2),(9.4,.56,hh),line)
+            promenade._wall_text(g,'MAKER CENTER',(fx,rf_y0-.06,9.40),.80,'#F5F3EC',theta=pi,spacing=1.06)
 
-            # LED black screen on west side wall of main hall.
-            g.group('LED 大屏')
-            g.box((-27.09,0,11.5),(.14,12.4,5.4),'#6A7377')
-            g.box((-27.185,0,11.5),(.05,12.0,5.0),'#14181B')
-
-            # West wing (13x28, H=15).
-            g.group('西翼红砖配楼')
-            g.box((wc_x,wc_y,7.5),(13.0,28.0,15.0),brick)
-            g.box((wc_x,wc_y,15.11),(13.26,28.26,.22),roof_col)
-            for off in (-4.2,-1.4,1.4,4.2):
-                for z in (1.9,5.3,8.7,12.1):
-                    win_y(g,wc_y-14.0,-1,wc_x+off,z,1.8,1.9)
-            for ly in (wc_y-11.5,wc_y-8.0,wc_y-4.5):
-                for z in (1.9,5.3,8.7,12.1):
-                    win_x(g,wc_x+6.5,1,ly,z,1.7,1.9)
-            for ly in (wc_y-11.5,wc_y-8.0,wc_y-4.5,wc_y-1.0,wc_y+2.5,wc_y+5.5):
-                for z in (1.9,5.3,8.7,12.1):
-                    win_x(g,wc_x-6.5,-1,ly,z,1.7,1.9)
-            for z in (3.55,6.95,10.35):
-                g.box((wc_x,wc_y-14.05,z),(12.6,.10,.2),line)
-                g.box((wc_x+6.55,wc_y-8.0,z),(.10,11.6,.2),line)
-                g.box((wc_x-6.55,wc_y-4.2,z),(.10,22.4,.2),line)
-
-            # North cross wing (36x14, H=17.5).
-            g.group('北横翼红砖配楼')
-            g.box((nc_x,nc_y,8.75),(36.0,14.0,17.5),brick)
-            g.box((nc_x,nc_y,17.62),(36.26,14.26,.24),roof_col)
-            for off in (-14,-10,-6,-2,2,6,10,14):
-                for z in (1.9,5.2,8.5,11.8,15.1):
-                    win_y(g,nc_y+7.0,1,nc_x+off,z,2.0,1.9)
-                    win_y(g,nc_y-7.0,-1,nc_x+off,z,2.0,1.9)
-            for off in (-4.0,0.0,4.0):
-                for z in (1.9,5.2,8.5,11.8,15.1):
-                    win_x(g,nc_x-18.0,-1,nc_y+off,z,1.8,1.9)
-                    win_x(g,nc_x+18.0,1,nc_y+off,z,1.8,1.9)
-            for z in (3.45,6.75,10.05,13.35):
-                g.box((nc_x,nc_y+7.05,z),(35.6,.10,.2),line)
-                g.box((nc_x,nc_y-7.05,z),(35.6,.10,.2),line)
-
-            # Front low podium (40x10, H=6.5) with flat roof and roof iron railing.
-            g.group('裙房平房与屋顶铁栏')
-            g.box((sc_x,sc_y,3.25),(40.0,10.0,6.5),'#A85443')
-            g.box((sc_x,sc_y,6.61),(40.26,10.26,.22),'#B7B6AD')
-            rail_z0,rail_z1=6.72,7.72
-            fy_r=sc_y-4.65
-            for zz in (7.15,7.62):
-                g.box((sc_x,fy_r,zz),(39.1,.055,.055),'#5D666B')
-            lx_l,lx_r=sc_x-19.55,sc_x+19.55
-            ly0_r,ly1_r=-17.24,-10.35
-            ly_mid=(ly0_r+ly1_r)/2
-            for zz in (7.15,7.62):
-                g.box((lx_l,ly_mid,zz),(.055,abs(ly1_r-ly0_r),.055),'#5D666B')
-                g.box((lx_r,ly_mid,zz),(.055,abs(ly1_r-ly0_r),.055),'#5D666B')
-            n_p=max(2,int(39.1/2.0))
-            for i in range(n_p+1):
-                px=lx_l+(lx_r-lx_l)*i/n_p
-                g.box((px,fy_r,(rail_z0+rail_z1)/2),(.055,.055,1.0),'#5D666B')
-            for xx in (lx_l,lx_r):
-                for k in range(5):
-                    py=ly1_r+(ly0_r-ly1_r)*k/4
-                    g.box((xx,py,(rail_z0+rail_z1)/2),(.055,.055,1.0),'#5D666B')
-            for xc in (-4.8,-1.8,27.6,30.6):
-                for z in (1.85,5.05):
-                    win_y(g,sc_y-5.0,-1,xc,z,2.2,1.6)
+            # Open-sided sloped shed carried by exposed white steel trusses.
+            g.group('白色钢桁架斜坡敞棚')
+            x0,x1,y0,y1=13.0,29.0,-23.0,-3.0
+            def ztop(x):return 15.4-(x-13.0)*(3.8/16.0)
+            th=.28
+            verts=[(x0,y0,ztop(x0)-th),(x1,y0,ztop(x1)-th),(x1,y1,ztop(x1)-th),(x0,y1,ztop(x0)-th),
+                   (x0,y0,ztop(x0)),(x1,y0,ztop(x1)),(x1,y1,ztop(x1)),(x0,y1,ztop(x0))]
+            g.mesh(verts,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'#C4CAC9')
+            xa,xb=13.35,28.65
+            ys=(-22.4,-17.6,-12.8,-8.0,-3.6)
+            for yy in ys:
+                g.beam((xa,yy,ztop(xa)-.35),(xb,yy,ztop(xb)-.35),.17,steel,8)
+                g.beam((xa,yy,ztop(xa)-1.95),(xb,yy,ztop(xb)-1.95),.15,steel,8)
+                for i in range(8):
+                    u0=xa+(xb-xa)*i/8;u1=xa+(xb-xa)*(i+1)/8
+                    g.beam((u0,yy,ztop(u0)-1.95),(u0,yy,ztop(u0)-.35),.08,steel,6)
+                    g.beam((u0,yy,ztop(u0)-1.95),(u1,yy,ztop(u1)-.35),.08,steel,6)
+            for xx in (13.4,16.5,19.6,22.7,25.8,28.8):
+                g.beam((xx,y0+.1,ztop(xx)-.22),(xx,y1-.1,ztop(xx)-.22),.085,steel,6)
+            for yy in ys:
+                for xx in (13.35,28.65):
+                    zc=ztop(xx)-1.95
+                    g.box((xx,yy,zc/2),(.38,.38,zc),steel)
+                    g.box((xx,yy,.12),(.62,.62,.24),'#8E9391')
+                    g.beam((xx,yy,zc-1.3),(xx-1.4 if xx>20 else xx+1.4,yy,ztop(xx-1.4 if xx>20 else xx+1.4)-1.95),.08,steel,6)
+            for yy0,yy1 in zip(ys[:-1],ys[1:]):
+                zc=ztop(28.65)-1.95
+                g.beam((28.65,yy0,1.2),(28.65,yy1,zc-.2),.05,steel,6)
 
         self.put(7,'Maker Center',(134,545),build_maker,ang)
-        vols=[(134.0,545.0,54.0,20.0,ang,0.0,18.64),
-              (112.0,535.0,13.0,28.0,ang,0.0,15.22),
-              (135.0,568.0,36.0,14.0,ang,0.0,17.74),
-              (138.0,527.0,40.0,10.0,ang,0.0,7.72)]
-        rfx,rwy=fx,rf_yc
-        wx_rf=134.0+rfx*ca-rwy*sa;wy_rf=545.0+rfx*sa+rwy*ca
-        vols.append((round(wx_rf,4),round(wy_rf,4),26.0,round(rf_d,4),ang,0.0,16.5))
+        def vworld(lx,ly,w,d,h):
+            wx=134.0+lx*ca-ly*sa;wy=545.0+lx*sa+ly*ca
+            return (round(wx,4),round(wy,4),w,d,ang,0.0,h)
+        vols=[vworld(-6,4,26.0,16.0,9.45),
+              vworld(-21.5,4,5.0,9.0,13.2),
+              vworld(fx,-11.75,12.6,15.5,10.2),
+              vworld(18.0,-27.2,18.0,7.9,6.95),
+              vworld(21.0,-13.0,16.0,20.0,15.45)]
         vols=[[round(v,4) if isinstance(v,float) else v for v in row] for row in vols]
-        self.stats[-1].update(kind='landmark',width=54.0,depth=20.0,floors=5,volumes=vols)
+        self.stats[-1].update(kind='landmark',width=26.0,depth=16.0,floors=2,volumes=vols)
         for wx,wy,w,d,a,_,_h in vols:
             ex=abs(w*cos(a))+abs(d*sin(a));ey=abs(w*sin(a))+abs(d*cos(a))
             self.reserve(wx,wy,ex+3,ey+3)
@@ -533,7 +501,7 @@ class Campus:
           ((403,-116),(403,22),7,True),((395,22),(395,105),7,True),((537,-116),(537,22),7,True),
           ((244,-181),(244,105),7,True),((248,22),(672,22),10,True),
           ((89,31),(243,31),5,False),((177,-115),(177,105),5,False),
-          ((394,141),(461,141),5,False),
+          ((394,141),(461,141),6.5,False),
           ((536,186),(826,186),8,True),((538,314),(753,314),6,False),
           ((541,192),(541,311),7,True),
           ((839,159),(805,353),7,True),
@@ -549,17 +517,23 @@ class Campus:
         # panorama. Keep it in the authored street network so its pavement,
         # side strips and path data agree with the visual entrance approach.
         self.street.group('北区五食堂周边车行道')
-        for a,b in [((393,310),(368,340)),((345,353),(395,326))]:
-            self.road(a,b,6.5,False,False,1.5)
+        # Shared junction node J=(368.0,340.58) lies on the F06 line, replacing
+        # the former 0.51 m near-miss and the duplicate, overlapping old F02 leg.
+        for a,b in [((393,310),(368.0,340.58)),((345,353),(368.0,340.58)),((368.0,340.58),(395,326))]:
+            self.road(a,b,6.5,False,True,1.5)
         # The living precinct has a second approach from the sixth canteen.
         # Keep it tied to existing authored nodes so the road and walk graph
         # share the same connection while the precise curb survey is pending.
-        for a,b in [((368,340),(345,353)),((345,353),(324,350)),((324,350),(289.4,352.5))]:
-            self.road(a,b,5.2,False,False,1.5)
+        for a,b in [((345,353),(324,350)),((324,350),(289.4,352.5))]:
+            self.road(a,b,5.2,False,True,1.5)
         # The sixth-canteen panorama has a short vehicle approach continuing
         # from this bend to the broad front court. Keep it separate from the
         # pedestrian paving so the path report and the rendered road agree.
-        self.road((289.4,352.5),(295.0,371.37),6.8,True,False,1.2)
+        self.road((289.4,352.5),(295.0,371.37),6.8,True,True,1.2)
+        # Sixth-canteen frontage carriageway along the south forecourt edge,
+        # joining the C-net link node (250,367) to the F03/F04 node (324,350).
+        for a,b in [((250.0,367.0),(292.0,362.5)),((292.0,362.5),(324.0,350.0))]:
+            self.road(a,b,6.5,False,True,1.5)
         self.street.group('湖畔通道与步行小径')
         for a,b,w in [((331.1,13.8),(331.1,40),6),((326.2,-117),(326.2,-113.6),4),
                       ((395.5,-37.15),(403,-42),4),((403,-42),(537,-42),4),
@@ -661,11 +635,13 @@ class Campus:
         for cx,cy,ra,span in [
             (605,-125,pi/2,22.0),(331,22,0,9.2),(403,-42,pi/2,6.2),(537,-42,pi/2,6.2),
             (244,-26,pi/2,6.2),(90,87,pi/2,7.2),(548,186,0,7.2),
-            (380,333,2.25,6.0),(365,344,2.63,5.5),(294.9,369.3,1.28,6.2),
-            (244,184,pi/2,9.0),
+            (380.5,325.29,2.257,6.5),(356.5,346.79,-0.495,6.5),(294.9,369.3,1.28,6.2),
+            (250,246,pi/2,7.0),(250,300,pi/2,7.0),
+            (309,141.58,0,7.0),(333,141.42,0,7.0),(104.4,374,1.533,7.0),
         ]:
             self.crosswalk(cx,cy,ra,span)
-        for jx,jy in ((356,-117),(403,-117),(537,-117),(403,22),(244,22),(605,-117),(170.5,-174),(170.5,-117)):
+        for jx,jy in ((356,-117),(403,-117),(537,-117),(403,22),(244,22),(605,-117),(170.5,-174),(170.5,-117),
+                      (250,197.5),(250,142),(393,310)):
             self._junction_crosswalks(jx,jy)
     def _finish_road_markings(self):
         rs=self.road_surfaces

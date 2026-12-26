@@ -487,7 +487,15 @@ test('风雨球场保留四片灰蓝红场地、奶油外屋面、深棕底面�
   assert.equal((windcourtMap.match(/class="windcourt-skylight"/g)??[]).length,0);
 });
 
-test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网球与小足球场',()=>{
+test('北区看台移除无实景依据的背景高楼与红砖塔楼并保留雨棚看台',()=>{
+  const names=scene.meshes.map(({name})=>name);
+  assert.equal(names.some(name=>name.includes('北区看台背景楼与红砖塔楼')),false,
+    '裁决 D2 已确认北区看台背景高楼组与校徽圆盘无实景依据，不得再导出');
+  assert.ok(names.includes('北区田径场 · 北区中央平钢棚与出挑梁'),'北区看台雨棚应保留');
+  assert.ok(names.includes('北区田径场 · 北区蓝橙蓝分区座席与白栏杆'),'北区看台座席应保留');
+});
+
+test('北区排球·羽毛球场馆改为露天蓝色球场群，无屋顶天窗封闭墙',()=>{
   const names=reportData.components.map(({name})=>name);
   assert.equal(names.some(name=>name.startsWith('北区网球场')),false,'不能再保留虚构的北区网球场分组');
   assert.equal(scene.meshes.some(({name})=>/^北区(?:网球场|小足球场)/.test(name)),false,
@@ -496,30 +504,22 @@ test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网
   assert.ok(hall && hall.kind==='landmark','report.json 应包含北区排球·羽毛球场馆地标');
   assert.deepEqual(hall.center,[35.5,307.5]);
   assert.ok(Math.abs(hall.width-106)<.01 && Math.abs(hall.depth-83)<.01);
-  const parts=['场馆基座与内部场地','蓝灰金属屋面与檐口','成排矩形采光窗与青色采光区','白色钢柱、围网与低墙'];
-  for (const part of parts) {
-    assert.ok(scene.meshes.some(({name})=>name===`北区排球·羽毛球场馆 · ${part}`),part);
+  assert.deepEqual(hall.skylights??[],[],'露天球场群不应再有天窗元数据');
+  const hallMeshes=scene.meshes.filter(({name})=>name.startsWith('北区排球·羽毛球场馆 · '));
+  for (const part of ['露天球场地面划线与球网','周边围网与灯杆']) {
+    assert.ok(hallMeshes.some(({name})=>name===`北区排球·羽毛球场馆 · ${part}`),part);
   }
+  assert.equal(hallMeshes.some(({name})=>/屋面|天窗|檐口|白色钢柱|蓝灰金属|高墙/.test(name)),false,
+    '露天化后不得残留 L 形屋面、19 天窗或封闭钢柱高墙网格');
   const colorsOf=(entry)=>new Set(Buffer.from(entry.c,'base64').reduce((rows,_,i,a)=>i%3?rows:
     (rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
-  const roof=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 蓝灰金属屋面与檐口');
-  assert.ok(colorsOf(roof).has('140,165,179'),'屋面应为蓝灰金属色 #8CA5B3');
-  assert.ok(colorsOf(roof).has('227,235,239'),'檐口应为浅灰白收边 #E3EBEF');
-  const skylights=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 成排矩形采光窗与青色采光区');
-  const skyColors=colorsOf(skylights);
-  assert.ok(skyColors.has('106,116,123') && skyColors.has('63,180,160'),
-    '屋面应有成排灰玻璃采光窗与青色采光区');
-  const floor=scene.meshes.find(({name})=>name==='北区排球·羽毛球场馆 · 场馆基座与内部场地');
-  const floorColors=colorsOf(floor);
-  assert.ok(floorColors.has('78,130,144') && floorColors.has('184,115,88'),
-    '西翼排球场地应为蓝灰内场配橙色边带');
-  assert.ok(floorColors.has('66,130,107') && floorColors.has('53,108,90'),
-    '东翼羽毛球场地应为绿色面层');
-  const hallBounds=meshBounds(roof);
-  assert.ok(hallBounds.z0>=8,'屋面不能落到地面');
-  assert.ok(hallBounds.z1-hallBounds.z0<.65,'屋面及檐口应为平顶金属棚');
-  assert.ok(hallBounds.x0>-23 && hallBounds.x1<92 && hallBounds.y0>265.5 && hallBounds.y1<352,
-    '场馆应落在风雨球场西南、室外篮球场以北的地块内');
+  const floor=hallMeshes.find(({name})=>name.endsWith('露天球场地面划线与球网'));
+  const fc=colorsOf(floor);
+  for (const rgb of ['143,181,210','70,136,192','84,148,200','63,180,160','237,244,248']) {
+    assert.ok(fc.has(rgb),`露天球场地面应包含颜色 ${rgb}`);
+  }
+  const maxZ=Math.max(...hallMeshes.map((m)=>meshBounds(m).z1));
+  assert.ok(maxZ<8.5,`露天球场群最高构件不应达到旧屋顶 9.1m（实测最高 ${maxZ.toFixed(2)}m）`);
 
   const place=atlas.places.find(({id})=>id==='north-hall');
   assert.ok(place,'缺少北区排球·羽毛球场馆点位');
@@ -534,10 +534,9 @@ test('北区排球·羽毛球场馆以 L 形蓝灰采光顶棚替换旧露天网
   assert.equal(nav.surfaceAt(place.anchor[0],place.anchor[1]),null,'场馆中心不应可步行穿越');
 
   const hallMap=drawFeature(atlas.features.find(({name})=>name==='北区排球·羽毛球场馆'));
-  assert.match(hallMap,/class="northhall-map" data-skylights="19"/);
-  assert.equal((hallMap.match(/class="northhall-skylight"/g)??[]).length,19,'地图应绘制 19 个矩形采光天窗');
+  assert.match(hallMap,/class="northhall-map" data-skylights="0"/);
+  assert.equal((hallMap.match(/class="northhall-skylight"/g)??[]).length,0,'地图不应再绘制矩形采光天窗');
   assert.match(hallMap,/#3fb4a0/);
-  assert.match(hallMap,/#8ca5b3/);
 });
 
 test('无虚构西北门与保安亭，十五片室外篮球场与民大路平层衔接符合现实',async()=>{
@@ -745,7 +744,7 @@ test('真实 AtlasCamera 的 setQaPose 保持街景眼高与仰俯角，退出 Q
   assert.equal(camera.controls.maxPolarAngle,1.51);
 });
 
-test('北区行政楼南入口银白钢架玻璃雨棚、R0.32钢柱、金字与南广场铺装符合现实', () => {
+test('北区行政楼南入口浅色实体平顶雨棚、细钢柱、金字与南广场铺装符合现实', () => {
   const byName = (name) => scene.meshes.find((entry) => entry.name===name);
   const rgbText = (hex) => [1,3,5].map((i)=>parseInt(hex.slice(i,i+2),16)).join(',');
   const colorSet = (entry) => {
@@ -769,28 +768,31 @@ test('北区行政楼南入口银白钢架玻璃雨棚、R0.32钢柱、金字与
 
   const glass = byName('北区行政楼 · 南入口 · 玻璃门斗与雨棚玻璃');
   assert.ok(glass,'缺少南入口玻璃门斗与雨棚玻璃网格');
-  assert.ok(colorSet(glass).has(rgbText('#B7C5C8')) && colorSet(glass).has(rgbText('#334952')));
-  const slab = meshBounds(onlyColor(glass,'#B7C5C8'));
-  assert.ok(Math.abs(slab.x0-478)<.03 && Math.abs(slab.x1-494)<.03,`雨棚宽 16m 居中 x=486：${slab.x0}..${slab.x1}`);
-  assert.ok(Math.abs(slab.y0-157.02)<.03 && Math.abs(slab.y1-162.52)<.03,
-    `雨棚在南墙外侧出挑 5.5m（世界 y 157.02..162.52）：${slab.y0}..${slab.y1}`);
-  assert.ok(Math.abs(slab.z0-5.10)<.02 && Math.abs(slab.z1-5.20)<.02,'雨棚玻璃顶面标高 5.20m');
+  assert.ok(colorSet(glass).has(rgbText('#334952')));
+  const solidRoof = byName('北区行政楼 · 南入口 · 浅色实体平顶雨棚');
+  assert.ok(solidRoof,'缺少浅色实体平顶雨棚网格');
+  assert.ok(colorSet(solidRoof).has(rgbText('#D8D4CA')) && !colorSet(solidRoof).has(rgbText('#B7C5C8')));
+  const slab = meshBounds(onlyColor(solidRoof,'#D8D4CA'));
+  assert.ok(Math.abs(slab.x0-479.4)<.03 && Math.abs(slab.x1-492.6)<.03,`实体雨棚宽 13.2m 居中 x=486：${slab.x0}..${slab.x1}`);
+  assert.ok(Math.abs(slab.y0-158.92)<.03 && Math.abs(slab.y1-162.52)<.03,
+    `雨棚克制出挑 3.6m（世界 y 158.92..162.52）：${slab.y0}..${slab.y1}`);
+  assert.ok(Math.abs(slab.z0-4.50)<.02 && Math.abs(slab.z1-4.86)<.02,'雨棚实体顶面标高 4.86m');
 
   const steel = byName('北区行政楼 · 南入口 · 白钢框拉杆与银灰钢柱');
   assert.ok(steel,'缺少南入口白钢框与银灰钢柱网格');
   assert.ok(colorSet(steel).has(rgbText('#D9DCD9')) && colorSet(steel).has(rgbText('#BFC6C8')));
   const colMesh = onlyColor(steel,'#BFC6C8');
   const colBounds = meshBounds(colMesh);
-  assert.ok(Math.abs(colBounds.z0)<.02 && Math.abs(colBounds.z1-5.10)<.02,'R0.32 钢柱自地面到 5.10m 雨棚底');
+  assert.ok(Math.abs(colBounds.z0)<.02 && Math.abs(colBounds.z1-4.50)<.02,'R0.18 细钢柱自地面到 4.50m 雨棚底');
   const colProbe = makeRayProbe([colMesh]);
   const fullProbe = makeRayProbe(scene.meshes.filter(({name})=>!name.startsWith('远景')));
-  for (const cx of [479.4,492.6]) {
-    const from = new Vector3(cx,155.5,1.5), to = new Vector3(cx,159.5,1.5);
+  for (const cx of [481.1,490.9]) {
+    const from = new Vector3(cx,157.8,1.5), to = new Vector3(cx,160.8,1.5);
     const colHit = colProbe(from,to);
-    assert.ok(colHit && Math.abs(colHit.point.y-157.40)<.03,
-      `钢柱 (${cx},157.72) R=0.32 南表面应在 y≈157.40：${colHit?.point.y}`);
+    assert.ok(colHit && Math.abs(colHit.point.y-159.29)<.03,
+      `钢柱 (${cx},159.47) R=0.18 南表面应在 y≈159.29：${colHit?.point.y}`);
     const seen = fullProbe(from,to);
-    assert.ok(seen?.name===steel.name && Math.abs(seen.point.y-157.40)<.03,
+    assert.ok(seen?.name===steel.name && Math.abs(seen.point.y-159.29)<.03,
       `从南广场望见钢柱 (${cx}) 且无遮挡：${seen?.name} ${seen?.point.y}`);
   }
 
@@ -800,8 +802,8 @@ test('北区行政楼南入口银白钢架玻璃雨棚、R0.32钢柱、金字与
   const goldOnly = onlyColor(sign,'#C9A24E');
   const gb = meshBounds(goldOnly);
   assert.ok(Math.abs((gb.x0+gb.x1)/2-486)<.05,'金字水平居中于南入口 x=486');
-  assert.ok(gb.y0>157.25 && gb.y1<157.34,'金字位于字板南侧前方且不镜像（angle=0 左到右沿 +X）');
-  assert.ok(gb.z0>5.20 && gb.z1>6.0,`金字整体高于 5.20m 棚顶：z ${gb.z0}..${gb.z1}`);
+  assert.ok(gb.y0>159.15 && gb.y1<159.20,'金字位于字板南侧前方且不镜像（angle=0 左到右沿 +X）');
+  assert.ok(gb.z0>4.86 && gb.z1>5.8,`金字整体高于 4.86m 实体棚顶：z ${gb.z0}..${gb.z1}`);
 
   // Exact 720 anchor eye (486,151,1.65) looking north: gold strokes must not be hidden by the fascia.
   const goldProbe = makeRayProbe([goldOnly]);
@@ -810,8 +812,8 @@ test('北区行政楼南入口银白钢架玻璃雨棚、R0.32钢柱、金字与
   for (let ix=0;ix<31;ix++) {
     const x = gb.x0+(gb.x1-gb.x0)*ix/30;
     for (let iz=0;iz<15;iz++) {
-      const z = 5.40+(gb.z1-5.40)*iz/14;
-      const to = new Vector3(x,157.36,z);
+      const z = Math.max(5.28,gb.z0)+(gb.z1-Math.max(5.28,gb.z0))*iz/14;
+      const to = new Vector3(x,gb.y1+.04,z);
       if (!goldProbe(eye,to)) continue;
       if (fullProbe(eye,to)?.name===sign.name) visibleGold++;
     }
@@ -828,6 +830,71 @@ test('北区行政楼南入口银白钢架玻璃雨棚、R0.32钢柱、金字与
       assert.ok(!(t[0]>466 && t[0]<518 && t[1]>135 && t[1]<155),`南广场内不得有苗圃树灌实例：${entry.name} @ ${t[0]},${t[1]}`);
     }
   }
+});
+
+test('Wave5 行政楼深色玻璃塔连廊、超市海报幕墙与完整Minda、博才砖石广场、春晖低对比、球场高杆灯', () => {
+  const byName = (name) => scene.meshes.find((entry) => entry.name===name);
+  const rgbNums = (hex) => [1,3,5].map((i)=>parseInt(hex.slice(i,i+2),16));
+  const colorVerts = (entry, hex) => {
+    const p = Buffer.from(entry.p,'base64'), c = Buffer.from(entry.c,'base64');
+    const [cr,cg,cb] = rgbNums(hex), out = [];
+    const [tx,ty,tz,angle,sx,sy,sz] = entry.t[0];
+    const ca = Math.cos(angle), sa = Math.sin(angle);
+    for (let i=0,j=0;i<p.length;i+=36,j+=3) {
+      if (c[j]===cr && c[j+1]===cg && c[j+2]===cb) {
+        for (const off of [0,12,24]) {
+          const x = p.readFloatLE(i+off)*sx, y = p.readFloatLE(i+off+4)*sy, z = p.readFloatLE(i+off+8)*sz;
+          out.push([tx+x*ca-y*sa, ty+x*sa+y*ca, tz+z]);
+        }
+      }
+    }
+    return out;
+  };
+
+  const tower = byName('北区行政楼 · 西侧深色玻璃竖塔与玻璃连廊');
+  assert.ok(tower,'缺少行政楼西侧深色玻璃竖塔与玻璃连廊');
+  const tb = meshBounds(tower);
+  assert.ok(tb.x0<=475.6 && tb.x1>=481.6 && tb.z1>34,`玻璃塔覆盖西侧竖向体量并达屋面高度：${JSON.stringify(tb)}`);
+  assert.ok(colorVerts(tower,'#1F2D37').length>20 && colorVerts(tower,'#506E79').length>10,'含深色玻璃塔面与玻璃连廊面');
+
+  const upper = byName('后勤服务大厅 · 民大超市 · 后勤服务大厅 · 上层玻璃幕墙与彩色海报贴画');
+  assert.ok(upper,'缺少超市上层玻璃幕墙与彩色海报贴画');
+  assert.ok(colorVerts(upper,'#6E96A1').length>=24,'上层为玻璃幕墙而非深绿纯色带');
+  const posterColors = ['#4D93B8','#6BAE63','#E39A3E','#D86350','#5B9DC4'].filter((hex)=>colorVerts(upper,hex).length>=12);
+  assert.ok(posterColors.length>=4,`上层彩色海报贴画色彩丰富：${posterColors.join(',')}`);
+
+  const fascia = byName('后勤服务大厅 · 民大超市 · 后勤服务大厅 · 深灰楣板与白色店名');
+  const white = colorVerts(fascia,'#F5F3EA');
+  assert.ok(white.length>100,'楣板白字网格存在');
+  const minWy = Math.min(...white.map((v)=>v[1])), maxWy = Math.max(...white.map((v)=>v[1]));
+  assert.ok(minWy<151.885 && maxWy<151.885,`白字整体位于楣板外表面 y=151.90 前方（max y=${maxWy.toFixed(4)}）`);
+  const minda = white.filter(([x])=>x>674.8);
+  const mx0 = Math.min(...minda.map(([x])=>x)), mx1 = Math.max(...minda.map(([x])=>x));
+  assert.ok(minda.length>40 && mx1-mx0>1.45 && mx1>676.95,`英文 Minda 完整展开（x ${mx0.toFixed(2)}..${mx1.toFixed(2)}）`);
+
+  const plaza = byName('博才楼西侧砖石广场 · 浅灰砖石广场与分缝');
+  assert.ok(plaza,'缺少博才楼柱廊前浅灰砖石广场');
+  const pb = meshBounds(plaza);
+  assert.ok(pb.x0>=692.7 && pb.x0<=693.0 && pb.y0<=220.1 && pb.y1>=253.9 && pb.z1<.07,`砖石广场覆盖柱廊前草坪且让出 x=688 步道：${JSON.stringify(pb)}`);
+
+  const inlay = byName('春晖广场 · 春晖广场 · 浅灰低对比方形回纹铺装');
+  assert.ok(inlay && colorVerts(inlay,'#B5B3AA').length>100,'春晖广场回纹改为低对比浅灰细线');
+  const hedge = byName('春晖广场 · 春晖广场 · 门廊前绿篱');
+  assert.ok(hedge && meshBounds(hedge).z1<.50,`门廊前近景灌木降低不堵视线：${meshBounds(hedge).z1}`);
+
+  const mast = byName('北区室外篮球场 · 球场高杆照明灯');
+  assert.ok(mast,'缺少北区篮球场高杆照明灯');
+  const mb = meshBounds(mast);
+  assert.ok(mb.z1>=15.4 && colorVerts(mast,'#F0F1E4').length>=96,'高杆灯达 15.6m 且含足量灯头面板');
+
+  let largeLiteNearXing = 0;
+  for (const entry of scene.meshes) {
+    if (!/^苗圃_broad_10[0-5](\.\d+)?$/.test(entry.name)) continue;
+    for (const t of entry.t) {
+      if (Math.hypot(t[0]-321,t[1]-141)<20 && t[4]>=1.2) largeLiteNearXing++;
+    }
+  }
+  assert.equal(largeLiteNearXing,0,`红杏路口 20m 内不得有大冠幅低模六边形叶团树，实测 ${largeLiteNearXing}`);
 });
 
 test('北馆南移后保留正门视角，画面中心与门廊大部分面积避开树木', () => {
@@ -1209,29 +1276,37 @@ test('南门车道和金杏大道的两处人行横道方向垂直、条纹互�
   assert.equal(lamps.filter(([x,y])=>Math.abs(x-605)<20 && Math.abs(y+117)>4.8).length,4);
 });
 
-test('北区乒乓球场独立成馆，钢蓝屋面六格天窗，入口可步行且内部不可穿越',()=>{
+test('北区乒乓球场改为露天球场：蓝色面层球台划线围网齐全且无封闭馆结构',()=>{
   const hall=reportData.components.find(({name})=>name==='北区乒乓球场');
   assert.ok(hall && hall.kind==='landmark','report 应包含北区乒乓球场地标');
   assert.ok(Math.hypot(hall.center[0]-46.4,hall.center[1]-426.2)<.5);
-  assert.ok(Math.abs(hall.width-75)<.5 && Math.abs(hall.depth-57)<.5);
-  assert.equal(hall.floors,2);
-  const roof=scene.meshes.find(({name})=>name==='北区乒乓球场 · 屋面与采光天窗');
+  assert.ok(Math.abs(hall.width-52)<.5 && Math.abs(hall.depth-38)<.5,'露天乒乓球场尺度应收敛为 52×38');
+  const bhMeshes=scene.meshes.filter(({name})=>name.startsWith('北区乒乓球场 · '));
+  for (const part of ['露天场地与划线','乒乓球台与球网','周边围网与灯杆']) {
+    assert.ok(bhMeshes.some(({name})=>name===`北区乒乓球场 · ${part}`),part);
+  }
+  assert.equal(bhMeshes.some(({name})=>/屋面|天窗|外墙|封闭/.test(name)),false,
+    '露天乒乓球场不得残留屋面、天窗或外墙网格');
   const colorsOf=(entry)=>new Set(Buffer.from(entry.c,'base64').reduce((rows,_,i,a)=>i%3?rows:
     (rows.push(`${a[i]},${a[i+1]},${a[i+2]}`),rows),[]));
-  assert.ok(roof && colorsOf(roof).has('94,120,152'),'屋面应为钢蓝色');
-  assert.ok(colorsOf(roof).has('94,112,126'),'天窗玻璃应为深灰 #5E707E');
+  const floor=bhMeshes.find(({name})=>name.endsWith('露天场地与划线'));
+  assert.ok(colorsOf(floor).has('109,156,196') && colorsOf(floor).has('58,120,184'),
+    '蓝色丙烯酸面层与浅蓝场地底色应同时存在');
+  const tables=bhMeshes.find(({name})=>name.endsWith('乒乓球台与球网'));
+  assert.ok(colorsOf(tables).has('27,71,128'),'应有深蓝乒乓球台');
+  const maxZ=Math.max(...bhMeshes.map((m)=>meshBounds(m).z1));
+  assert.ok(maxZ<9,'露天乒乓球场最高构件应远低于原 13m 封闭屋面');
+
   const place=atlas.places.find(({id})=>id==='north-pingpong');
   assert.ok(place,'缺少北区乒乓球场点位');
   assert.equal(searchPlaces(atlas.places,'乒乓球馆')[0]?.id,'north-pingpong');
   assert.equal(searchPlaces(atlas.places,'蓝厅')[0]?.id,'north-pingpong');
   assert.notEqual(nav.surfaceAt(place.start.x,place.start.y),null,'入口应站在可步行面层上');
-  assert.equal(nav.surfaceAt(46.4,426.2),null,'馆内不应可步行穿越');
+  assert.equal(nav.surfaceAt(46.4,426.2),null,'场中心保留原步行阻挡口径');
   const map=drawFeature(atlas.features.find(({name})=>name==='北区乒乓球场'));
-  assert.match(map,/data-skylights="6"/);
-  assert.equal((map.match(/class="bluehall-skylight"/g)??[]).length,6);
-  assert.match(map,/#5e7898/);
-  assert.match(map,/#5e707e/);
-  assert.ok(map.includes('width="14" height="8"'),'地图天窗尺寸应为 14×8');
+  assert.match(map,/data-skylights="0"/);
+  assert.equal((map.match(/class="bluehall-skylight"/g)??[]).length,0,'地图不应再画 6 格天窗');
+  assert.match(map,/#3a78b8/);
   const {parts}=buildingIndex(atlas);
   assert.ok(parts.has('north-pingpong'),'乒乓球场及附属应归入同一 POI');
 });
@@ -1297,4 +1372,63 @@ test('北区真实路网：路径不穿建筑足迹，关键入口连通，西�
   assert.ok(near([-12.3,456.5],3),'团结路西幅应经过 (-12,456)');
   assert.ok(near([-205.3,114.3],3)&&near([-212.5,129.2],3),'双幅路南端应接民大路');
   assert.ok(near([36.9,516.7],3)&&near([-12.3,456.5],3),'双幅路北端应抵达核实路网北端 (36.9,516.7)/(-12.3,456.5)');
+  // Wave 4 (D4)：自由端与断档接点均须共享真实节点并落在民大路主网 BFS 内。
+  const nearSeg=(pt,tol)=>atlas.paths.some(([a,b])=>{
+    const ux=b[0]-a[0],uy=b[1]-a[1],l2=ux*ux+uy*uy;
+    const t=l2?Math.max(0,Math.min(1,((pt[0]-a[0])*ux+(pt[1]-a[1])*uy)/l2)):0;
+    return Math.hypot(pt[0]-a[0]-t*ux,pt[1]-a[1]-t*uy)<=tol;
+  });
+  assert.ok(nearSeg([250,230],3.6),'青春大道机位(250,230)附近应有南北沥青车行道');
+  assert.ok(nearSeg([321,141.5],3.6),'红杏路口(321,141)所在东西断档应已铺通');
+  for (const [pt,label] of [
+    [[250,197.5],'青春大道与C28/C29共享路口'],
+    [[250,352.5],'青春大道北段与横联共享节点'],
+    [[394,141],'C31与教学支路1共享节点'],
+    [[105,385],'兰州路北延路口节点'],
+    [[393,310],'五食堂F01东北端接入节点'],
+    [[395,326],'五食堂F06东北端接入节点'],
+    [[368,340.58],'F01/F06干净共享节点J'],
+    [[292,362.5],'六食堂楼前续路节点'],
+  ]) {
+    assert.ok(near(pt,0.2),`${label}应存在精确共享端点`);
+    assert.ok(reachable(pt),`${label}应连通至民大路主网`);
+  }
+  assert.equal(atlas.paths.some(([a,b])=>
+    (Math.hypot(a[0]-368,a[1]-340)<.1&&Math.hypot(b[0]-345,b[1]-353)<.1)||
+    (Math.hypot(b[0]-368,b[1]-340)<.1&&Math.hypot(a[0]-345,a[1]-353)<.1)),false,
+    '旧近接重叠的 F02 短腿应已清理');
+});
+
+test('Maker Center 低层长翼+白色钢桁架斜坡敞棚+红框门洞，六食堂旁肯德基门店与别名检索', () => {
+  const byName = (name) => scene.meshes.find((entry) => entry.name===name);
+  const colorSet = (entry) => {
+    const bytes = Buffer.from(entry.c,'base64'), out = new Set();
+    for (let i=0;i<bytes.length;i+=3) out.add(`${bytes[i]},${bytes[i+1]},${bytes[i+2]}`);
+    return out;
+  };
+  const maker = reportData.components.find(({name})=>name==='Maker Center');
+  assert.deepEqual(maker.center,[134,545]);
+  assert.equal(maker.floors,2);
+  assert.ok(Math.max(...maker.volumes.map((v)=>v[6]))<=15.5,'Maker 包络高度收敛至低层量级');
+  const main=byName('Maker Center · 红砖主楼与暗红檐口');
+  const wing=byName('Maker Center · 沿街低层红砖长翼');
+  const shed=byName('Maker Center · 白色钢桁架斜坡敞棚');
+  const portal=byName('Maker Center · 大红框门洞与玻璃大堂');
+  assert.ok(main&&wing&&shed&&portal,'缺少 Maker 新形体构件网格');
+  assert.ok(!byName('Maker Center · 裙房平房与屋顶铁栏')&&!byName('Maker Center · 西翼红砖配楼'),'旧高层玻璃盒配楼已移除');
+  assert.ok(meshBounds(main).z1<10.5&&meshBounds(wing).z1<7.5,'主楼与沿街长翼保持低层层高');
+  assert.ok(meshBounds(shed).z1>15.0&&meshBounds(shed).z1<15.8,'斜坡敞棚顶约 15.4m');
+  const shedColors=colorSet(shed);
+  assert.ok(shedColors.has('236,238,233')&&shedColors.has('196,202,201'),'敞棚含外露白钢桁架与浅灰斜坡屋面');
+  const portalColors=colorSet(portal);
+  assert.ok(portalColors.has('201,51,40')&&portalColors.has('245,243,236'),'红框门洞保留白字 MAKER CENTER');
+
+  const kSign=byName('六食堂 · 肯德基门店红色招牌与白字');
+  const kGlass=byName('六食堂 · 肯德基门店玻璃门面');
+  assert.ok(kSign&&kGlass,'六食堂旁缺少肯德基招牌或玻璃门店');
+  assert.ok(colorSet(kSign).has('201,24,29')&&colorSet(kSign).has('255,255,255'),'KFC 门头红底白字');
+  const six=reportData.components.find(({name})=>name==='六食堂');
+  assert.equal(six.volumes?.length,1,'KFC 门店包络纳入 check_site 碰撞检查');
+  assert.ok(searchPlaces(atlas.places,'肯德基').some(({id})=>id==='canteen-6'));
+  assert.ok(searchPlaces(atlas.places,'KFC').some(({id})=>id==='canteen-6'));
 });

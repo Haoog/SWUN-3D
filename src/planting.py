@@ -638,11 +638,21 @@ def _build_broadleaf(g, kind, pal, r, trunk_col, lod='std'):
         a = ang0 + a_off + r.uniform(-.18, .18)
         rr = r.uniform(2.05, 2.38) * spread
         z = r.uniform(5.35, 6.95)
-        rx, ry, rz = (2.20, 1.86, 1.02) if not is_plum else (1.28, 1.12, .82)
+        rx, ry, rz = (2.44, 2.06, 1.14) if not is_plum else (1.36, 1.18, .88)
         lz = max(z, 3.45 + rz * .87 * 1.3)
         col = pal[4] if (j + shift) % 3 != 0 else pal[2]
         _lobe(g, (cos(a)*rr, sin(a)*rr, lz), (rx, ry, rz), col, r,
               n=6, rings=3, rough=.09, flat_bot=.87, heading=a, rise=.10)
+
+    # Three lower-mid canopy fill lobes give mature crowns fuller volume.
+    for j, a_off in enumerate((1.25, 3.45, 5.62)):
+        a = ang0 + a_off + r.uniform(-.15, .15)
+        rr = r.uniform(1.72, 2.05) * spread
+        z = r.uniform(4.35, 5.05)
+        radii = (1.66, 1.42, .90) if not is_plum else (1.14, 1.00, .72)
+        _lobe(g, (cos(a)*rr, sin(a)*rr, z), radii,
+              pal[(j + shift) % 3], r, n=6, rings=3, rough=.10,
+              flat_bot=.86, heading=a, rise=.08)
 
     # Only the small sunlit crown tips use pal[3].
     for j, (off, height) in enumerate(((-.48, 8.72), (.52, 8.95))):
@@ -839,7 +849,7 @@ class Nursery:
         if spread is not None:
             xy = spread / max(.05, self.info(me)['crown_r'])
         else:
-            xy = s * r.uniform(.88, 1.06)
+            xy = s * r.uniform(.95, 1.12)
         return link(self.coll, _KIND_NAMES[kind], me, (x, y, z), r.random() * tau, (xy, xy, s))
 
 

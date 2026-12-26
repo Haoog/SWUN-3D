@@ -59,6 +59,24 @@ STD_BROAD_ZONES = (
     (240.0, 680.0, 7.0, 37.0),        # 银杏大道行道树带
 )
 
+STD_SCENIC_RADIUS = 34.0
+NORTH_AUDIT_STARTS = (
+    (321.0, 141.0), (486.0, 151.0), (677.0, 140.0),
+    (619.5, 238.0), (691.0, 238.0), (27.0, 207.0),
+)
+
+
+def _near_std_scenic(x, y):
+    """Keep mature std-LOD crowns around audit/scenic eye points."""
+    r2 = STD_SCENIC_RADIUS ** 2
+    for sx, sy in SCENIC_STARTS:
+        if (x - sx) ** 2 + (y - sy) ** 2 < r2:
+            return True
+    for sx, sy in NORTH_AUDIT_STARTS:
+        if (x - sx) ** 2 + (y - sy) ** 2 < (r2 + 60.0):
+            return True
+    return False
+
 
 def seg_dist(x, y, a, b):
     ux, uy = b[0] - a[0], b[1] - a[1]
@@ -592,6 +610,8 @@ def _convert_peripheral_broad(c, target_count=1180):
         x, y = o.location.x, o.location.y
         if any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in STD_BROAD_ZONES):
             continue
+        if _near_std_scenic(x, y):
+            continue
         # Prefer outer/boundary/random woodland first.
         edge_dist = min(abs(x - (-236)), abs(x - 920), abs(y - (-200)), abs(y - 600))
         priority = (0 if edge_dist < 45 else (1 if y > 145 or y < -140 or x < -80 or x > 760 else 2), round(x, 2), round(y, 2))
@@ -621,7 +641,7 @@ def _enforce_nursery_budget(c, budget=1280000):
         x, y = o.location.x, o.location.y
         if kind == 'platanus' and any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in STD_BROAD_ZONES):
             continue
-        if any((x - sx) ** 2 + (y - sy) ** 2 < 144.0 for sx, sy in SCENIC_STARTS):
+        if _near_std_scenic(x, y):
             continue
         before = len(o.data.polygons)
         if c.plants.convert_lod(o, 'lite'):

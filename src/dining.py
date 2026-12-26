@@ -23,6 +23,10 @@ GLASS = "#577680"
 DOOR_GLASS = "#3F5960"
 LOUVRE = "#333737"
 SOUTH, EAST, NORTH, WEST = range(4)
+# KFC storefront beside the west-front side of Canteen No.6, in hall local metres:
+# centre x, centre y, width x, depth y, envelope height. Verified clear of paths/roads.
+KFC_LOCAL = (-32.15, -20.25, 5.7, 9.5, 6.85)
+KFC_RED = "#C9181D"
 
 
 def _block(g, x0, x1, y0, y1, z0, z1, color):
@@ -339,6 +343,39 @@ def _six(g, w, d, f, v):
                0.405, eaves - 0.24, STONE_LIGHT)
         _block(g, x - pier * 0.53, x + pier * 0.53, front + 0.21, front + 0.26 + pier,
                0.404, 0.60, GRANITE)
+
+    _kfc_storefront(g)
+
+
+def _kfc_storefront(g):
+    """Small KFC shop on the west-front flank of Canteen No.6 (south-facing glass front)."""
+    cx, cy, kw, kd, _kh = KFC_LOCAL
+    x0, x1 = cx - kw / 2, cx + kw / 2
+    y0, y1 = cy - kd / 2, cy + kd / 2
+    g.group("肯德基门店基座与红色檐口")
+    _block(g, x0, x1, y0, y1, 0, 0.16, STONE_LIGHT)
+    _block(g, x0 + 0.04, x1 - 0.04, y0 + 0.04, y1 - 0.04, 0.16, 6.05, "#C8B39B")
+    _block(g, x0, x1, y0, y1, 6.05, 6.32, ROOF)
+    # Perimeter red parapet band kept strictly inside the checked footprint.
+    _block(g, x0, x1, y0, y0 + 0.22, 6.05, 6.62, KFC_RED)
+    _block(g, x0, x1, y1 - 0.22, y1, 6.05, 6.62, KFC_RED)
+    _block(g, x0, x0 + 0.22, y0, y1, 6.05, 6.62, KFC_RED)
+    _block(g, x1 - 0.22, x1, y0, y1, 6.05, 6.62, KFC_RED)
+
+    g.group("肯德基门店玻璃门面")
+    _block(g, x0 + 0.32, x1 - 0.32, y0 + 0.02, y0 + 0.12, 0.16, 4.22, DOOR_GLASS)
+    for mx in (x0 + 0.34, x0 + 1.45, cx - 0.72, cx + 0.72, x1 - 1.45, x1 - 0.34):
+        _block(g, mx - 0.045, mx + 0.045, y0 - 0.01, y0 + 0.10, 0.16, 4.22, STONE_LIGHT)
+    _block(g, x0 + 0.32, x1 - 0.32, y0 - 0.01, y0 + 0.10, 3.30, 3.40, STONE_LIGHT)
+    _block(g, cx - 0.06, cx + 0.06, y0 - 0.03, y0 + 0.09, 0.35, 2.25, "#E5E5DF")
+    for px in (x0, x1 - 0.34):
+        _block(g, px, px + 0.34, y0 - 0.01, y0 + 0.20, 0.16, 4.25, KFC_RED)
+
+    g.group("肯德基门店红色招牌与白字")
+    _block(g, x0, x1, y0, y0 + 0.12, 4.25, 5.95, KFC_RED)
+    _block(g, x0, x0 + 0.03, y0 + 2.0, y1 - 1.5, 4.55, 5.75, KFC_RED)
+    g.text("KFC", (cx - 0.68, y0 - 0.035, 5.10), 0.98, "#FFFFFF", 0.0)
+    g.text("肯德基", (cx + 1.38, y0 - 0.035, 5.06), 0.44, "#FFFFFF", 0.0)
 
 
 def _five_road_wall(g, face, base, roof):
@@ -766,26 +803,31 @@ def _service_hall(g, w, d, f, v):
     g.group("后勤服务大厅 · 彩色玻璃橱窗与广告")
     span = w - 1.8
     bays = _centres(span, 12)
-    ad_colors = ("#79B56B", "#D8B84E", "#D86F57")
+    poster_palettes = (
+        ("#4D93B8", "#E9B84B", "#F2EDE0"),
+        ("#6BAE63", "#E0714F", "#F5E7C6"),
+        ("#E39A3E", "#4E9C95", "#F4F0E4"),
+        ("#D86350", "#7DB56A", "#F3EBD6"),
+        ("#5B9DC4", "#DDAE44", "#EDF1EA"),
+    )
     _glazing(south, -span / 2, span / 2, 1.08, 3.92, .04,
-             "#4A7B75", divisions=12, trim=.09, frame="#263538")
+             "#6B939C", divisions=12, trim=.09, frame="#263538")
     for i, u in enumerate(bays):
-        aw = min(2.0, span / 12 * .76) * (0.86 if i % 3 == 0 else 1.0)
-        ah = 1.95 + .35 * ((i * 5) % 3)
-        z0 = 1.22 + .16 * (i % 2)
-        south.solid(u - aw / 2, u + aw / 2, z0, min(z0 + ah, 3.78),
-                    .085, .115, ad_colors[i % 3])
-        if i % 3 != 1:
-            u2 = u + aw * .58
-            south.solid(u2 - .24, u2 + .24, 1.35, 2.95 + .18 * (i % 4),
-                        .085, .112, ad_colors[(i + 1) % 3])
+        pal = poster_palettes[i % len(poster_palettes)]
+        pw = min(1.95, span / 12 * .74)
+        z0, z1 = 1.24 + .12 * (i % 2), 3.66 - .10 * (i % 3)
+        south.panel(u - pw / 2, u + pw / 2, z0, z1, .086, pal[2])
+        south.panel(u - pw / 2 + .05, u + pw / 2 - .05, z0 + (z1 - z0) * .44, z1 - .05, .088, pal[0])
+        south.panel(u - pw / 2 + .05, u - pw * .06, z0 + .16, z0 + (z1 - z0) * .46, .089, pal[1])
     for face in (east, west):
         side_span = d - 2.6
         _glazing(face, -side_span / 2, side_span / 2, 1.08, 3.60, .04,
-                 "#4A7B75", divisions=4, trim=.08, frame="#263538")
+                 "#6B939C", divisions=4, trim=.08, frame="#263538")
         for i, u in enumerate(_centres(side_span, 4)):
-            face.solid(u - .62, u + .62, 1.25, 3.25,
-                       .085, .11, ad_colors[(i + (1 if face.side == WEST else 0)) % 3])
+            pal = poster_palettes[(i + (1 if face.side == WEST else 0)) % len(poster_palettes)]
+            face.panel(u - .66, u + .66, 1.25, 3.28, .086, pal[2])
+            face.panel(u - .60, u + .60, 2.05, 3.20, .088, pal[0])
+            face.panel(u - .60, u - .05, 1.32, 2.02, .089, pal[1])
 
     g.group("后勤服务大厅 · 深灰楣板与白色店名")
     for face in (south, east, west):
@@ -793,14 +835,24 @@ def _service_hall(g, w, d, f, v):
         face.solid(-half_span, half_span, 4.02, 5.12, -.05, .30, "#3E4245")
     face_angle = atan2(south.run[1], south.run[0])
     cn_u = -w * .14
-    g.text("民大超市", south.point(cn_u, 4.57, .318), .76, "#F5F3EA", face_angle)
-    g.text("Minda", south.point(cn_u + 3.6, 4.57, .318), .66, "#F5F3EA", face_angle)
+    g.text("民大超市", south.point(cn_u, 4.57, .348), .76, "#F5F3EA", face_angle)
+    g.text("Minda", south.point(cn_u + 4.0, 4.57, .348), .66, "#F5F3EA", face_angle)
+    g.group("后勤服务大厅 · 上层玻璃幕墙与彩色海报贴画")
     _glazing(south, -span / 2, span / 2, 5.34, min(7.24, top - .30), .04,
-             "#3E646B", divisions=12, trim=.08, frame="#263538")
+             "#6E96A1", divisions=12, trim=.08, frame="#2A3B40")
+    upper_top = min(7.10, top - .42)
+    for i, u in enumerate(bays):
+        pal = poster_palettes[(i * 2 + 1) % len(poster_palettes)]
+        pw = min(2.05, span / 12 * .78)
+        b0 = 5.46 + .12 * (i % 3)
+        b1 = max(b0 + .8, upper_top - .10 * ((i + 1) % 3))
+        south.panel(u - pw / 2, u + pw / 2, b0, b1, .092, pal[2])
+        south.panel(u - pw / 2 + .06, u + pw / 2 - .06, b0 + (b1 - b0) * .38, b1 - .07, .096, pal[0])
+        south.panel(u - pw / 2 + .06, u + pw * .10, b0 + .07, b0 + (b1 - b0) * .40, .098, pal[1])
     for face in (east, west, north):
         side_span = face.span - (2.4 if face is north else 2.6)
         _glazing(face, -side_span / 2, side_span / 2, 5.34, min(7.24, top - .30), .04,
-                 "#3E646B", divisions=max(3, int(side_span / 3.4)), trim=.08, frame="#263538")
+                 "#6E96A1", divisions=max(3, int(side_span / 3.4)), trim=.08, frame="#2A3B40")
 
     g.group("后勤服务大厅 · 超市出入口绿匾与红踏步")
     ent_u = w * .22
@@ -810,7 +862,7 @@ def _service_hall(g, w, d, f, v):
     for edge_u in (ent_u - ent_w / 2, ent_u + ent_w / 2):
         south.solid(edge_u - .06, edge_u + .06, .36, 3.22, .14, .24, "#D8DCD4")
     south.solid(ent_u - ent_w / 2, ent_u + ent_w / 2, 3.22, 3.98, .04, .40, "#2F8B67")
-    g.text("超市出入口", south.point(ent_u, 3.60, .418), .48, "#F2F0E4", face_angle)
+    g.text("超市出入口", south.point(ent_u, 3.60, .435), .48, "#F2F0E4", face_angle)
     step_half = ent_w * .44
     for i in range(3):
         y1 = -half_d - i * .50

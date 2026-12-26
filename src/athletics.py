@@ -282,6 +282,14 @@ def _bank(g, xs, ys, game, colors, bounds=None):
         _fence(g, (x0, y1), (x1, y1), OUTDOOR_FENCE_HEIGHT,
                top_color=OUTDOOR_FENCE_TOP)
 
+        g.group("球场高杆照明灯")
+        pole_sites = (
+            (-45.8, -47.2), (44.8, -47.2), (-45.8, 46.2), (44.8, 46.2),
+            (-45.8, -15.5), (-45.8, 15.5), (44.8, -15.5), (44.8, 15.5),
+        )
+        for px, py in pole_sites:
+            _court_high_mast(g, px, py)
+
         g.group("入口场名牌")
         _sign(g, south_dist[0] + x0 - 4.8, y0 - 0.04, "篮球场")
     else:
@@ -303,6 +311,27 @@ def _bank(g, xs, ys, game, colors, bounds=None):
                        omit_start=index == 0, omit_end=index == len(runs) - 1)
         g.group("入口场名牌")
         _sign(g, gaps[0] - 2.65, y0 - 0.04, "网球场")
+
+
+def _court_high_mast(g, x, y, height=15.6):
+    """Tapered 15.6 m floodlight mast with twin-row LED lamp array."""
+    fx, fy = -x, -y
+    length = hypot(fx, fy)
+    fx, fy = fx / length, fy / length
+    tx, ty = -fy, fx
+    g.box((x, y, .19), (.85, .85, .38), PAVING)
+    for z0, z1, r in ((.36, 6.2, .20), (6.2, 11.2, .16), (11.2, height, .12)):
+        g.cyl((x, y, (z0 + z1) / 2), r, z1 - z0, "#B4BCBE", n=12)
+    for row in (0, 1):
+        z = height - .18 + row * .42
+        arm = 1.35 - row * .12
+        g.beam((x - tx * arm + fx * row * .24, y - ty * arm + fy * row * .24, z),
+               (x + tx * arm + fx * row * .24, y + ty * arm + fy * row * .24, z), .055, POST, n=8)
+        for off in (-1.05, -.35, .35, 1.05):
+            lx = x + tx * off + fx * (.08 + row * .24)
+            ly = y + ty * off + fy * (.08 + row * .24)
+            g.box((lx, ly, z + .10), (.42, .30, .24), "#3A454A")
+            g.box((lx + fx * .10, ly + fy * .10, z + .10), (.32, .32, .17), "#F0F1E4")
 
 
 def _bench(g, x, y, z, angle=0, *, length=2.12, color="#95785B"):

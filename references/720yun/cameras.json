@@ -559,18 +559,18 @@
       "note": "待截图校准：原 (90,184) 确凿位于 15 片篮球场围网与篮架内部，已移出球场。按邻近 anchor #51 (244,184) 与 w3_north 新 northroads 道路节点重拟合到场外 N–S 路 C29 (250,142)-(250,197.5) 与 E–W 路 C28 (105,197.5)-(250,197.5) 交叉口铺装中心 (250,197.5)（距两条新沥青中心线均为 0m，不入建筑 OBB，四向中心射线首命中均 >240m，local0 沿 x≈250 路向北开阔）。新点为道路节点级拟合、非三脚架实测点，yawBase 暂取 0 待截图校准。"
     },
     {
-      "scene": "16365851",
-      "name": "兰州路路口",
-      "zone": "north",
-      "position": [
-        105,
-        385,
-        1.65
-      ],
-      "yawBase": 270,
-      "confidence": "estimated",
-      "note": "北区田径场与球场之间的路口。"
-    },
+        "scene": "16365851",
+        "name": "兰州路路口",
+        "zone": "north",
+        "position": [
+          104.9,
+          383.0,
+          1.65
+        ],
+        "yawBase": 180,
+        "confidence": "estimated",
+        "note": "北区田径场与球场之间的路口。【W4机位校准】校准：position 移至 C39 北延沥青内 (104.9,383)（原(105,385)位于路段终点北缘），yawBase 270→180 回望兰州路北延沥青、斑马线与两侧步道。"
+      },
     {
       "scene": "16365849",
       "name": "敬文园北楼",
@@ -654,31 +654,31 @@
       "yawSpread": 13.8
     },
     {
-      "scene": "16365853",
-      "name": "青春大道",
-      "zone": "north",
-      "position": [
-        244,
-        230,
-        1.65
-      ],
-      "yawBase": 0,
-      "confidence": "estimated",
-      "note": "北区宿舍区南北道路。"
-    },
+        "scene": "16365853",
+        "name": "青春大道",
+        "zone": "north",
+        "position": [
+          250.0,
+          230.0,
+          1.65
+        ],
+        "yawBase": 0,
+        "confidence": "estimated",
+        "note": "北区宿舍区南北道路。【W4机位校准】校准：position 移至青春大道新沥青中心线 x=250（原244偏在西侧路缘/树列），yawBase=0 沿南北路正望前方斑马线。"
+      },
     {
-      "scene": "16365855",
-      "name": "六食堂",
-      "zone": "north",
-      "position": [
-        287,
-        340,
-        1.65
-      ],
-      "yawBase": 180,
-      "confidence": "anchor",
-      "note": "六食堂南侧步行起点。"
-    },
+        "scene": "16365855",
+        "name": "六食堂",
+        "zone": "north",
+        "position": [
+          287.0,
+          340.0,
+          1.65
+        ],
+        "yawBase": 0,
+        "confidence": "anchor",
+        "note": "六食堂南侧步行起点。【W4机位校准】校准：position 保持原 anchor 点，yawBase 180→0 使 local0 正对六食堂蓝色玻璃幕墙与门前沥青/前庭（原180背向食堂看草坪）。"
+      },
     {
       "scene": "16365859",
       "name": "青春大道路口",
@@ -694,19 +694,19 @@
       "yawSpread": 14.8
     },
     {
-      "scene": "16365858",
-      "name": "红杏大道路口",
-      "zone": "north",
-      "position": [
-        321,
-        141,
-        1.65
-      ],
-      "yawBase": 28,
-      "confidence": "anchor+hotspot",
-      "note": "宿舍区东侧道路交叉口。",
-      "yawSpread": 3.8
-    },
+        "scene": "16365858",
+        "name": "红杏大道路口",
+        "zone": "north",
+        "position": [
+          321.0,
+          141.5,
+          1.65
+        ],
+        "yawBase": 90,
+        "confidence": "anchor+hotspot",
+        "note": "宿舍区东侧道路交叉口。【W4机位校准】校准：position 对齐 C31 东西沥青中心线 y=141.5（原141偏0.5m），yawBase 28→90 使 local0/180 顺东西路看两侧斑马线与行道树。",
+        "yawSpread": 3.8
+      },
     {
       "scene": "16401754",
       "name": "桥",
