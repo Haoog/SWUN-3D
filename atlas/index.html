@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="description" content="西南民族大学航空港校区交互式三维校园漫游，支持俯瞰、步行、飞行、室内示意场景与四季光照切换。">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'<!-- CSP_ORIGINS --> data: blob:; media-src 'self' file:; connect-src 'self'<!-- CSP_ORIGINS -->; base-uri 'none'; form-action 'none'">
   <title>漫游民大 · 西南民族大学航空港校区</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f4b3d'/%3E%3Cpath d='M14 45 32 12l18 33H39l-7-14-7 14z' fill='%23e6c778'/%3E%3C/svg%3E">
@@ -28,17 +28,19 @@
           <button type="button" data-action="walk" data-icon="walk" aria-pressed="false">步行</button>
           <button type="button" data-action="fly" data-icon="fly" aria-pressed="false" title="自由飞行（G）">飞行</button>
         </div>
-        <div class="glass toolstrip" role="group" aria-label="视图工具">
-          <button class="icon" type="button" data-action="map" data-icon="map" title="校园地图（M）" aria-label="校园地图" aria-haspopup="dialog"></button>
-          <button class="icon" type="button" data-action="lighting" data-icon="sun" title="四季与光照" aria-label="四季与光照" aria-expanded="false" aria-controls="lighting"></button>
-          <button class="icon" type="button" data-action="labels" data-icon="tag" title="地标标注（L）" aria-label="地标标注" aria-pressed="true"></button>
-          <button class="icon desktop-tool" type="button" data-action="shot" data-icon="camera" title="截图（S）" aria-label="截图"></button>
-          <button class="icon desktop-tool" type="button" data-action="full" data-icon="full" title="全屏（F）" aria-label="全屏" aria-pressed="false"></button>
-          <button class="icon" type="button" data-action="more" data-icon="more" title="更多工具" aria-label="更多工具" aria-expanded="false" aria-controls="more"></button>
+        <div class="tools">
+          <div class="glass toolstrip" role="group" aria-label="视图工具">
+            <button class="icon" type="button" data-action="map" data-icon="map" title="校园地图（M）" aria-label="校园地图" aria-haspopup="dialog"></button>
+            <button class="icon" type="button" data-action="lighting" data-icon="sun" title="四季与光照" aria-label="四季与光照" aria-expanded="false" aria-controls="lighting"></button>
+            <button class="icon" type="button" data-action="labels" data-icon="tag" title="地标标注（L）" aria-label="地标标注" aria-pressed="true"></button>
+            <button class="icon desktop-tool" type="button" data-action="shot" data-icon="camera" title="截图（S）" aria-label="截图"></button>
+            <button class="icon desktop-tool" type="button" data-action="full" data-icon="full" title="全屏（F）" aria-label="全屏" aria-pressed="false"></button>
+            <button class="icon" type="button" data-action="more" data-icon="more" title="更多工具" aria-label="更多工具" aria-expanded="false" aria-controls="more"></button>
+          </div>
+          <!-- MOVIES -->
+          <button class="glass film-button" type="button" data-action="film" data-icon="play" title="播放校园电影" aria-label="播放校园电影" aria-haspopup="dialog"><span>校园电影</span></button>
+          <!-- END_MOVIES -->
         </div>
-        <!-- MOVIES -->
-        <button class="glass film-button" type="button" data-action="film" data-icon="play" title="播放校园电影" aria-label="播放校园电影" aria-haspopup="dialog"><span>校园电影</span></button>
-        <!-- END_MOVIES -->
       </div>
     </header>
 
@@ -99,6 +101,10 @@
         <button class="glass place-action room-entry" type="button" data-action="room-enter" data-icon="door" hidden></button>
         <button class="place-about" type="button" data-action="place" data-icon="info" aria-label="当前地点介绍" title="当前地点介绍" aria-haspopup="dialog"></button>
       </div>
+      <div class="footerline">
+        <span id="controls-hint">拖动旋转 <i></i> 滚轮缩放</span>
+        <button type="button" data-action="help" aria-haspopup="dialog">参考建模 · 位置与形貌为近似</button>
+      </div>
     </section>
 
     <button id="mini-map" class="glass mini-map" type="button" data-action="map" aria-label="展开校园地图" aria-haspopup="dialog">
@@ -146,10 +152,6 @@
       </div>
     </div>
 
-    <div class="footerline">
-      <span id="controls-hint">拖动旋转 <i></i> 滚轮缩放</span>
-      <button type="button" data-action="help" aria-haspopup="dialog">参考建模 · 位置与形貌为近似</button>
-    </div>
     <section id="tour-progress" class="glass tour-progress" aria-label="主题巡游" hidden>
       <div class="themes" role="group" aria-label="选择巡游主题">
         <button type="button" data-theme="campus">校园全景</button>
@@ -171,9 +173,21 @@
     <div id="announcement" class="sr-only" aria-live="polite"></div>
 
     <section id="loading" class="loader" aria-live="polite">
-      <span data-icon="campus" aria-hidden="true"></span>
-      <p>正在展开校园</p>
-      <div class="load-track" aria-hidden="true"></div>
+      <span data-icon="campus" aria-hidden="true" hidden></span>
+      <div class="loader-plan" aria-hidden="true"></div>
+      <div class="loader-core">
+        <img class="loader-emblem" src="<!-- SWUN_EMBLEM -->" alt="">
+        <p class="loader-eyebrow">西南民族大学 · 航空港校区</p>
+        <p class="loader-brand">漫游民大</p>
+        <div class="loader-progress">
+          <div class="load-track" role="progressbar" aria-label="校园加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span class="load-fill"></span>
+          </div>
+          <span class="load-percent" aria-hidden="true">0%</span>
+        </div>
+        <p class="loader-status">正在载入三维校园</p>
+      </div>
+      <p class="loader-corner">首次打开约需数秒 · 之后本机缓存</p>
     </section>
     <noscript><p class="fallback">请启用 JavaScript 后，重新打开漫游民大。</p></noscript>
 

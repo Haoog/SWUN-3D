@@ -13,6 +13,7 @@ import { seasons } from './atmosphere.js';
 import { createRoomMap } from './room-map.js';
 import { createRoomScene } from './room-render.js';
 import { createRoomCache, roomEntries } from './rooms.js';
+import { createLoaderView } from './loader.js';
 
 const $ = (selector) => document.querySelector(selector);
 const root = $('#atlas');
@@ -787,7 +788,6 @@ function createApp(atlas) {
       });
       // Render before uncovering the canvas so the first visible frame is the campus.
       draw(performance.now());
-      loading.hidden = true;
       showFirstHint();
     },
     setQaPose(pose) {
@@ -817,10 +817,29 @@ function createApp(atlas) {
   };
 }
 
+function dismissLoader() {
+  root.classList.add('is-ready');
+  loading.classList.add('is-leaving');
+  const finish = () => {
+    loading.hidden = true;
+    loading.classList.remove('is-leaving');
+  };
+  if (media.matches) finish();
+  else window.setTimeout(finish, 420);
+}
+
 function failure(message,showMap) {
+  root.classList.remove('is-ready');
+  loading.hidden = false;
+  loading.classList.remove('is-leaving');
   loading.classList.add('error');
-  loading.querySelector('p').textContent = message;
+  loading.querySelector('.loader-status').textContent = message;
   loading.querySelector('.load-track').hidden = true;
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = '重新加载';
+  retry.addEventListener('click', () => location.reload());
+  loading.append(retry);
   if (showMap) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -838,15 +857,27 @@ function failure(message,showMap) {
   }
 }
 
-async function decodeSky(jpeg) {
+async function decodeSky(jpeg, expected, onProgress) {
   if(!jpeg) return null;
+  let source=jpeg;
+  let objectUrl='';
+  if(/^(?:\.\.\/|\.\/|\/|https?:)/.test(jpeg)) {
+    const bytes=await fetchAsset(jpeg,expected,'天空资源',onProgress);
+    objectUrl=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
+    source=objectUrl;
+  } else {
+    source='data:image/jpeg;base64,'+jpeg;
+  }
   const photo=new Image();
-  if(/^https?:/.test(jpeg))photo.crossOrigin='anonymous';
-  photo.src=/^(?:\.\.\/|\.\/|\/|https?:)/.test(jpeg) ? jpeg : 'data:image/jpeg;base64,'+jpeg;
+  if(/^https?:/.test(source))photo.crossOrigin='anonymous';
+  photo.src=source;
   try {
     await photo.decode();
     if(photo.naturalWidth===2048 && photo.naturalHeight===2048)return photo;
   } catch { /* The procedural sky works when image decoding is unavailable. */ }
+  finally {
+    if(objectUrl)URL.revokeObjectURL(objectUrl);
+  }
   return null;
 }
 
@@ -856,7 +887,7 @@ async function sha256(bytes) {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2,'0')).join('');
 }
 
-async function fetchAsset(url, expected, label) {
+async function fetchAsset(url, expected, label, onProgress) {
   const versioned = /[?&]v=/.test(url);
   const response = await fetch(url, {
     mode:'cors',
@@ -864,7 +895,30 @@ async function fetchAsset(url, expected, label) {
     credentials:'omit',
   });
   if (!response.ok) throw new Error(`${label}读取失败（HTTP ${response.status}）。`);
-  const bytes = await response.arrayBuffer();
+  let bytes;
+  if (onProgress && typeof response.body?.getReader === 'function') {
+    const reader = response.body.getReader();
+    const chunks = [];
+    let received = 0;
+    while (true) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      received += value.byteLength;
+      onProgress(received);
+    }
+    const merged = new Uint8Array(received);
+    let offset = 0;
+    for (const chunk of chunks) {
+      merged.set(chunk,offset);
+      offset += chunk.byteLength;
+    }
+    bytes = merged.buffer;
+    onProgress(received);
+  } else {
+    bytes = await response.arrayBuffer();
+    if (onProgress) onProgress(bytes.byteLength);
+  }
   if (expected) {
     const actual = await sha256(bytes);
     if (actual && actual !== expected) throw new Error(`${label}完整性校验失败。`);
@@ -872,17 +926,52 @@ async function fetchAsset(url, expected, label) {
   return bytes;
 }
 
-async function loadGzipJsonUrl(url, expected, label) {
+async function loadGzipJsonUrl(url, expected, label, onProgress) {
   if (typeof DecompressionStream !== 'function') {
     throw new Error('当前浏览器无法解压场景，请用新版 Chrome、Safari 或 Firefox 打开。');
   }
-  const bytes = await fetchAsset(url, expected, label);
+  const bytes = await fetchAsset(url, expected, label, onProgress);
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
   return new Response(stream).json();
 }
 
-async function loadSceneUrl(url, expected, label='场景') {
-  return validateScene(await loadGzipJsonUrl(url, expected, label));
+async function loadSceneUrl(url, expected, label='场景', onProgress) {
+  return validateScene(await loadGzipJsonUrl(url, expected, label, onProgress));
+}
+
+function createLoaderProgress(loader, assets, { inlineScene, inlineDetails, sceneUrl, detailsUrl, skyUrl }) {
+  const entries = [];
+  if (!inlineScene && sceneUrl) entries.push(['scene', Number(assets.scene?.bytes) || 0]);
+  if (!inlineDetails && detailsUrl) entries.push(['details', Number(assets.details?.bytes) || 0]);
+  if (skyUrl) entries.push(['sky', Number(assets.sky?.bytes) || 0]);
+  const total = entries.reduce((sum,[,bytes]) => sum + bytes,0);
+  const known = Boolean(!inlineScene && entries.length && entries.every(([,bytes]) => bytes > 0));
+  loader.setKnown(known);
+  if (!known) {
+    loader.setProgress(1);
+    return { onProgress: () => null, finish: () => {} };
+  }
+  const expected = new Map(entries);
+  const received = new Map(entries.map(([key]) => [key,0]));
+  return {
+    onProgress(key) {
+      return (count) => {
+        if (!expected.has(key)) return;
+        const next = Math.min(expected.get(key),Math.max(received.get(key),Number(count) || 0));
+        received.set(key,next);
+        let loaded = 0;
+        for (const value of received.values()) loaded += value;
+        loader.setProgress(loaded / total);
+      };
+    },
+    finish(key) {
+      if (!expected.has(key)) return;
+      received.set(key,expected.get(key));
+      let loaded = 0;
+      for (const value of received.values()) loaded += value;
+      loader.setProgress(loaded / total);
+    },
+  };
 }
 
 async function boot() {
@@ -901,12 +990,23 @@ async function boot() {
     const assets = atlas.assets ?? {};
     const sceneUrl = root.dataset.sceneUrl || assets.scene?.url;
     const detailsUrl = root.dataset.detailsUrl || assets.details?.url;
+    const skyUrl = root.dataset.skyUrl || atlas.dome;
+    const loader = createLoaderView(loading,atlas,{reducedMotion:media.matches});
+    const loaderProgress = createLoaderProgress(loader,assets,{
+      inlineScene,inlineDetails,sceneUrl,detailsUrl,skyUrl,
+    });
     const sceneTask = inlineScene ? loadScene(inlineScene)
-      : sceneUrl ? loadSceneUrl(sceneUrl, assets.scene?.sha256) : Promise.reject(new Error('场景资源地址缺失。'));
+      : sceneUrl ? loadSceneUrl(sceneUrl, assets.scene?.sha256, '场景', loaderProgress.onProgress('scene'))
+        : Promise.reject(new Error('场景资源地址缺失。'));
     const detailsTask = inlineDetails ? loadGzipJson(inlineDetails)
-      : detailsUrl ? loadGzipJsonUrl(detailsUrl, assets.details?.sha256, '场景附加数据') : null;
+      : detailsUrl ? loadGzipJsonUrl(detailsUrl, assets.details?.sha256, '场景附加数据', loaderProgress.onProgress('details')) : null;
     const pending = Promise.allSettled([
-      sceneTask, decodeSky(root.dataset.skyUrl || atlas.dome), detailsTask,
+      sceneTask,
+      decodeSky(skyUrl, assets.sky?.sha256, loaderProgress.onProgress('sky')).then((value) => {
+        loaderProgress.finish('sky');
+        return value;
+      }),
+      detailsTask,
     ]);
     source?.remove();
     details?.remove();
@@ -914,11 +1014,15 @@ async function boot() {
     if (layers.status === 'rejected') throw layers.reason;
     if (layers.value) Object.assign(atlas, layers.value);
     atlas.dome = sky.value ?? null;
+    loader.setStage('building');
     // Keep the map usable even when the scene itself failed to load.
     app = createApp(atlas);
     if (scene.status === 'rejected') throw scene.reason;
     await new Promise(requestAnimationFrame);
+    loader.setStage('ready');
+    await new Promise(requestAnimationFrame);
     app.start(scene.value);
+    dismissLoader();
     if (qa) {
       window.__atlasQA = {
         setPose:(pose) => app.setQaPose(pose),

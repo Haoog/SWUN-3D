@@ -134,3 +134,38 @@
 - 结束提交 10e5ca935ca915157be2525276eb8fa0aea083c1
 - 结果 按用户裁决与校方证据修复30栋（创培空间/敬文园北楼）学生宿舍与六食堂肯德基：30栋由错误2层Maker Center恢复为7层红砖院落式学生公寓（中心113.89,528.21、卫星多控制点标定残差≤3.6m、白窗框/空调外机/红砖柱廊/门楣创培空间MAKER CENTER与30栋楼号牌），KFC改为六食堂一楼西侧嵌入式门店加店前铺装，DeepSeek执行+独立只读DeepSeek验收
 - 长期记忆 MEM-REALISM-009
+
+## 2026-12-27T14:42:17.348Z · completed · ui
+
+- 起始提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结束提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结果 完成「纸上校园图册」UI 整体改版：重写 atlas/style.css（733→603 行，32→9 个媒体查询），合并顶栏并移入 footerline，新增 tools/ui/layout_gate.py（旧版 30/30 报红，新版 30/30 通过，自检通过）与 atlas/test/layout.test.mjs；atlas 113/113、viewer 3/3、check_site、patch_windcourt、站点 byte 新鲜度通过；memory.test 在 /private/tmp 可写副本 3/3 通过（仓库内 .git 只读 EPERM）。
+- 长期记忆 MEM-UI-001
+
+## 2026-12-27T15:15:19.211Z · completed · ui
+
+- 起始提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结束提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结果 完成加载页「图纸展开」重做：以 scene/details/sky 解码后真实字节驱动百分比与校界描边，内联场景降级为满轮廓呼吸态；保留纸面图册、错误态、420ms 交叉淡出与 reduced-motion。layout_gate 36/36、1.6Mbps 双视口 loader_gate 均通过（0→100、offset 3733.53→0、320px core 276px、最低对比 4.55:1）；atlas 116/116、viewer 3/3、check_site 151 envelopes/552 paths/0 warnings、patch_windcourt 与 memory 检查通过。
+- 长期记忆 MEM-UI-002
+
+## 2026-12-27T15:33:49.677Z · completed · ui
+
+- 起始提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结束提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结果 完成 UI 改版小修：加载图纸改 meet、min(78vw,720px)、viewBox 宽高比，描边 1.4/.22、地点 r=2.2/.20；文本控件焦点环改墨色、按钮仍赭红；错误态新增重新加载，404 注入后两视口点击恢复；sky 接入 fetchAsset 流式累计与 sha256 校验。layout_gate 36/36、loader_gate 2/2、atlas 119/119、viewer 3/3、check_site 151/552/0、patch_windcourt 与 memory 通过；10 张加载与 2 张错误截图逐张肉眼复看。
+- 长期记忆 MEM-UI-003
+
+## 2026-12-27T17:31:06.350Z · completed · ui-redesign
+
+- 起始提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结束提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结果 修复加载校界短横屏裁切与小屏亚像素：CSS 按宽高双维限幅并写入 --plan-ratio，校界采用 non-scaling-stroke 1.2px，地点按 max(2.2,1.8/scale) 重算；layout_gate 新增 6 视口 loading 的 20px 净空/屏幕线宽/点径断言，gate-prefix 6 个 loading 全红、gate-final 36/36 全绿；loader_gate 6/6、atlas 119/119、viewer 3/3、check_site 151/552/0、20 张 1.6Mbps 时序图逐张复看通过，site 与新鲜构建 cmp 一致。
+- 长期记忆 MEM-UI-004
+
+## 2026-12-27T17:32:32.119Z · completed · ui
+
+- 起始提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结束提交 723bca869da57a6ecca886d69f80860d304eb234
+- 结果 全站UI改版为纸上校园图册浅色编辑风并重做加载页为真实字节进度图纸扉页；几何/对比度/触控门禁与静态设计契约测试落地，36/36全绿且旧版0/30、修复前loading 6红证明门禁有效
+- 长期记忆 本轮未标记可复用经验

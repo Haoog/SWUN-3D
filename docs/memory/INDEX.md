@@ -11,6 +11,7 @@
 | [MEM-PERF-001](entries/MEM-PERF-001-cdn-path.md) | postmortem | 自定义域名和 CDN 的传输表现需要分别测量 | active |
 | [MEM-RELEASE-001](entries/MEM-RELEASE-001-atomic-release.md) | good-pattern | release 目录和哈希核对可以降低发布风险 | active |
 | [MEM-DEPLOY-003-CUSTOM-DOMAIN-LARGE-ASSETS](entries/mem-deploy-003-custom-domain-large-assets-自定义域名大资源部署必须验证真实浏览器加载.md) | postmortem | 自定义域名大资源部署必须验证真实浏览器加载 | active |
+| [MEM-UI-001](entries/mem-ui-001-ui-改版必须有纸上表面-几何门禁与静态设计契约.md) | good-pattern | UI 改版必须有纸上表面、几何门禁与静态设计契约 | active |
 
 ## 建模与资料
 
@@ -33,6 +34,9 @@
 | --- | --- | --- | --- |
 | [MEM-CI-001-VIEWER-DEPS](entries/mem-ci-001-viewer-deps-ci-测试必须安装-viewer-依赖.md) | postmortem | CI 测试必须安装 viewer 依赖 | active |
 | [MEM-REALISM-002-SPORTS-PRECINCT](entries/mem-realism-002-sports-precinct-运动区必须按现实场地组核对.md) | postmortem | 运动区必须按现实场地组核对 | active |
+| [MEM-UI-002](entries/mem-ui-002-加载页必须用真实字节驱动图纸描边与百分比.md) | good-pattern | 加载页必须用真实字节驱动图纸描边与百分比 | active |
+| [MEM-UI-003](entries/mem-ui-003-加载图纸必须完整居中且焦点环按控件语义着色.md) | postmortem | 加载图纸必须完整居中且焦点环按控件语义着色 | superseded |
+| [MEM-UI-004](entries/mem-ui-004-加载图纸必须按视口双维限幅并按屏幕像素定线宽点径.md) | postmortem | 加载图纸必须按视口双维限幅并按屏幕像素定线宽点径 | active |
 
 ## 读取建议
 
