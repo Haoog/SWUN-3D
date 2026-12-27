@@ -221,6 +221,9 @@ class Campus:
         kwx=306+klx*cos(ka)-kly*sin(ka);kwy=392+klx*sin(ka)+kly*cos(ka)
         self.stats[-1]['volumes']=[(round(kwx,4),round(kwy,4),kw,kd,ka,0.0,kh)]
         self.reserve(kwx,kwy,abs(kw*cos(ka))+abs(kd*sin(ka))+2,abs(kw*sin(ka))+abs(kd*cos(ka))+2)
+        self.pads.group('六食堂 · 肯德基店前灰石铺装')
+        self.pads.box((269.40,389.92,0.006),(9.0,14.0,0.012),'#C7C3B7',-0.48)
+        self.pads.group('')
         b(7,'五食堂','canteen',377,358,49,28,3,-.48)
     def homes(self):
         b=self.building
@@ -248,8 +251,9 @@ class Campus:
                 b(7,name+' 转角','dorm',x+side*19,y+20,22,12,6,pi/2)
                 if j in (2,5,10,13,14):
                     b(7,name+' 回廊','dorm',x-side*3,y+38,35,12,6)
-        # The two northern L blocks have their short wings turned into the court.
-        self._maker_center()
+        # 30栋 student apartment (Jingwen North / Maker Center) restores the
+        # 7-storey courtyard brick block on the satellite-verified footprint.
+        self._jingwen_north_30()
         res=[(176,609,63,-.45),(224,554,42,-.52),(248,599,54,-.42),(277,524,49,-.55),
              (313,481,44,-.52),(350,546,42,-.49),(362,491,40,-.54),(407,553,47,-.49),
              (422,605,48,-.36),(492,589,64,-.37),(487,539,53,-.41),(507,483,58,-.31),
@@ -257,163 +261,46 @@ class Campus:
              (530,344,48,0),(603,346,71,0),(694,350,75,0)]
         for j,(x,y,w,a) in enumerate(res):
             b(9,f'北侧住宅 {j+1:02}号楼','residence',x,y,w,15,4+j%3,a)
-    def _maker_center(self):
-        ang=-0.5778;ca,sa=cos(ang),sin(ang)
-        brick='#A65140';line='#D8D4CA';glass='#3E5866';roof_col='#8E4338'
-        steel='#ECEEE9';red='#C93328'
-        def win_y(g,ly,sign,xc,z,w,h):
-            g.box((xc,ly+sign*.045,z),(w,.05,h),glass)
-            g.box((xc,ly+sign*.062,z-h/2-.055),(w+.14,.11,.08),line)
-        def win_x(g,lx,sign,yc,z,w,h):
-            g.box((lx+sign*.045,yc,z),(.05,w,h),glass)
-            g.box((lx+sign*.062,yc,z-h/2-.055),(.11,w+.14,.08),line)
-        fx=5.5
-        rf_y0,rf_y1=-19.5,-15.9;rf_yc=(rf_y0+rf_y1)/2;rf_d=rf_y1-rf_y0
-        def build_maker(g):
-            # Compact 2-storey red-brick main hall set behind the entrance forecourt.
-            g.group('红砖主楼与暗红檐口')
-            g.box((-6,4,4.6),(26.0,16.0,9.2),brick)
-            g.box((-6,4,9.32),(26.0,16.0,.24),roof_col)
-            g.box((-6,4,4.5),(26.06,16.06,.16),line)
-            for xc in (-16,-11.5,-7,-2.5,2):
-                for z in (2.2,6.5):
-                    win_y(g,12.0,1,xc,z,1.8,2.0)
-            for yc in (-1.0,4.0,9.0):
-                for z in (2.2,6.5):
-                    win_x(g,-19.0,-1,yc,z,1.8,2.0)
-            # Grey-white striped accent block on the west flank (H=13.2).
-            g.group('灰色条纹角楼')
-            g.box((-21.5,4,6.6),(5.0,9.0,13.2),'#B9BAB4')
-            for i in range(1,8):
-                z=i*1.55
-                g.box((-21.5,4,z),(5.08,9.08,.18),'#E5E4DC')
-            for yc in (1.5,4.0,6.5):
-                for i in range(7):
-                    g.box((-24.02,yc,1.0+i*1.55),(.04,.85,.95),glass)
-
-            # 1-2 storey street-facing brick long wing with white parapet, hoods and rails.
-            g.group('沿街低层红砖长翼')
-            g.box((18.0,-26.9,2.95),(18.0,6.2,5.9),brick)
-            g.box((18.0,-26.9,5.98),(18.0,6.3,.16),line)
-            for py in (-29.92,-23.88):
-                g.box((18.0,py,6.22),(18.0,.16,.26),line)
-            for px in (9.08,26.92):
-                g.box((px,-26.9,6.22),(.16,6.2,.26),line)
-            for xc in (15.8,20.2,24.4):
-                g.box((xc,-30.03,1.35),(1.35,.06,2.55),'#2F3E46')
-                g.box((xc,-30.03,4.35),(1.2,.05,1.2),glass)
-                g.box((xc,-30.4,3.05),(2.8,.8,.12),'#CFCFC8')
-            g.box((18.0,-30.02,3.6),(17.8,.06,.14),line)
-            for zz in (6.55,6.82):
-                g.box((18.0,-29.75,zz),(17.6,.05,.05),steel)
-            for k in range(11):
-                g.box((9.4+k*1.72,-29.75,6.53),(.05,.05,.64),steel)
-            g.box((18.0,-30.68,0.45),(17.6,.16,.9),'#B7B2A6')
-            for zz in (1.08,1.38):
-                g.box((18.0,-30.75,zz),(17.6,.055,.055),steel)
-            for k in range(11):
-                g.box((9.4+k*1.72,-30.75,1.16),(.055,.055,.5),steel)
-
-            # Exposed LED panel on the left-hand bay beside the main entrance.
-            g.group('LED 大屏')
-            g.box((11.6,-30.05,3.85),(3.0,.08,2.3),'#6A7377')
-            g.box((11.6,-30.11,3.85),(2.7,.04,2.0),'#14181B')
-
-            # Narrow deep-set red portal frame with MAKER CENTER white lettering.
-            g.group('大红框门洞与玻璃大堂')
-            for side in (-1,1):
-                px=fx+side*5.3
-                g.box((px,rf_yc,4.3),(1.6,rf_d,8.6),red)
-            g.box((fx,rf_yc,9.4),(12.4,rf_d,1.6),red)
-            g.box((fx,-9.85,4.3),(11.0,11.7,8.6),brick)
-            gy=-15.80
-            g.box((fx,gy,4.48),(8.8,.06,8.24),'#2B3B42')
-            for i in range(7):
-                mx=fx-4.2+i*1.4
-                g.box((mx,gy-.045,4.48),(.07,.04,8.1),'#5B6468')
-            for z in (3.0,6.0):
-                g.box((fx,gy-.045,z),(8.6,.04,.07),'#5B6468')
-            for i,(yy,hh) in enumerate(((-19.1,.12),(-18.55,.24),(-18.0,.36))):
-                g.box((fx,yy,hh/2),(9.4,.56,hh),line)
-            promenade._wall_text(g,'MAKER CENTER',(fx,rf_y0-.06,9.40),.80,'#F5F3EC',theta=pi,spacing=1.06)
-
-            # Open-sided sloped shed carried by exposed white steel trusses.
-            g.group('白色钢桁架斜坡敞棚')
-            x0,x1,y0,y1=13.0,29.0,-23.0,-3.0
-            def ztop(x):return 15.4-(x-13.0)*(3.8/16.0)
-            th=.28
-            verts=[(x0,y0,ztop(x0)-th),(x1,y0,ztop(x1)-th),(x1,y1,ztop(x1)-th),(x0,y1,ztop(x0)-th),
-                   (x0,y0,ztop(x0)),(x1,y0,ztop(x1)),(x1,y1,ztop(x1)),(x0,y1,ztop(x0))]
-            g.mesh(verts,[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'#C4CAC9')
-            xa,xb=13.35,28.65
-            ys=(-22.4,-17.6,-12.8,-8.0,-3.6)
-            for yy in ys:
-                g.beam((xa,yy,ztop(xa)-.35),(xb,yy,ztop(xb)-.35),.17,steel,8)
-                g.beam((xa,yy,ztop(xa)-1.95),(xb,yy,ztop(xb)-1.95),.15,steel,8)
-                for i in range(8):
-                    u0=xa+(xb-xa)*i/8;u1=xa+(xb-xa)*(i+1)/8
-                    g.beam((u0,yy,ztop(u0)-1.95),(u0,yy,ztop(u0)-.35),.08,steel,6)
-                    g.beam((u0,yy,ztop(u0)-1.95),(u1,yy,ztop(u1)-.35),.08,steel,6)
-            for xx in (13.4,16.5,19.6,22.7,25.8,28.8):
-                g.beam((xx,y0+.1,ztop(xx)-.22),(xx,y1-.1,ztop(xx)-.22),.085,steel,6)
-            for yy in ys:
-                for xx in (13.35,28.65):
-                    zc=ztop(xx)-1.95
-                    g.box((xx,yy,zc/2),(.38,.38,zc),steel)
-                    g.box((xx,yy,.12),(.62,.62,.24),'#8E9391')
-                    g.beam((xx,yy,zc-1.3),(xx-1.4 if xx>20 else xx+1.4,yy,ztop(xx-1.4 if xx>20 else xx+1.4)-1.95),.08,steel,6)
-            for yy0,yy1 in zip(ys[:-1],ys[1:]):
-                zc=ztop(28.65)-1.95
-                g.beam((28.65,yy0,1.2),(28.65,yy1,zc-.2),.05,steel,6)
-
-        self.put(7,'Maker Center',(134,545),build_maker,ang)
-        def vworld(lx,ly,w,d,h):
-            wx=134.0+lx*ca-ly*sa;wy=545.0+lx*sa+ly*ca
-            return (round(wx,4),round(wy,4),w,d,ang,0.0,h)
-        vols=[vworld(-6,4,26.0,16.0,9.45),
-              vworld(-21.5,4,5.0,9.0,13.2),
-              vworld(fx,-11.75,12.6,15.5,10.2),
-              vworld(18.0,-27.2,18.0,7.9,6.95),
-              vworld(21.0,-13.0,16.0,20.0,15.45)]
-        vols=[[round(v,4) if isinstance(v,float) else v for v in row] for row in vols]
-        self.stats[-1].update(kind='landmark',width=26.0,depth=16.0,floors=2,volumes=vols)
-        for wx,wy,w,d,a,_,_h in vols:
-            ex=abs(w*cos(a))+abs(d*sin(a));ey=abs(w*sin(a))+abs(d*cos(a))
-            self.reserve(wx,wy,ex+3,ey+3)
-        # Parking lot and barrier-free ramp, painted on world-frame paving G.
-        pg=self.pads
-        lx0,lx1,ly0,ly1=14.0,38.5,-44.0,-21.0
+    def _jingwen_north_30(self):
+        import jingwen30
+        ang=jingwen30.ANGLE;ca,sa=cos(ang),sin(ang)
+        self.put(7,jingwen30.NAME,jingwen30.CENTER,jingwen30.build,ang)
+        self.stats[-1].update(kind='dorm',width=jingwen30.WIDTH,
+                              depth=jingwen30.DEPTH,floors=7)
+        ex=abs(jingwen30.WIDTH*cos(ang))+abs(jingwen30.DEPTH*sin(ang))
+        ey=abs(jingwen30.WIDTH*sin(ang))+abs(jingwen30.DEPTH*cos(ang))
+        self.reserve(*jingwen30.CENTER,ex+4,ey+4)
+        self.rectangles.append((jingwen30.NAME,*jingwen30.CENTER,ex,ey))
+        # Thin apron under the courtyard block (within +0.8 m of the envelope).
+        self.pads.box((*jingwen30.CENTER,-.031),
+                      (jingwen30.WIDTH+1.6,jingwen30.DEPTH+1.6,.10),'#C5C2B6',ang)
         def tow(lx,ly):
-            return (134.0+lx*ca-ly*sa,545.0+lx*sa+ly*ca)
+            return (jingwen30.CENTER[0]+lx*ca-ly*sa,
+                    jingwen30.CENTER[1]+lx*sa+ly*ca)
+        # Continuous grey-stone forecourt reaching the arcade foot.
+        fcx,fcy=tow(2.0,-37.1)
+        self.pads.group('30栋 · 南入口灰石前场铺装')
+        self.pads.box((fcx,fcy,.035),(36.0,4.2,.06),'#CBC7BB',ang)
+        self.pads.group('')
+        # East parking strip: satellite shows it wedged between the east wall
+        # (lx=32) and the track/background-block envelopes (lx≈45). The brief's
+        # wider lx[36,58] rectangle would overlap the north-track envelope.
+        pg=self.pads
+        lx0,lx1,ly0,ly1=33.6,44.2,2.0,30.2
         lcx,lcy=(lx0+lx1)/2,(ly0+ly1)/2
         wcx,wcy=tow(lcx,lcy)
-        pg.group('Maker Center · 深灰沥青停车场')
-        pg.box((wcx,wcy,.010),(lx1-lx0,ly1-ly0,.020),'#5C6368',ang)
-        pg.group('Maker Center · 白色车位线')
-        sx0=17.2
-        for sy0,sy1 in ((-27.5,-22.5),(-38.0,-33.0)):
-            for c in range(8):
-                sx=sx0+c*2.6
-                a2,b2=tow(sx,sy0),tow(sx,sy1)
-                strip(pg,a2,b2,.12,.023,'#F0EEE6',.006)
-            # Back line of row A at north end (-22.5), row B at south end (-38.0).
-            back_y=sy1 if sy1>sy0 else sy0
-            p1,p2=tow(sx0,back_y),tow(sx0+6*2.6+2.5,back_y)
-            strip(pg,p1,p2,.12,.023,'#F0EEE6',.006)
-        pg.group('Maker Center · 无障碍坡道与不锈钢栏杆')
-        rx0,rx1=34.8,37.2
-        ramp_verts=[(*tow(rx0,-40.5),.022),(*tow(rx1,-40.5),.022),
-                    (*tow(rx1,-28.0),.42),(*tow(rx0,-28.0),.42)]
-        pg.mesh(ramp_verts,[(0,1,2,3)],'#6C7378')
-        for rx in (rx0+.15,rx1-.15):
-            p_a=tow(rx,-40.5);p_b=tow(rx,-28.0)
-            pg.beam((p_a[0],p_a[1],.92),(p_b[0],p_b[1],1.32),.035,'#CFD5D8',8)
-            pg.beam((p_a[0],p_a[1],.55),(p_b[0],p_b[1],.95),.025,'#CFD5D8',6)
-            for k in range(6):
-                t=k/5;py_l=-40.5+(-28.0-(-40.5))*t;zz=.022+(.42-.022)*t
-                px,py=tow(rx,py_l)
-                pg.beam((px,py,zz),(px,py,zz+.92),.024,'#CFD5D8',6)
-        self.reserve(wcx,wcy,abs((lx1-lx0)*ca)+abs((ly1-ly0)*sa)+2,abs((lx1-lx0)*sa)+abs((ly1-ly0)*ca)+2)
+        pg.group('30栋 · 东侧深灰沥青停车场')
+        pg.box((wcx,wcy,.011),(lx1-lx0,ly1-ly0,.022),'#5C6368',ang)
+        pg.group('30栋 · 东侧白色车位线')
+        for c in range(11):
+            sy=3.2+c*2.6
+            strip(pg,tow(34.0,sy),tow(37.5,sy),.12,.023,'#F0EEE6',.006)
+        strip(pg,tow(34.0,3.2),tow(34.0,29.2),.12,.023,'#F0EEE6',.006)
+        pg.group('')
+        pex=abs((lx1-lx0)*ca)+abs((ly1-ly0)*sa)
+        pey=abs((lx1-lx0)*sa)+abs((ly1-ly0)*ca)
+        self.reserve(wcx,wcy,pex+2,pey+2)
+        self.rectangles.append(('30栋 · 东侧停车场',wcx,wcy,pex/2+0.8,pey/2+0.8))
     def road(self,a,b,width=7,mark=True,trees=False,side=2,city=False):
         g=self.street; dx=b[0]-a[0];dy=b[1]-a[1]; length=hypot(dx,dy)
         if length<1e-6:return

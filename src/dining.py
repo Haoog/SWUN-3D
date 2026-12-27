@@ -24,8 +24,12 @@ DOOR_GLASS = "#3F5960"
 LOUVRE = "#333737"
 SOUTH, EAST, NORTH, WEST = range(4)
 # KFC storefront beside the west-front side of Canteen No.6, in hall local metres:
-# centre x, centre y, width x, depth y, envelope height. Verified clear of paths/roads.
-KFC_LOCAL = (-32.15, -20.25, 5.7, 9.5, 6.85)
+# The KFC & KCOFFEE shopfront is recessed into the ground-floor west elevation
+# between u = KFC_U0..KFC_U1 (west-face run metres, south-west corner running
+# north). KFC_LOCAL is only the low timber terrace in front of it: centre x,
+# centre y, depth x, width y, envelope height. Verified clear of paths/roads.
+KFC_U0, KFC_U1, KFC_DOOR_U = 15.25, 22.25, 18.5
+KFC_LOCAL = (-31.25, -18.6, 4.5, 8.8, 2.86)
 KFC_RED = "#C9181D"
 
 
@@ -277,16 +281,24 @@ def _six(g, w, d, f, v):
     for side in (EAST, WEST):
         face = _Face(g, side, w, d)
         a, b = (front + set_back, cut) if side == EAST else (-cut, -front - set_back)
-        centre = (a + b) / 2
-        width = min(4.9, (b - a) * 0.65)
         lo, hi = 2.08, 2.84
+        end = KFC_U0 if side == WEST else b
+        centre = (a + end) / 2
+        width = min(4.9, (end - a) * 0.65)
         for bottom, top_edge in ((0, lo), (hi, eaves)):
-            face.solid(a, b, bottom, top_edge, -lining, 0, BRICK)
-            _brick_joints(face, a, b, bottom, top_edge, 0, "#A05C4D")
-        _wall_band(face, a, b, lo, hi, [(centre, width)], BRICK, lining)
+            face.solid(a, end, bottom, top_edge, -lining, 0, BRICK)
+            _brick_joints(face, a, end, bottom, top_edge, 0, "#A05C4D")
+        _wall_band(face, a, end, lo, hi, [(centre, width)], BRICK, lining)
         upper_edge = front + recess + 0.07
-        upper_a, upper_b = (upper_edge, b) if side == EAST else (a, -upper_edge)
-        face.solid(upper_a, upper_b, eaves, top - 0.15, -lining, 0, BRICK)
+        if side == EAST:
+            face.solid(upper_edge, b, eaves, top - 0.15, -lining, 0, BRICK)
+        else:
+            # Brick return south of the shopfront up to the eaves, plus the
+            # upper wall above the recessed shop (same brick as before).
+            face.solid(KFC_U1, b, 0, eaves, -lining, 0, BRICK)
+            _brick_joints(face, KFC_U1, b, 0, eaves, 0, "#A05C4D")
+            face.solid(a, b, eaves, top - 0.15, -lining, 0, BRICK)
+            _brick_joints(face, a, b, eaves, top - 0.15, 0, "#A05C4D")
         _louvre(face, centre - width / 2, centre + width / 2, lo, hi, -lining * 0.45)
 
     g.group("平顶与深灰金属压边")
@@ -344,38 +356,123 @@ def _six(g, w, d, f, v):
         _block(g, x - pier * 0.53, x + pier * 0.53, front + 0.21, front + 0.26 + pier,
                0.404, 0.60, GRANITE)
 
-    _kfc_storefront(g)
+    _kfc_storefront(g, _Face(g, WEST, w, d))
 
 
-def _kfc_storefront(g):
-    """Small KFC shop on the west-front flank of Canteen No.6 (south-facing glass front)."""
-    cx, cy, kw, kd, _kh = KFC_LOCAL
-    x0, x1 = cx - kw / 2, cx + kw / 2
-    y0, y1 = cy - kd / 2, cy + kd / 2
-    g.group("肯德基门店基座与红色檐口")
-    _block(g, x0, x1, y0, y1, 0, 0.16, STONE_LIGHT)
-    _block(g, x0 + 0.04, x1 - 0.04, y0 + 0.04, y1 - 0.04, 0.16, 6.05, "#C8B39B")
-    _block(g, x0, x1, y0, y1, 6.05, 6.32, ROOF)
-    # Perimeter red parapet band kept strictly inside the checked footprint.
-    _block(g, x0, x1, y0, y0 + 0.22, 6.05, 6.62, KFC_RED)
-    _block(g, x0, x1, y1 - 0.22, y1, 6.05, 6.62, KFC_RED)
-    _block(g, x0, x0 + 0.22, y0, y1, 6.05, 6.62, KFC_RED)
-    _block(g, x1 - 0.22, x1, y0, y1, 6.05, 6.62, KFC_RED)
+def _kfc_storefront(g, face):
+    """KFC & KCOFFEE frontage recessed into the west ground floor of Canteen No.6.
 
-    g.group("肯德基门店玻璃门面")
-    _block(g, x0 + 0.32, x1 - 0.32, y0 + 0.02, y0 + 0.12, 0.16, 4.22, DOOR_GLASS)
-    for mx in (x0 + 0.34, x0 + 1.45, cx - 0.72, cx + 0.72, x1 - 1.45, x1 - 0.34):
-        _block(g, mx - 0.045, mx + 0.045, y0 - 0.01, y0 + 0.10, 0.16, 4.22, STONE_LIGHT)
-    _block(g, x0 + 0.32, x1 - 0.32, y0 - 0.01, y0 + 0.10, 3.30, 3.40, STONE_LIGHT)
-    _block(g, cx - 0.06, cx + 0.06, y0 - 0.03, y0 + 0.09, 0.35, 2.25, "#E5E5DF")
-    for px in (x0, x1 - 0.34):
-        _block(g, px, px + 0.34, y0 - 0.01, y0 + 0.20, 0.16, 4.25, KFC_RED)
+    The glass door, two side lights and stacked ad light boxes sit flush in the
+    existing brick elevation (one storey, under the 4.14 m eaves). A low timber
+    terrace with KCOFFEE planters, red/white umbrellas and metal tables stands
+    directly in front; there is no separate red KFC box volume.
+    """
+    u0, u1, du = KFC_U0, KFC_U1, KFC_DOOR_U
+    white, glass, dark = "#ECEBE4", "#B8A78C", "#1E2225"
 
-    g.group("肯德基门店红色招牌与白字")
-    _block(g, x0, x1, y0, y0 + 0.12, 4.25, 5.95, KFC_RED)
-    _block(g, x0, x0 + 0.03, y0 + 2.0, y1 - 1.5, 4.55, 5.75, KFC_RED)
-    g.text("KFC", (cx - 0.68, y0 - 0.035, 5.10), 0.98, "#FFFFFF", 0.0)
-    g.text("肯德基", (cx + 1.38, y0 - 0.035, 5.06), 0.44, "#FFFFFF", 0.0)
+    g.group("肯悦咖啡门店 · 白框玻璃门面")
+    face.solid(u0, u1, 0.0, 0.16, -0.22, 0.03, GRANITE)
+    face.solid(u0, u1, 3.86, 4.14, -0.20, 0.03, white)
+    for a, b in ((u0, u0 + 0.12), (u1 - 0.12, u1), (17.44, 17.56), (19.44, 19.56),
+                 (du - 0.05, du + 0.05), (20.84, 20.96)):
+        face.solid(a, b, 0.16, 3.86, -0.20, 0.03, white)
+    face.solid(17.56, 19.44, 2.80, 2.90, -0.19, 0.02, white)
+    for a, b in ((u0 + 0.12, 17.44), (17.56, du - 0.05), (du + 0.05, 19.44),
+                 (19.56, 20.84)):
+        face.solid(a, b, 0.16, 3.86, -0.15, -0.11, glass)
+    # Warm interior cues: ceiling lights, counter, timber floor, glimpse of stairs.
+    for a, b in ((u0 + 0.2, 17.4), (17.6, 20.8)):
+        face.solid(a, b, 3.40, 3.72, -0.108, -0.098, "#EFE3C5")
+    face.solid(u0 + 0.2, 17.4, 0.72, 1.12, -0.108, -0.098, "#B56541")
+    face.solid(u0 + 0.2, 17.4, 0.16, 0.44, -0.108, -0.098, "#A2794F")
+    face.solid(19.6, 20.8, 0.16, 0.50, -0.108, -0.098, "#A2794F")
+    face.solid(19.6, 20.8, 1.02, 1.96, -0.108, -0.098, "#6C8388")
+    for a, b in ((du - 0.17, du - 0.12), (du + 0.12, du + 0.17)):
+        face.solid(a, b, 0.92, 1.48, -0.03, 0.07, "#BFC2BE")
+    for u in (18.0, 19.0):
+        face.solid(u - 0.17, u + 0.17, 0.78, 2.42, -0.10, -0.07, dark)
+        for i, ch in enumerate("KCOFFEE"):
+            g.text(ch, face.point(u, 2.27 - i * 0.225, -0.068), 0.17, "#FFFFFF", -pi / 2)
+
+    g.group("肯悦咖啡门店 · 竖向广告灯箱")
+    lb0 = 20.96
+    face.solid(lb0, u1 - 0.12, 0.16, 3.86, -0.08, 0.02, "#EDE7DA")
+    for col, z0, z1 in (("#C8282C", 3.20, 3.78), ("#E8BEAC", 2.56, 3.10),
+                        ("#F3EEE2", 1.92, 2.46), ("#C8282C", 1.26, 1.82),
+                        ("#F0D9C6", 0.24, 1.16)):
+        face.solid(lb0 + 0.08, u1 - 0.20, z0, z1, -0.06, 0.04, col)
+    g.text("KFC", face.point((lb0 + u1 - 0.12) / 2, 3.50, 0.052), 0.20, "#FFFFFF", -pi / 2)
+
+    g.group("肯悦咖啡门店 · 木平台与灰石台阶")
+    tx0, tx1, ty0, ty1 = -32.92, -29.0, -23.0, -14.2
+    _block(g, tx0 - 0.05, tx1, ty0 - 0.04, ty1 + 0.04, 0, 0.22, "#6A4A30")
+    _block(g, tx0, tx1, ty0, ty1, 0.22, 0.29, "#9A6B42")
+    for gy in (-22.3, -21.7, -21.1, -20.5, -18.9, -18.3, -17.7, -17.1, -16.5, -15.9, -15.3, -14.7):
+        _block(g, tx0 + 0.04, tx1 - 0.04, gy - 0.012, gy + 0.012, 0.29, 0.294, "#7D5634")
+    _block(g, -33.48, -33.20, -19.9, -17.1, 0, 0.10, GRANITE)
+    _block(g, -33.20, -32.92, -19.9, -17.1, 0, 0.20, GRANITE)
+    _block(g, -32.92, -31.40, -20.0, -17.0, 0.29, 0.325, STONE_LIGHT)
+
+    g.group("肯悦咖啡门店 · KCOFFEE 花箱与绿植")
+    greens = ("#4F7A3E", "#5C8A46", "#3F6A36")
+
+    def planter(cx, cy, sx, sy, facing):
+        _block(g, cx - sx / 2, cx + sx / 2, cy - sy / 2, cy + sy / 2, 0.29, 0.88, "#23272A")
+        _block(g, cx - sx / 2 - 0.02, cx + sx / 2 + 0.02, cy - sy / 2 - 0.02,
+               cy + sy / 2 + 0.02, 0.84, 0.89, "#33383C")
+        if facing == "x-":
+            g.text("KCOFFEE", (cx - sx / 2 - 0.012, cy, 0.585), 0.155, "#F4F3EE", -pi / 2)
+        elif facing == "y+":
+            g.text("KCOFFEE", (cx, cy + sy / 2 + 0.012, 0.585), 0.155, "#F4F3EE", pi)
+        elif facing == "y-":
+            g.text("KCOFFEE", (cx, cy - sy / 2 - 0.012, 0.585), 0.155, "#F4F3EE", 0)
+        for i in range(3):
+            off = (i - 1) * 0.58
+            if sx > sy:
+                px, py = cx + off * sx, cy
+            else:
+                px, py = cx, cy + off * sy
+            g.ell((px, py, 1.02 + 0.04 * (i % 2)),
+                  (min(0.30, sx * 0.42), min(0.30, sy * 0.42), 0.22),
+                  greens[i % 3], n=8, rings=4)
+
+    planter(-32.62, -22.05, 0.44, 1.50, "x-")
+    planter(-32.62, -15.15, 0.44, 1.50, "x-")
+    planter(-31.75, -22.68, 1.50, 0.44, "y-")
+    planter(-31.75, -14.52, 1.50, 0.44, "y+")
+    planter(-31.20, -16.40, 1.20, 0.42, "y+")
+
+    g.group("肯悦咖啡门店 · 红白条纹遮阳伞")
+    spots = ((-31.45, -22.0, 0.85), (-31.45, -20.35, 0.85), (-31.35, -15.55, 0.95))
+    for cx, cy, half in spots:
+        _block(g, cx - 0.035, cx + 0.035, cy - 0.035, cy + 0.035, 0.29, 2.62, "#23272A")
+        eave, apex = 2.26, 2.80
+        corners = ((cx - half, cy - half), (cx + half, cy - half),
+                   (cx + half, cy + half), (cx - half, cy + half))
+        for side in range(4):
+            ax, ay = corners[side]
+            bx, by = corners[(side + 1) % 4]
+            for k in range(4):
+                t0, t1 = k / 4, (k + 1) / 4
+                col = KFC_RED if k % 2 == 0 else "#F2EFE8"
+                g.mesh([(ax + (bx - ax) * t0, ay + (by - ay) * t0, eave),
+                        (ax + (bx - ax) * t1, ay + (by - ay) * t1, eave),
+                        (cx, cy, apex)], [(0, 1, 2)], col)
+
+    g.group("肯悦咖啡门店 · 金属桌椅与红色立桶")
+    for cx, cy, _half in spots:
+        g.cyl((cx, cy, 1.03), 0.36, 0.035, "#ECEAE2", n=12)
+        g.cyl((cx, cy, 0.67), 0.035, 0.70, "#3B4043", n=6)
+        g.cyl((cx, cy, 0.32), 0.20, 0.03, "#3B4043", n=10)
+        for dx in (-0.62, 0.62):
+            sx, sy = cx + dx, cy
+            _block(g, sx - 0.19, sx + 0.19, sy - 0.19, sy + 0.19, 0.70, 0.74, "#D3D5D1")
+            _block(g, sx - 0.17, sx + 0.17, sy - 0.17, sy + 0.17, 0.32, 0.70, "#8E9492")
+            bx = sx + (0.19 if dx > 0 else -0.19)
+            _block(g, bx - 0.025, bx + 0.025, sy - 0.19, sy + 0.19, 0.74, 1.10, "#C6CAC7")
+    g.cyl((-29.62, -14.72, 0.66), 0.24, 0.74, KFC_RED, n=14)
+    g.cyl((-29.62, -14.72, 1.05), 0.25, 0.06, "#F2EFE8", n=14)
+    g.text("KFC", (-29.62 - 0.236, -14.72, 0.68), 0.15, "#FFFFFF", -pi / 2)
 
 
 def _five_road_wall(g, face, base, roof):

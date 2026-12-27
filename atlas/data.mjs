@@ -374,13 +374,17 @@ function dormLandmarks(components) {
     const court = !number || dormNumbers.length>1 || dormNumbers[0]===30;
     // Give ordinary dorm façades a little more breathing room in the default
     // walk view. Courtyard groups keep their wider authored approach.
-    const start = [x,y-depth/2-(court ? 25 : 15)];
+    const is30 = dormNumbers.length===1 && dormNumbers[0]===30;
+    // 30栋南立面斜向面对风雨球场，世界 -Y 偏移会落到东南角外；起点放在南门廊正前方通道上。
+    const start = is30 ? [102,483] : [x,y-depth/2-(court ? 25 : 15)];
+    const baseAliases = `${area}宿舍 ${area}生活区 学生宿舍楼 学生公寓楼 ${residence?.replaceAll(' ','') ?? ''}`;
     return {
       id,name,category:'life',icon:'buildings',dormNumbers,
       match:roof.name,featureNames:[...new Set(parts.map(part=>part.name))],
       anchor:[x,y,round(floors*3.15+2)],start,walkLook:[x,y,8],
-      aliases:`${area}宿舍 ${area}生活区 学生宿舍楼 学生公寓楼 ${residence?.replaceAll(' ','') ?? ''}`,
+      aliases:is30 ? `${baseAliases} 敬文园北楼 创培空间 Maker Center 创客中心 30栋学生公寓` : baseAliases,
       description:dormNumbers.length>1 ? '南区13、14栋共用一组楼体，地图联合标注，步行从院内开始。'
+        : is30 ? '30栋学生公寓，又称创培空间（敬文园北楼）。红砖七层主体配白色窗框与空调外机，南侧红砖列柱门廊接灰石台阶与扶手；楼内创培空间（Maker Center）保留门楣标识。'
         : `${name}位于${area}生活区。步行起点在${court?'院内':'楼前'}，面向楼体。`,
     };
   });

@@ -576,13 +576,13 @@
       "name": "敬文园北楼",
       "zone": "north",
       "position": [
-        117,
-        505,
+        100,
+        489.5,
         1.65
       ],
-      "yawBase": 61,
-      "confidence": "anchor+hotspot",
-      "note": "敬文园北楼南侧入口前场。",
+      "yawBase": 20,
+      "confidence": "estimated",
+      "note": "原估计机位落在 30 栋院落内，2026-12-27 移至南立面外公共通道。",
       "yawSpread": 14.0
     },
     {

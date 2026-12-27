@@ -130,8 +130,10 @@ test('宿舍按报告中的楼栋编号归入生活与服务，楼号别名精�
   assert.deepEqual(idsFor('11栋'),['dorm-11']);
   assert.deepEqual(idsFor('21栋'),['dorm-21']);
   assert.deepEqual(idsFor('13、14栋'),['dorm-13-14']);
-  assert.deepEqual(idsFor('敬文园北楼'),[],'原 30 栋敬文园北楼已改为 Maker Center，不再作为宿舍索引');
-  assert.deepEqual(idsFor('30栋'),[]);
+  assert.deepEqual(idsFor('30栋'),['dorm-30'],'30栋应恢复为北区学生公寓 POI');
+  assert.ok(idsFor('敬文园北楼').includes('dorm-30'),'敬文园北楼是 30栋 的别名');
+  assert.ok(idsFor('创培空间').includes('dorm-30'),'创培空间是 30栋 的别名');
+  assert.ok(idsFor('Maker Center').includes('dorm-30'),'Maker Center 门楣标识仍可检索到 30栋');
   assert.deepEqual(idsFor('珠峰苑 1幢'),['dorm-1']);
   assert.deepEqual(idsFor('北区 1栋'),[]);
   assert.deepEqual(idsFor('敬文园南楼'),['dorm-jingwen-south-a','dorm-jingwen-south-b']);
@@ -151,8 +153,10 @@ test('宿舍按报告中的楼栋编号归入生活与服务，楼号别名精�
 
 test('宿舍楼体逐一归属，标记落在屋顶，步行面向同一楼体', () => {
   const dorms = atlas.places.filter(place=>place.dormNumbers);
-  assert.equal(dorms.length,30,'移除旧 30 栋宿舍索引后应为 30 个宿舍组团');
-  assert.ok(reportData.components.some(({name})=>name==='Maker Center'),'原 30 栋地块应为 Maker Center');
+  assert.equal(dorms.length,31,'恢复 30 栋后应为 31 个宿舍组团');
+  const d30 = reportData.components.find(({name})=>name==='30栋 · 创培空间');
+  assert.ok(d30&&d30.kind==='dorm'&&d30.floors===7,'30栋应为 7 层 dorm 组件');
+  assert.ok(!reportData.components.some(({name})=>name==='Maker Center'),'旧 Maker Center 独立组件已移除');
   assert.equal(new Set(dorms.map(p=>p.name)).size,dorms.length);
   for (const f of atlas.features.filter(f=>f.kind==='dorm')) {
     assert.equal(dorms.filter(p=>p.featureNames.includes(f.name)).length,1,f.name);
@@ -1399,36 +1403,83 @@ test('北区真实路网：路径不穿建筑足迹，关键入口连通，西�
     '旧近接重叠的 F02 短腿应已清理');
 });
 
-test('Maker Center 低层长翼+白色钢桁架斜坡敞棚+红框门洞，六食堂旁肯德基门店与别名检索', () => {
+test('30栋学生公寓：七层红砖院落体量、南立面柱廊入口与门楣标识，六食堂西立面嵌入式肯德基门店与别名检索', () => {
   const byName = (name) => scene.meshes.find((entry) => entry.name===name);
   const colorSet = (entry) => {
     const bytes = Buffer.from(entry.c,'base64'), out = new Set();
     for (let i=0;i<bytes.length;i+=3) out.add(`${bytes[i]},${bytes[i+1]},${bytes[i+2]}`);
     return out;
   };
-  const maker = reportData.components.find(({name})=>name==='Maker Center');
-  assert.deepEqual(maker.center,[134,545]);
-  assert.equal(maker.floors,2);
-  assert.ok(Math.max(...maker.volumes.map((v)=>v[6]))<=15.5,'Maker 包络高度收敛至低层量级');
-  const main=byName('Maker Center · 红砖主楼与暗红檐口');
-  const wing=byName('Maker Center · 沿街低层红砖长翼');
-  const shed=byName('Maker Center · 白色钢桁架斜坡敞棚');
-  const portal=byName('Maker Center · 大红框门洞与玻璃大堂');
-  assert.ok(main&&wing&&shed&&portal,'缺少 Maker 新形体构件网格');
-  assert.ok(!byName('Maker Center · 裙房平房与屋顶铁栏')&&!byName('Maker Center · 西翼红砖配楼'),'旧高层玻璃盒配楼已移除');
-  assert.ok(meshBounds(main).z1<10.5&&meshBounds(wing).z1<7.5,'主楼与沿街长翼保持低层层高');
-  assert.ok(meshBounds(shed).z1>15.0&&meshBounds(shed).z1<15.8,'斜坡敞棚顶约 15.4m');
-  const shedColors=colorSet(shed);
-  assert.ok(shedColors.has('236,238,233')&&shedColors.has('196,202,201'),'敞棚含外露白钢桁架与浅灰斜坡屋面');
-  const portalColors=colorSet(portal);
-  assert.ok(portalColors.has('201,51,40')&&portalColors.has('245,243,236'),'红框门洞保留白字 MAKER CENTER');
+  const d30 = reportData.components.find(({name})=>name==='30栋 · 创培空间');
+  assert.ok(d30,'缺少 30栋 · 创培空间 组件');
+  assert.equal(d30.kind,'dorm');
+  assert.equal(d30.floors,7);
+  assert.ok(Math.abs(d30.center[0]-113.89)<0.01&&Math.abs(d30.center[1]-528.21)<0.01,'30栋中心位于卫星标定位置');
+  assert.ok(Math.abs(d30.width-64)<0.01&&Math.abs(d30.depth-70)<0.01,'外包络应为 64×70m');
+  assert.ok(Math.abs(d30.orientation+0.5778)<0.001,'朝向应与校园网格一致');
+  assert.ok(!d30.volumes||d30.volumes.length===0,'30栋只生成一个外包络');
+  assert.ok(!scene.meshes.some(({name})=>/^Maker Center/.test(name)),'旧 Maker Center 网格全部移除');
+  const q='30栋 · 创培空间 · ';
+  const north=byName(q+'北翼七层红砖主楼'), west=byName(q+'西翼七层红砖楼'),
+    east=byName(q+'东翼五层红砖楼'), south=byName(q+'南翼三层灰顶裙房'),
+    portal=byName(q+'南立面红砖柱廊'), entry=byName(q+'学生公寓入口门厅'),
+    sign=byName(q+'门楣 MAKER CENTER 标识'), windows=byName(q+'白色窗框与外窗'),
+    ac=byName(q+'空调外机'), court=byName(q+'内天井庭院铺装与绿地'),
+    pergola=byName(q+'内天井格栅采光顶'), roof=byName(q+'屋面女儿墙与楼梯间'),
+    carport=byName(q+'东侧蓝灰遮阳车棚');
+  assert.ok(north&&west&&east&&south&&portal&&entry&&sign&&windows&&ac&&court&&pergola&&roof&&carport,
+    '缺少 30栋 的体量/柱廊/窗/空调/内院/车棚构件网格');
+  const nb=meshBounds(north), wb=meshBounds(west), sb=meshBounds(south), eb=meshBounds(east);
+  assert.ok(nb.z1>22&&nb.z1<25.5,'北翼七层主体约 23.1m');
+  assert.ok(wb.z1>22&&wb.z1<25.5,'西翼七层主体约 23.1m');
+  assert.ok(sb.z1<=11.5,'南翼三层裙房（含柱廊梁）不超高');
+  assert.ok(eb.z1>15&&eb.z1<18,'东翼五层约 16.5m');
+  assert.ok(colorSet(north).has('168,82,59')&&colorSet(west).has('168,82,59')&&colorSet(south).has('168,82,59'),'红砖主色未能命中 A8523B');
+  assert.ok(colorSet(windows).has('242,240,234')&&colorSet(windows).has('51,69,79'),'白框 F2F0EA 与深色玻璃 33454F');
+  assert.ok(colorSet(ac).has('228,226,218'),'空调外机浅灰白 E4E2DA');
+  assert.ok(colorSet(sign).has('245,243,236'),'门楣白字 MAKER CENTER F5F3EC');
+  const pb=meshBounds(portal);
+  assert.ok(pb.z1>5.0&&pb.z1<5.6,'柱廊梁顶约 5.25m');
+  const pg=meshBounds(pergola);
+  assert.ok(pg.z1>9.5&&pg.z1<10.6,'内院格栅采光顶约 10m');
+  assert.ok(colorSet(pergola).has('143,166,176')&&colorSet(pergola).has('214,211,200'),'格栅采光顶为浅钢灰+浅蓝灰玻璃');
+  assert.ok(colorSet(carport).has('124,153,172'),'东侧车棚为蓝灰色');
 
-  const kSign=byName('六食堂 · 肯德基门店红色招牌与白字');
-  const kGlass=byName('六食堂 · 肯德基门店玻璃门面');
-  assert.ok(kSign&&kGlass,'六食堂旁缺少肯德基招牌或玻璃门店');
-  assert.ok(colorSet(kSign).has('201,24,29')&&colorSet(kSign).has('255,255,255'),'KFC 门头红底白字');
+  const prefix='六食堂 · 肯悦咖啡门店 · ';
+  assert.ok(!byName('六食堂 · 肯德基门店红色招牌与白字')&&!byName('六食堂 · 肯德基门店玻璃门面')
+    &&!byName('六食堂 · 肯德基门店基座与红色檐口'),'旧独立红色 KFC 盒子门头已移除');
+  const kFront=byName(prefix+'白框玻璃门面');
+  const kLight=byName(prefix+'竖向广告灯箱');
+  const kDeck=byName(prefix+'木平台与灰石台阶');
+  const kBoxes=byName(prefix+'KCOFFEE 花箱与绿植');
+  const kUmb=byName(prefix+'红白条纹遮阳伞');
+  const kSeat=byName(prefix+'金属桌椅与红色立桶');
+  assert.ok(kFront&&kLight&&kDeck&&kBoxes&&kUmb&&kSeat,'缺少嵌入式门店与外摆构件网格');
+  const front=meshBounds(kFront), deck=meshBounds(kDeck);
+  assert.ok(front.z1>3.8&&front.z1<=4.2,'门店仅一层、止于六食堂首层檐口(4.14m)');
+  assert.ok(front.x1<274&&front.x0>269,'门面贴六食堂西立面(世界 x 约 270–273.4)');
+  assert.ok(deck.z1<=0.45,'门前木平台低矮(≤0.45m)');
+  assert.ok(deck.x0<front.x0&&deck.x0>265,'露台仅向门外小幅外摆，不是独立凸出小楼');
+  const frontColors=colorSet(kFront);
+  assert.ok(frontColors.has('236,235,228')&&frontColors.has('184,167,140')&&frontColors.has('30,34,37')
+    &&frontColors.has('255,255,255'),'白框玻璃门＋深色竖条 KCOFFEE 白字');
+  const lightColors=colorSet(kLight);
+  assert.ok(lightColors.has('200,40,44')&&lightColors.has('237,231,218')&&meshBounds(kLight).z1<=4,
+    '门旁竖向堆叠红/米白广告灯箱');
+  const boxColors=colorSet(kBoxes);
+  assert.ok(boxColors.has('35,39,42')&&boxColors.has('244,243,238')&&boxColors.has('79,122,62'),
+    '深色 KCOFFEE 白字花箱＋绿植');
+  const umbColors=colorSet(kUmb);
+  assert.ok(umbColors.has('201,24,29')&&umbColors.has('242,239,232'),'红白条纹遮阳伞');
+  const seatColors=colorSet(kSeat);
+  assert.ok(seatColors.has('201,24,29')&&meshBounds(kUmb).z1>2.5&&meshBounds(kUmb).z1<3.1,
+    '红色小立桶与约 2.8m 伞高');
   const six=reportData.components.find(({name})=>name==='六食堂');
-  assert.equal(six.volumes?.length,1,'KFC 门店包络纳入 check_site 碰撞检查');
-  assert.ok(searchPlaces(atlas.places,'肯德基').some(({id})=>id==='canteen-6'));
-  assert.ok(searchPlaces(atlas.places,'KFC').some(({id})=>id==='canteen-6'));
+  assert.equal(six.volumes?.length,1,'仅保留一处低矮外摆包络纳入 check_site');
+  const [vx,vy,vw,vd,,vz0,vz1]=six.volumes[0];
+  assert.ok(vw*vd<42&&vz1-vz0<=4.2,'旧 6.85m 独立红盒子包络已收敛为外摆尺度');
+  assert.ok(Math.abs(vx-269.69)<0.05&&Math.abs(vy-389.93)<0.05,'外摆包络贴合六食堂西侧门前');
+  for (const term of ['肯德基','KFC','KCOFFEE','肯悦咖啡']) {
+    assert.ok(searchPlaces(atlas.places,term).some(({id})=>id==='canteen-6'),term+' 命中六食堂');
+  }
 });

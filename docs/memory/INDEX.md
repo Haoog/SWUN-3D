@@ -25,6 +25,7 @@
 | [MEM-REALISM-006](entries/mem-realism-006-overhead-evidence-windcourt-northhall.md) | postmortem | 屋顶内外表面与北区场馆总图必须用最新卫星加 POI 交叉核对 | superseded |
 | [MEM-REALISM-007](entries/mem-realism-007-北区空间真相与全校材质-树木-路网修正.md) | postmortem | 北区空间真相与全校材质/树木/路网修正 | active |
 | [MEM-REALISM-008](entries/mem-realism-008-写实改动必须真实视觉验收而非仅卫星推断加测试全绿.md) | postmortem | 写实改动必须真实视觉验收而非仅卫星推断加测试全绿 | active |
+| [MEM-REALISM-009](entries/mem-realism-009-老楼功能改造须查时间线并用多控制点卫星标定-勿拿早年全景与估计机位硬套现状.md) | postmortem | 老楼功能改造须查时间线并用多控制点卫星标定，勿拿早年全景与估计机位硬套现状 | active |
 
 ## 其他
 
