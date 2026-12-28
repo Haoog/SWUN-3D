@@ -383,9 +383,9 @@ function dormLandmarks(components) {
       match:roof.name,featureNames:[...new Set(parts.map(part=>part.name))],
       anchor:[x,y,round(floors*3.15+2)],start,walkLook:[x,y,8],
       aliases:is30 ? `${baseAliases} 敬文园北楼 创培空间 Maker Center 创客中心 30栋学生公寓` : baseAliases,
-      description:dormNumbers.length>1 ? '南区13、14栋共用一组楼体，地图联合标注，步行从院内开始。'
-        : is30 ? '30栋学生公寓，又称创培空间（敬文园北楼）。红砖七层主体配白色窗框与空调外机，南侧红砖列柱门廊接灰石台阶与扶手；楼内创培空间（Maker Center）保留门楣标识。'
-        : `${name}位于${area}生活区。步行起点在${court?'院内':'楼前'}，面向楼体。`,
+      description:dormNumbers.length>1 ? '13、14栋共用一组楼体，位于南区生活区，步行入口在院内。'
+        : is30 ? '30栋学生公寓又称创培空间（敬文园北楼），是一栋七层红砖楼。南侧有门廊和灰石台阶，楼内保留 Maker Center 标识。'
+        : `${name}在${area}生活区，步行入口在${court?'院内':'楼前'}。`,
     };
   });
 }

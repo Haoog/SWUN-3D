@@ -734,7 +734,7 @@ def reading_furniture(room):
 def make_reading():
     room = Room("reading", "阅览室", [-10.00, -7.96, 10.00, 7.96],
                 [0, -7.05, 0], [.54, 6.65, 1.56],
-                "穿过长桌与书架，走到弧形窗边看看校园绿意。室内依据馆方公开资料作场景演绎。",
+                "阅览室设有长桌、书架和弧形窗，可沿通道走到窗边。室内布局为示意。",
                 seed=42)
     reading_shell(room)
     reading_furniture(room)
@@ -1022,7 +1022,7 @@ def lecture_seating(room):
 def make_lecture():
     room = Room("lecture", "智远楼阶梯教室", [-LECTURE_X, -LECTURE_Y, LECTURE_X, LECTURE_Y],
                 [.05, 7.58, 1.68], [-.45, -7.76, 1.92],
-                "沿阶梯走向讲台，再回头看日光照进成排桌椅。室内布局按高校智慧教学空间作场景演绎。",
+                "可沿阶梯走向讲台，也可以回头查看成排桌椅。室内布局为示意。",
                 seed=63)
     lecture_floor(room)
     lecture_shell(room)

@@ -169,3 +169,10 @@
 - 结束提交 723bca869da57a6ecca886d69f80860d304eb234
 - 结果 全站UI改版为纸上校园图册浅色编辑风并重做加载页为真实字节进度图纸扉页；几何/对比度/触控门禁与静态设计契约测试落地，36/36全绿且旧版0/30、修复前loading 6红证明门禁有效
 - 长期记忆 本轮未标记可复用经验
+
+## 2026-12-28T14:19:00.858Z · completed · ui
+
+- 起始提交 c4ee6ea20117ca436ef24a3216cbd3783f408561
+- 结束提交 c4ee6ea20117ca436ef24a3216cbd3783f408561
+- 结果 完成53个固定地点、31个宿舍、2处室内及加载/地图/错误提示的去审计腔改写；Atlas 120/120、Viewer 3/3、check_site 151 envelopes/552 paths/0 warnings、patch_windcourt、memory check、Python语法、git diff --check与site新鲜构建字节比对通过。ego-browser启动受阻且MCP未配置，未执行真实浏览器布局门禁。
+- 长期记忆 MEM-UI-005

@@ -26,22 +26,18 @@ const blockInput = (el) => el instanceof HTMLElement &&
   Boolean(el.closest('input, textarea, select, [contenteditable="true"]'));
 
 const evidenceByPlace = {
-  gate: { label:'模型参考', note:'南门的名称、门楼构成与当前外观未在本次公开文本核查中确认。', tone:'approximate',
-    description:'南门入口场景。沿校园主轴可前往腾飞广场，门楼细节按模型近似。' },
-  plaza: { label:'公开资料校准', note:'腾飞广场名称见校方校园相册，当前雕塑、旗台与铺装按模型近似。', tone:'verified-old',
-    description:'腾飞广场位于南门与图书馆南馆之间。名称已由校方公开页面校准，当前景观细节按模型近似。' },
-  ginkgo: { label:'公开资料校准', note:'金杏大道名称及二、三食堂位于其南侧已由校方页面确认。', tone:'verified',
-    description:'金杏大道连接南区生活带。道路名称及与二、三食堂的南北关系已确认，路面与植物按模型近似。' },
-  lake: { label:'公开资料校准', note:'梦云湖名称见校方校园相册，当前水岸、桥体与植被按模型近似。', tone:'verified-old',
-    description:'梦云湖是南北校区之间的景观节点。名称已由校方公开页面校准，当前湖岸与桥体按模型近似。' },
-  zhiyuan: { label:'名称与用途已确认', note:'智远楼为教学楼，善学堂位于一层临湖侧，当前立面细节按模型近似。', tone:'verified',
-    description:'智远楼位于梦云湖旁、南北校区之间。善学堂在一层临湖侧，室内空间为示意，外立面按模型近似。' },
+  gate: { label:'模型为示意', note:'南门名称与门楼外观尚未从公开资料核实，当前按近似模型展示。', tone:'approximate' },
+  plaza: { label:'名称已核对', note:'名称来自校方校园相册；雕塑、旗台和铺装为近似模型。', tone:'verified-old' },
+  ginkgo: { label:'名称已核对', note:'道路名称及二、三食堂的位置关系来自校方公开页面；路面和植物为近似模型。', tone:'verified' },
+  lake: { label:'名称已核对', note:'名称来自校方校园相册；湖岸、桥体和植被为近似模型。', tone:'verified-old' },
+  zhiyuan: { label:'名称与用途已核对', note:'智远楼为教学楼，善学堂位于一层临湖侧；外立面和室内为示意。', tone:'verified' },
 };
 
-const evidenceFor = (place) => evidenceByPlace[place.id] ?? {
-  label:'模型近似', note:'公开资料未覆盖当前外观细节，地点位置与形貌按项目模型表达。', tone:'approximate',
+const evidenceFor = (place) => ({
+  label:'模型为示意', note:'地点位置与外观按现有资料绘制，细节有简化。', tone:'approximate',
+  ...evidenceByPlace[place.id],
   description:place.description,
-};
+});
 
 function createApp(atlas) {
   const places = new Map(atlas.places.map((place) => [place.id,place]));
@@ -95,7 +91,7 @@ function createApp(atlas) {
       if (localStorage.getItem(firstHintKey)) return;
       localStorage.setItem(firstHintKey,'1');
     } catch { /* Private or file-based pages can deny storage. */ }
-    writeNotice('拖动查看，点楼体看介绍；按 G 飞行，按 T 开始自动巡游，也可以打开校园地图。');
+    writeNotice('拖动查看，点楼体看介绍；按 G 飞行，按 T 巡游。');
   }
 
   function press(action, active) {
@@ -145,7 +141,7 @@ function createApp(atlas) {
       if (entry) {
         button.innerHTML = icon('door')+entry.button;
         button.disabled = !indoor.has(entry.id);
-        button.title = button.disabled ? '此室内场景未随网页打包' : entry.button;
+        button.title = button.disabled ? '此室内场景暂未提供' : entry.button;
       }
     }
     $('#room-unavailable').hidden = !entry || indoor.has(entry.id);
@@ -244,9 +240,7 @@ function createApp(atlas) {
       $('#room-name').textContent = entry.title;
     }
     if (room) {
-      $('#room-intro').textContent = room.meta.id==='reading'
-        ? '沿着长桌走向弧窗，看看窗外的树影。'
-        : room.meta.intro;
+      $('#room-intro').textContent = room.meta.intro;
       roomMap.layout(room.meta);
     }
     modeUI();
@@ -278,7 +272,7 @@ function createApp(atlas) {
       if (roomRequest!==request) return;
       console.error(error);
       leaveRoom();
-      writeNotice('室内场景未能打开，已返回校园。');
+      writeNotice('室内暂时无法打开，已返回校园。');
     }
   }
 
@@ -779,7 +773,7 @@ function createApp(atlas) {
         available = false;
         stopTour();
         cancelInput();
-        writeNotice('显卡连接中断，正在等待恢复。');
+        writeNotice('画面连接中断，正在尝试恢复。');
       });
       canvas.addEventListener('webglcontextrestored',() => {
         world.configureShadow();
@@ -1035,7 +1029,7 @@ async function boot() {
     const noWebGL = /WebGL|context/i.test(error.message);
     const detailed = /^(?:当前浏览器|场景(?:资源|附加数据)?|.+读取失败|.+完整性校验失败)/.test(error.message);
     const message = noWebGL ? '无法启动三维场景。请用支持 WebGL 2 的新版浏览器打开。'
-      : detailed ? error.message : '场景没能打开。请重新生成文件后再试。';
+      : detailed ? error.message : '校园场景暂时无法打开，请重新加载。';
     failure(message,Boolean(app));
   }
 }

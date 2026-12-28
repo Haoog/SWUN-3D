@@ -208,7 +208,7 @@ export function nearestMapPin(layout,id,key) {
   return answer;
 }
 
-export function createMaps(atlas, onSelect, getEvidence = () => ({label:'模型近似', tone:'approximate'})) {
+export function createMaps(atlas, onSelect, getEvidence = () => ({label:'模型为示意', tone:'approximate'})) {
   const compact = document.querySelector('#mini-plan');
   const large = document.querySelector('#large-plan');
   const index = document.querySelector('#index-list');
@@ -340,12 +340,12 @@ export function createMaps(atlas, onSelect, getEvidence = () => ({label:'模型�
         button.innerHTML = icon(place.icon ?? group.icon);
         button.setAttribute('aria-label',place.name);
         button.append(document.createTextNode(place.name));
-        const evidence = getEvidence(place) ?? {label:'模型近似', tone:'approximate'};
+        const evidence = getEvidence(place) ?? {label:'模型为示意', tone:'approximate'};
         const badge = document.createElement('small');
         badge.className = 'index-evidence';
         badge.id = `map-evidence-${place.id}`;
         badge.dataset.tone = evidence.tone ?? 'approximate';
-        badge.textContent = evidence.label ?? '模型近似';
+        badge.textContent = evidence.label ?? '模型为示意';
         button.setAttribute('aria-describedby',badge.id);
         button.append(badge);
         button.setAttribute('aria-pressed',String(place.id === active));

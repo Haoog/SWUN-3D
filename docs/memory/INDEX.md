@@ -12,6 +12,7 @@
 | [MEM-RELEASE-001](entries/MEM-RELEASE-001-atomic-release.md) | good-pattern | release 目录和哈希核对可以降低发布风险 | active |
 | [MEM-DEPLOY-003-CUSTOM-DOMAIN-LARGE-ASSETS](entries/mem-deploy-003-custom-domain-large-assets-自定义域名大资源部署必须验证真实浏览器加载.md) | postmortem | 自定义域名大资源部署必须验证真实浏览器加载 | active |
 | [MEM-UI-001](entries/mem-ui-001-ui-改版必须有纸上表面-几何门禁与静态设计契约.md) | good-pattern | UI 改版必须有纸上表面、几何门禁与静态设计契约 | active |
+| [MEM-UI-005](entries/mem-ui-005-公开导览文案需去审计腔并同步室内源头.md) | good-pattern | 公开导览文案需去审计腔并同步室内源头 | active |
 
 ## 建模与资料
 

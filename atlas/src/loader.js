@@ -161,8 +161,8 @@ export function createLoaderView(loading, atlas, { reducedMotion = false } = {})
   function setStage(next) {
     stage = next;
     if (status) {
-      status.textContent = stage === 'building' ? '正在生成场景'
-        : stage === 'ready' ? '即将展开' : '正在载入三维校园';
+      status.textContent = stage === 'building' ? '正在准备场景'
+        : stage === 'ready' ? '即将完成' : '正在载入三维校园';
     }
     if (stage === 'ready') immediateProgress(1);
   }

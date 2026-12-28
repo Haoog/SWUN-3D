@@ -70,6 +70,19 @@ test('所有点位都有校内标签和安全步行起点，检索覆盖别名�
   assert.equal(searchPlaces(atlas.places,'四食堂 篮球场').length,0);
 });
 
+test('公开文案不混入内部审计措辞', async () => {
+  const banned = /本次审计|本次公开文本核查|公开资料校准|近似表达|模型把|模型中的|重新生成文件|场景演绎|校园绿意|近似还原|模型参考|未取得.*一手资料|步行查看/;
+  for (const place of atlas.places) assert.doesNotMatch(place.description,banned,place.name);
+  for (const id of ['north-hall','north-pingpong']) {
+    assert.doesNotMatch(atlas.places.find((place)=>place.id===id).description,/屋顶|天窗/,id);
+  }
+  const sources = await Promise.all([
+    read('../index.html'),read('../src/main.js'),read('../src/loader.js'),read('../data.mjs'),
+    read('../src/map.js'),read('../../src/rooms.py'),read('../../work/rooms/rooms.json'),
+  ]);
+  for (const source of sources) assert.doesNotMatch(source,banned);
+});
+
 test('校内独立楼名可检索，屋面命中对应地点，未核实住宅不入索引', () => {
   const {pick,parts}=buildingIndex(atlas);
   for (const [name,id] of [['建筑学院','architecture'],['后勤管理处','logistics']]) {
